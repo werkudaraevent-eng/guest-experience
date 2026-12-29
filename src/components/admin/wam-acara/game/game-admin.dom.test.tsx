@@ -46,7 +46,7 @@ describe("Game dan WLM with real data", () => {
 
   const clues = [1, 2, 3, 4, 5].map(n => ({ text: `Clue ${n}`, imageUrl: null }));
   const spot = (n: number, name: string, over: Partial<GameAdminData["spots"][number]> = {}) => ({ id: uuid(n), name, category: "teman" as const, imageUrl: "/foto.jpg", distractors: [], clues, active: true, ...over });
-  const slots = (ids: number[]) => ids.map((n, i) => ({ level: i + 1, label: `Tingkat ${i + 1}`, grid: 4 + i, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, spotId: uuid(n) }));
+  const slots = (ids: number[]) => ids.map((n, i) => ({ level: i + 1, label: `Tingkat ${i + 1}`, grid: 2 + i, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, spotId: uuid(n) }));
   const person = (over: Partial<GameAdminData> = {}) => empty({
     spots: [spot(10, "Raka Wiratama"), spot(11, "Rina Contoh"), spot(12, "Dewi Contoh"), spot(13, "Seno Contoh"), spot(14, "Alun-Alun", { category: "lokasi" })],
     gtsSessions: [{ id: uuid(20), title: "Guess the Person", status: "belum", window: "", note: "", autoOpenAt: null, levels: slots([10, 11]), extras: [{ spotId: uuid(12), hard: false }] }], ...over,
@@ -70,14 +70,14 @@ describe("Game dan WLM with real data", () => {
     expect(sentBody(fetch)).toEqual({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(13), hard: true });
   });
 
-  it("shows Guess the Person as people without boards or kinds, and counts only the ones with five clues, with or without a face", async () => {
+  it("shows Guess the Person as people without boards or kinds, and counts only the ones with a clue, with or without a face", async () => {
     const data = person();
     const fetch = answer({ ok: true, data, message: "ok" });
-    render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(12) ? { ...item, imageUrl: null, clues: clues.slice(0, 3) } : item.id === uuid(10) ? { ...item, imageUrl: null } : item)) }} />);
+    render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(12) ? { ...item, imageUrl: null, clues: [] } : item.id === uuid(10) ? { ...item, imageUrl: null, clues: clues.slice(0, 1) } : item)) }} />);
     expect(screen.getByText(/Siap dimainkan: 2 orang\./).textContent).toContain("minimal 4 orang");
     expect(screen.queryByText("Kisi")).toBeNull();
     expect(screen.queryByLabelText("Tingkat soal baru Guess the Person")).toBeNull();
-    expect(screen.getByText("Kurang 2 clue")).toBeTruthy();
+    expect(screen.getByText("Belum punya clue")).toBeTruthy();
     expect(screen.queryByText(/Belum punya foto|belum ada foto/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Soal baru Guess the Person"), { target: { value: uuid(13) } });
     fireEvent.click(screen.getByRole("button", { name: "Masukkan orang" }));
@@ -237,6 +237,27 @@ describe("Game dan WLM with real data", () => {
     expect(screen.queryByRole("button", { name: "Simpan orang" })).toBeNull();
   });
 
+  it("takes one to five clues: the points follow the written ones, and a photo needs its words", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:foto" }));
+    const fetch = answers({ data: withNew({ clues: clues.slice(0, 2) }) });
+    render(<GameAdmin initial={person()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    expect(screen.getByText("Clue, 1 sampai 5, dari yang paling sulit")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: "Budi Contoh" } });
+    fireEvent.change(screen.getByLabelText("Clue 1 (100 poin)"), { target: { value: "Satu" } });
+    fireEvent.change(screen.getByLabelText("Clue 3 (boleh kosong)"), { target: { value: "Dua" } });
+    expect(screen.getByLabelText("Clue 3 (80 poin)")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Foto clue 2"), { target: { files: [photo("meja.jpg")] } });
+    await screen.findByAltText("Foto clue 2");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan orang" }));
+    expect(screen.getByRole("alert").textContent).toBe("Clue 2 punya foto tetapi belum ada tulisannya. Isi cluenya atau lepas fotonya.");
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Lepas foto clue 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan orang" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Budi Contoh disimpan dan siap dimainkan."));
+    expect(bodies(fetch)[0][1]).toMatchObject({ clues: ["Satu", "", "Dua", "", ""] });
+  });
+
   it("waits with saving until a picked photo is ready", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:foto" }));
     let ready: (cause: Error) => void = () => undefined;
@@ -272,7 +293,8 @@ describe("Game dan WLM with real data", () => {
     const fetch = answer({ ok: true, data, message: "ok" });
     render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(10) ? { ...item, imageUrl: null, clues: [] } : item)) }} />);
     const row = (name: string) => within(screen.getByRole("button", { name: `Ubah ${name}` }).closest("tr")!);
-    expect(row("Raka Wiratama").getByText("Kurang 5 clue")).toBeTruthy();
+    expect(row("Raka Wiratama").getByText("Belum punya clue")).toBeTruthy();
+    expect(row("Rina Contoh").getByText("5 clue")).toBeTruthy();
     expect(row("Rina Contoh").getByText("Siap dimainkan")).toBeTruthy();
     expect(screen.getByText(/^2 orang siap dimainkan/).textContent).toContain("Isi minimal 4 orang");
     expect(screen.getByText("Foto di Guess the Spot (1)")).toBeTruthy();

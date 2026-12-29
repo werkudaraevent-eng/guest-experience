@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/* Ringkasan, "Yang belum beres": who can be guessed in Guess the Person (five clues; a face is optional). */
+/* Ringkasan, "Yang belum beres": who can be guessed in Guess the Person (a written clue; a face is optional). */
 
 vi.mock("server-only", () => ({}));
 let people: { data: unknown; error: unknown };
@@ -26,12 +26,12 @@ describe("Guess the Person in Yang belum beres", () => {
 
   it("says nobody can be guessed while there are only photos without clues", async () => {
     people.data = [{ image_key: "berang.jpg", clues: [] }, { image_key: "lemur.jpg", clues: [] }];
-    expect(await clueItem()).toMatchObject({ done: false, note: "Belum ada orang dengan lima clue. Game belum bisa dimainkan." });
+    expect(await clueItem()).toMatchObject({ done: false, note: "Belum ada orang yang punya clue. Game belum bisa dimainkan." });
   });
 
-  it("counts five clues, with or without a face, and is done once everyone has them", async () => {
-    people.data = [{ image_key: null, clues: five }, { image_key: "a.jpg", clues: five.slice(0, 4) }];
-    expect(await clueItem()).toMatchObject({ done: false, note: "1 dari 2 orang siap. Yang lain belum punya lima clue." });
+  it("counts people with a clue, with or without a face, and is done once everyone has them", async () => {
+    people.data = [{ image_key: null, clues: five }, { image_key: "a.jpg", clues: [] }];
+    expect(await clueItem()).toMatchObject({ done: false, note: "1 dari 2 orang siap. Yang lain belum punya clue." });
     people.data = [{ image_key: null, clues: five }];
     expect(await clueItem()).toMatchObject({ done: true, note: "1 orang siap ditebak." });
   });

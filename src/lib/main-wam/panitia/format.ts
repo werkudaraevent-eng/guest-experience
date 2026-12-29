@@ -22,6 +22,9 @@ export function dayClock(iso: string, now: Date): string {
   return date === wibDate(now.toISOString()) ? clock(iso) : `${shortDate(date)} · ${clock(iso)}`;
 }
 
+/** "Sel, 5 Jan jam 17.02", for a time that may be on another day. */
+export const dayAt = (iso: string) => `${shortDate(wibDate(iso))} jam ${clock(iso)}`;
+
 /** "diubah Dimas · 08.05"; another day: "diubah Dimas · Sen, 4 Jan · 08.05". */
 export const editedLabel = (name: string, iso: string, now: Date) => `diubah ${name} · ${dayClock(iso, now)}`;
 

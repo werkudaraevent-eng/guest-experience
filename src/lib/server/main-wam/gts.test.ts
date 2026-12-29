@@ -181,7 +181,7 @@ describe("playGts", () => {
   });
 });
 
-describe("Guess the Person: a colleague from five clues", () => {
+describe("Guess the Person: a colleague from clues", () => {
   const clues = [1, 2, 3, 4, 5].map(n => ({ text: `Kebiasaan ${n}`, image_key: n === 2 ? "main-wam/game/clue/dua.jpg" : null }));
   const input = { sessionId: SESSION, level: 2 };
   const guess = (name: string, clue: number) => ({ ...input, action: "tebak" as const, guess: name, clue });
@@ -250,6 +250,32 @@ describe("Guess the Person: a colleague from five clues", () => {
     expect(attempt).toMatchObject({ points: 0, guess_correct: false });
   });
 
+  it("a colleague with two clues, one line left empty: the turn ends after the second", async () => {
+    const { loadGts, playGts } = await import("./gts");
+    spot = { ...spot!, clues: [clues[0], { text: "", image_key: null }, clues[2]] };
+    const level = (await loadGts(context(), NOW)).sessions[0].levels[0];
+    expect(level).toMatchObject({ ready: true, clueCount: 2 });
+    expect(await playGts(context(), guess("Rina", 1), NOW)).toMatchObject({ attempt: { done: false }, question: { clueCount: 2, clues: [{ text: "Kebiasaan 1" }, { text: "Kebiasaan 3" }] } });
+    expect((await playGts(context(), { ...input, action: "clue", clue: 2 }, NOW)).question?.clues).toHaveLength(2);
+    expect(attempt).toMatchObject({ clues: 2 });
+    expect(await playGts(context(), guess("Rina", 2), NOW)).toMatchObject({ attempt: { done: true, points: 0, clue: 2 } });
+  });
+
+  it("a single clue is worth 100, and a wrong name there is the end", async () => {
+    const { playGts } = await import("./gts");
+    spot = { ...spot!, clues: [clues[0]] };
+    expect(await playGts(context(), guess("Rina", 1), NOW)).toMatchObject({ attempt: { done: true, points: 0, clue: 1 } });
+    attempt = { ...attempt, guessed_spot: null, points: 0, clues: 1 };
+    expect(await playGts(context(), guess("Raka Wiratama", 1), NOW)).toMatchObject({ attempt: { done: true, points: 100 } });
+  });
+
+  it("a turn that was further than the clues left in Admin goes on at the last one", async () => {
+    const { playGts } = await import("./gts");
+    spot = { ...spot!, clues: clues.slice(0, 2) };
+    attempt = { ...attempt, clues: 4 };
+    expect(await playGts(context(), guess("Raka Wiratama", 2), NOW)).toMatchObject({ attempt: { done: true, points: 80 } });
+  });
+
   it("gives up for no points, and gives the saved result to anything sent after that", async () => {
     const { playGts } = await import("./gts");
     expect((await playGts(context(), { ...input, action: "menyerah" }, NOW)).attempt).toMatchObject({ done: true, points: 0, answer: "Raka Wiratama" });
@@ -268,7 +294,7 @@ describe("Guess the Person: a colleague from five clues", () => {
     await expect(playGts(context(), { ...input, action: "clue", clue: 1 }, NOW)).rejects.toMatchObject({ status: 422 });
   });
 
-  it("needs no face: five clues are enough, and at the end there is only the name", async () => {
+  it("needs no face: the clues are enough, and at the end there is only the name", async () => {
     const { loadGts, playGts } = await import("./gts");
     spot = { ...spot, image_key: null };
     attempt = null;
@@ -280,10 +306,10 @@ describe("Guess the Person: a colleague from five clues", () => {
     expect((await loadGts(context(), NOW)).sessions[0].levels[0]).toMatchObject({ imageUrl: null, attempt: { done: true, answer: "Raka Wiratama" } });
   });
 
-  it("leaves out a colleague without all five clues or taken out of the game, and never asks for one", async () => {
+  it("leaves out a colleague without a written clue or taken out of the game, and never asks for one", async () => {
     const { loadGts, playGts } = await import("./gts");
     attempt = null;
-    for (const broken of [{ clues: clues.slice(0, 4) }, { clues: undefined }, { active: false }]) {
+    for (const broken of [{ clues: [{ text: " ", image_key: "a.jpg" }] }, { clues: undefined }, { active: false }]) {
       newRequest(false);
       const before = spot;
       spot = { ...spot, ...broken };
@@ -326,7 +352,7 @@ describe("soal acak per peserta", () => {
     tries = [];
     migrated = true;
     fake.answer = q => {
-      if (q.table === "mw_gts_slots") return { data: [[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]].map(([level, grid]) => slotRow(level, grid, `spot-${level}`)) };
+      if (q.table === "mw_gts_slots") return { data: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]].map(([level, grid]) => slotRow(level, grid, `spot-${level}`)) };
       if (q.table === "mw_gts_bank") return migrated ? { data: bank } : missing;
       if (q.table === "mw_gts_spots") return { data: spots.filter(row => ((callsOf(q, "in")[0]?.[1] as string[]) ?? []).includes(row.id as string)) };
       if (q.table === "mw_gts_attempts" && first(q) === "select") {
@@ -473,13 +499,23 @@ describe("controlGts", () => {
     expect(q.calls[0][1]).toEqual({ status: "selesai", closes_at: NOW.toISOString() });
   });
 
-  it("opens for an hour on a day without the train", async () => {
+  it("opens days before the train until it arrives, and tells phones for a day", async () => {
     const { controlGts } = await import("./gts");
     const before = new Date("2026-12-28T04:00:00.000Z");
     session = { ...session, status: "belum", opens_at: null, closes_at: null };
     const { message } = await controlGts({ id: SESSION, action: "buka" }, before);
     const q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
-    expect(q.calls[0][1]).toMatchObject({ closes_at: "2026-12-28T05:00:00.000Z" });
+    expect(q.calls[0][1]).toMatchObject({ closes_at: "2027-01-05T10:02:00.000Z" });
+    expect(message).toBe("Sesi Uji dibuka sampai kereta tiba");
+    expect(notes.sent[0]).toMatchObject({ body: "Terbuka sampai kereta tiba. Ketuk untuk main.", pushTtl: 86_400 });
+  });
+
+  it("opens for an hour once the train has arrived", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, status: "belum", opens_at: null, closes_at: null };
+    const { message } = await controlGts({ id: SESSION, action: "buka" }, new Date("2027-01-05T11:00:00.000Z"));
+    const q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
+    expect(q.calls[0][1]).toMatchObject({ closes_at: "2027-01-05T12:00:00.000Z" });
     expect(message).toBe("Sesi Uji dibuka selama 60 menit");
     expect(notes.sent[0]).toMatchObject({ body: "Terbuka 1 jam. Ketuk untuk main.", pushTtl: 3600 });
   });

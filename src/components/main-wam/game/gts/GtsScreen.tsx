@@ -5,21 +5,17 @@ import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from 
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
 import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsQuestion, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
+import { cluesPerPerson } from "@/lib/main-wam/gts-clue";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
-import { ClueGame } from "./ClueGame";
+import { ClueGame, clueCounts } from "./ClueGame";
 import { GtsTips } from "./GtsTips";
+import { shuffleBoard } from "./board";
 import { peeksFor, peeksUsed, savePeeks } from "./peeks";
 
 /** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
 const HUB_POLL_MS = 15_000;
-
-function shuffleBoard(n: number): number[] {
-  const arr = Array.from({ length: n }, (_, i) => i);
-  // Acak deterministik ringan supaya tidak hydration mismatch
-  return arr.map((_, i) => (i + 3) % n);
-}
 
 /** The level's photo in the phone's cache before the clock starts; false when it cannot be loaded. */
 function photoLoaded(url: string): Promise<boolean> {
@@ -34,7 +30,7 @@ function photoLoaded(url: string): Promise<boolean> {
 type PlayResult = { attempt: GtsAttemptView; durationSec: number | null; question?: GtsQuestion };
 
 /** What of a level belongs to its question. */
-const asked = ({ id, imageUrl, person, clues, options }: GtsQuestion) => ({ question: id, imageUrl, person, clues, options });
+const asked = ({ id, imageUrl, person, clues, clueCount, options }: GtsQuestion) => ({ question: id, imageUrl, person, clues, clueCount, options });
 
 /** One piece of the spot's photo: the photo scaled to the grid, shifted to the piece's place. */
 function pieceStyle(url: string, grid: number, piece: number): CSSProperties {
@@ -55,7 +51,7 @@ function sessionPill(session: GtsSessionView): { tone: "success" | "neutral"; te
 /**
  * Game di kereta (FigCraft halaman 20): Guess the Spot dan Guess the Person, masing-masing satu kartu dengan namanya
  * sendiri. Guess the Spot: 4 tingkat wajib + 1 bonus, tukar keping + tebak tempat dari 4 pilihan, satu kali jawab per
- * tingkat; petunjuknya sekali di Cara main (GtsTips), sebelum waktu berjalan. Guess the Person: lima clue per orang (ClueGame).
+ * tingkat; petunjuknya sekali di Cara main (GtsTips), sebelum waktu berjalan. Guess the Person: satu sampai lima clue per orang (ClueGame).
  * Kapan dimainkan ditulis dengan kata, bukan jam (pemilik, 28 Des 2026).
  */
 export function GtsScreen({ initial }: { initial: GtsView }) {
@@ -65,7 +61,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const [playing, setPlaying] = useState(false);
   /** The game whose Cara main is on the screen, before its first level. */
   const [tipsFor, setTipsFor] = useState<number | null>(null);
-  const [board, setBoard] = useState<number[]>(() => shuffleBoard(16));
+  const [board, setBoard] = useState<number[]>(() => shuffleBoard(2));
   const [selected, setSelected] = useState<number | null>(null);
   const [peeksLeft, setPeeksLeft] = useState(1);
   const [peeking, setPeeking] = useState(false);
@@ -79,7 +75,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   const session: GtsSessionView | undefined = view.sessions[sessionIdx];
   const level: GtsLevelView | undefined = session?.levels[levelIdx];
-  const grid = level?.grid ?? 4;
+  const grid = level?.grid ?? 2;
   const tileCount = grid * grid;
   const points = view.sample ? samplePoints : view.points;
   const photo = level?.imageUrl ?? null;
@@ -120,7 +116,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   }, [waiting]);
 
   function resetBoard(target: GtsLevelView, sessionId: string) {
-    setBoard(shuffleBoard(target.grid * target.grid));
+    setBoard(shuffleBoard(target.grid));
     setSelected(null);
     setPeeksLeft(Math.max(0, peeksFor(target.grid) - (view.sample ? 0 : peeksUsed(sessionId, target.level))));
     setPeeking(false);
@@ -246,7 +242,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const wajib = (s: GtsSessionView) => s.levels.filter(l => l.level < 5).length;
   const bonus = (s: GtsSessionView) => s.levels.some(l => l.level === 5);
   const about = (s: GtsSessionView) => s.person ? "Tebak rekanmu dari kebiasaannya." : "Tebak tempat di Kota Batu.";
-  const size = (s: GtsSessionView) => s.person ? (s.levels.length ? `${s.levels.length} orang, 5 clue per orang.` : "") : `${wajib(s)} tingkat wajib${bonus(s) ? " dan 1 bonus" : ""}, sekitar 20 menit.`;
+  const size = (s: GtsSessionView) => s.person ? (s.levels.length ? `${s.levels.length} orang, ${cluesPerPerson(clueCounts(s.levels))} per orang.` : "") : `${wajib(s)} tingkat wajib${bonus(s) ? " dan 1 bonus" : ""}, sekitar 20 menit.`;
 
   if (playing && session?.person) return (
     <ScreenContent>

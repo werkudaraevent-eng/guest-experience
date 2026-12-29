@@ -28,9 +28,9 @@ export type RideTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";
 export type BingoCategory = "Rides" | "Arcade" | "Landmark" | "Chill";
 export type BattleStatus = "menunggu" | "berlangsung" | "selesai";
 
-export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the clues, five once they are all written. */ clues: ClueView[]; active: boolean };
+export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the lines of the form in order, up to five; only the written ones are played. */ clues: ClueView[]; active: boolean };
 export type GameSlot = { level: number; label: string; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number; spotId: string | null };
-/** A question of a game besides the ones in its slots: the hard boards (from 6 × 6) draw it, or the easy ones. */
+/** A question of a game besides the ones in its slots: the hard boards (from 4 × 4) draw it, or the easy ones. */
 export type GameExtra = { spotId: string; hard: boolean };
 export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; /** What participants read about when to play; empty: the app's own words. */ note: string; /** Opens by itself from then on. */ autoOpenAt: string | null; levels: GameSlot[]; extras: GameExtra[] };
 export type GameRide = {
@@ -74,11 +74,11 @@ export type GameAdminData = {
 
 /** The five slots of a Guess the Spot session as they start: level 5 is the bonus round. */
 export const GTS_LEVEL_DEFAULTS = [
-  { level: 1, grid: 4, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50 },
-  { level: 2, grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50 },
-  { level: 3, grid: 6, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50 },
-  { level: 4, grid: 7, targetSec: 300, pointsFast: 110, pointsSlow: 66, guessBonus: 50 },
-  { level: 5, grid: 8, targetSec: 480, pointsFast: 30, pointsSlow: 18, guessBonus: 20 },
+  { level: 1, grid: 2, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50 },
+  { level: 2, grid: 3, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50 },
+  { level: 3, grid: 4, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50 },
+  { level: 4, grid: 5, targetSec: 300, pointsFast: 110, pointsSlow: 66, guessBonus: 50 },
+  { level: 5, grid: 6, targetSec: 480, pointsFast: 30, pointsSlow: 18, guessBonus: 20 },
 ] as const;
 export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat ${level}`);
 
@@ -101,7 +101,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     name: name(80),
     category: z.enum(["lokasi", "meme", "teman", "lainnya"]),
     distractors: z.array(text(80)).max(5),
-    /** "teman": the five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
+    /** "teman": one to five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
     clues: z.array(text(CLUE_TEXT_MAX)).max(CLUE_COUNT).optional(),
     /** "teman": the game this colleague joins, when not in it yet. */
     gameId: id.optional(),
@@ -118,7 +118,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     action: z.literal("gts_slot_save"),
     sessionId: id,
     level: z.number().int().min(1).max(5),
-    grid: z.number().int().min(4).max(8),
+    grid: z.number().int().min(2).max(8),
     targetSec: z.number().int().min(10).max(1800),
     spotId: id.nullable(),
   }),

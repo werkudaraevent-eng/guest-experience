@@ -6,7 +6,7 @@ import { assignQuestions, isHard, seatPlace, type GtsPool } from "./gts-soal";
  * seat other ones at the same level, and never the same question twice for one person.
  */
 
-const LEVELS = [{ level: 1, grid: 4 }, { level: 2, grid: 5 }, { level: 3, grid: 6 }, { level: 4, grid: 7 }, { level: 5, grid: 8 }];
+const LEVELS = [{ level: 1, grid: 2 }, { level: 2, grid: 3 }, { level: 3, grid: 4 }, { level: 4, grid: 5 }, { level: 5, grid: 6 }];
 const pool = (easy: number, hard: number): GtsPool => ({
   easy: Array.from({ length: easy }, (_, i) => `mudah-${i}`),
   hard: Array.from({ length: hard }, (_, i) => `sulit-${i}`),
@@ -33,7 +33,7 @@ describe("seatPlace", () => {
 });
 
 describe("assignQuestions", () => {
-  it("calls a board from 6 × 6 hard", () => expect([4, 5, 6, 8].map(isHard)).toEqual([false, false, true, true]));
+  it("calls a board from 4 × 4 hard", () => expect([2, 3, 4, 6, 8].map(isHard)).toEqual([false, false, true, true, true]));
 
   it.each([[2, 3], [3, 4], [4, 6], [5, 9], [10, 15]])("with %i easy and %i hard questions: the same mix for everyone, no question twice, and other ones for the people around", (easy, hard) => {
     for (const seat of SEATS) {
