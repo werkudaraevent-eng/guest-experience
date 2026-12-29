@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { ChevronRight, Trophy } from "lucide-react";
+import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
+import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet, TextLink } from "@/components/main-wam/ui";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { mainWamPath } from "@/lib/routes";
 import css from "../v2.module.css";
 import own from "./klasemen.module.css";
 
@@ -54,6 +56,7 @@ const SOURCES = [
  * `photos` is id → profile photo address, read on the server with the page.
  */
 export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
+  const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
   const ranked = rankedStandings(groups);
   const scored = ranked.length > 0 && ranked[0].rank !== null;
@@ -174,6 +177,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
               </div>
             )}
           </dl>
+          <TextLink href={mainWamPath.teamPoints} chevron>{t("poin.tim.link")}</TextLink>
         </section>
         )}
       </div>

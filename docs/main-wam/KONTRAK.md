@@ -869,6 +869,15 @@ Pemilik: "berikan point kecil untuk yang reaksi dan komen ... agar bisa jadi mer
 - **Poin tim:** masuk sumber Momen, sebagai rata-rata semua anggota. **Intern** tidak mendapat poin, sama seperti posting Momen mereka.
 - Tes SQL: `tests/backend/main-wam-poin-interaksi-check.sql` (dijalankan di database lokal 27 Des 2026).
 
+## Panduan bergambar "Poin kelompok" (29 Des 2026, permintaan pemilik)
+
+Pemilik: "saat mereka lihat harusnya mereka langsung paham". `mainWamPath.teamPoints` (`/saya/kelompok/poin`, `TeamPointsScreen`), tertutup untuk Navigator.
+
+- **Isi:** satu gambar alur (dikerjakan bersama masuk utuh, dikerjakan sendiri dirata-rata, keduanya jadi Poin tim), contoh papan BNS, tiga langkah rata-rata, tim 9 dan 10 orang setara, tips, dan poin pribadi. Angka di gambar adalah contoh dan ditulis begitu (`lib/main-wam/poin-kelompok.ts`).
+- **Daftar game dan misi** memakai angka yang tersimpan di Admin (`server/main-wam/poin-kelompok.ts`), dari tabel yang sama dengan Klasemen. Yang tidak dihitung atau modulnya mati tidak punya baris. Cara menghitung satu sumber diubah di `klasemen.ts`: pindahkan juga barisnya di sini.
+- **Dibuka dari** Panduan dan bantuan, Kelompokku, Panduan misi, dan Rapor kelompokku di Klasemen. Tidak menyebut kapan peringkat dibuka.
+- **Panduan misi:** baris "Game" dulu menulis semua game masuk utuh. Sekarang "Game di kereta" rata-rata anggota dan "Game lain" utuh.
+
 ## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)
 
 Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijumlah begitu saja (`klasemen.ts`, `teamAverage` di `lib/main-wam/klasemen.ts`).

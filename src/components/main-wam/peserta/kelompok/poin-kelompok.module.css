@@ -1,0 +1,80 @@
+/* Poin kelompok (TeamPointsScreen), the illustrated guide. Tokens only; every text wraps (no ellipsis). */
+.page { gap: var(--mw-space-32); }
+.title { min-width: 0; margin: 0; font: var(--mw-type-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.text { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.small { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.rule { flex: none; margin: 0; padding: var(--mw-space-4) var(--mw-space-12); border-radius: var(--mw-radius-full); background: var(--mw-primary-container); font: var(--mw-type-label); color: var(--mw-on-primary-container); }
+.gain { margin: 0; font: var(--mw-type-title); color: var(--mw-primary); font-variant-numeric: tabular-nums; }
+
+/* ── The whole flow in one picture: two lanes run into the team's points ── */
+.flow { display: flex; flex-direction: column; min-width: 0; }
+.lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-12); margin-top: var(--mw-space-12); }
+.lane { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-8); min-width: 0; padding: var(--mw-space-16) var(--mw-space-8) var(--mw-space-12); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); text-align: center; }
+.lane .rule { margin-top: auto; }
+.laneName { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.picture { display: grid; place-items: center; height: 44px; color: var(--mw-primary); }
+.picture svg { width: 44px; height: 44px; stroke-width: 1.75; }
+.crowd { display: grid; grid-template-columns: repeat(5, 20px); align-content: center; justify-content: center; gap: var(--mw-space-4); min-height: 44px; color: var(--mw-primary); }
+.crowd svg { width: 20px; height: 20px; }
+.crowd [data-out] { color: var(--mw-outline-2); }
+/* From the middle of each lane down to one line, then the arrow into the team's points. */
+.merge { position: relative; margin: 0 calc(25% - 3px); border: 2px solid var(--mw-primary); border-top: 0; border-radius: 0 0 var(--mw-radius-16) var(--mw-radius-16); height: 20px; margin-bottom: var(--mw-space-24); color: var(--mw-primary); }
+.merge svg { position: absolute; top: 18px; left: 50%; width: 24px; height: 24px; transform: translateX(-50%); }
+.team { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4); padding: var(--mw-space-16); border-radius: var(--mw-radius-20); background: linear-gradient(120deg, var(--mw-hero-from), var(--mw-hero-to)); font: var(--mw-type-label); color: var(--mw-on-primary); text-align: center; }
+.team strong { font: var(--mw-type-title); font-variant-numeric: tabular-nums; }
+.team + .small { margin-top: var(--mw-space-8); text-align: center; }
+
+/* ── Each way ── */
+.way { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.wayHead { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mw-space-8); }
+.example { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-16); }
+.exampleName { margin: 0; font: var(--mw-type-label); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.example, .own { border-radius: var(--mw-radius-20); background: var(--mw-surface-2); }
+.board { display: flex; align-items: center; gap: var(--mw-space-16); }
+.cells { flex: none; display: grid; grid-template-columns: repeat(4, 22px); gap: var(--mw-space-4); }
+.cells i { height: 22px; border: 1px solid var(--mw-outline-2); border-radius: var(--mw-radius-4); background: var(--mw-surface); }
+.cells [data-on] { border-color: var(--mw-primary); background: var(--mw-primary); }
+.sum { flex: 1; min-width: 0; margin: 0; }
+.sum div { display: flex; justify-content: space-between; gap: var(--mw-space-8); padding: var(--mw-space-4) 0; }
+.sum div:last-child { margin-top: var(--mw-space-4); padding-top: var(--mw-space-8); border-top: 1px solid var(--mw-outline-2); }
+.sum dt { min-width: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.sum dd { flex: none; margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.sum div:last-child dd { color: var(--mw-primary); }
+
+.steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; display: flex; flex-direction: column; gap: var(--mw-space-12); padding: 0 0 var(--mw-space-20) 44px; }
+.steps li::before { content: counter(step); position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--mw-radius-full); background: var(--mw-primary); font: var(--mw-type-label); color: var(--mw-on-primary); }
+.steps li:not(:last-child)::after { content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; width: 2px; background: var(--mw-primary); }
+.steps li:last-child { padding-bottom: 0; }
+.step { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-12); }
+.step > span { display: flex; flex-direction: column; min-width: 0; }
+.step b { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.step small { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.step strong { flex: none; font: var(--mw-type-headline); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.step strong[data-strong] { color: var(--mw-primary); }
+.people { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--mw-space-8) var(--mw-space-4); }
+.people span { display: flex; flex-direction: column; align-items: center; font: var(--mw-type-label); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.people svg { width: 24px; height: 24px; color: var(--mw-primary); }
+.people [data-out] { color: var(--mw-text-2); }
+.people [data-out] svg { color: var(--mw-outline-2); }
+
+.list { margin: 0; padding: 0 var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); list-style: none; }
+.list li { display: flex; align-items: flex-start; gap: var(--mw-space-12); padding: var(--mw-space-12) 0; }
+.list li + li { border-top: 1px solid var(--mw-outline); }
+.list li > svg { flex: none; width: 24px; height: 24px; color: var(--mw-primary); }
+.name { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.name b { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.name small { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.value { flex: none; max-width: 40%; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; text-align: right; }
+.share { display: flex; gap: 2px; height: 8px; margin-top: var(--mw-space-8); }
+.share i { flex: 1 1 0; border-radius: var(--mw-radius-full); background: var(--mw-primary); }
+.share i + i { background: var(--mw-outline-2); }
+
+.fair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-32); padding: var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); }
+.fair > div { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4); min-width: 0; text-align: center; }
+.calc { margin-top: auto; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.equal { position: absolute; bottom: var(--mw-space-20); left: 50%; width: 24px; height: 24px; transform: translateX(-50%); color: var(--mw-text-1); }
+
+.tips { display: flex; flex-direction: column; list-style: disc; gap: var(--mw-space-8); margin: 0; padding-left: var(--mw-space-20); font: var(--mw-type-body); color: var(--mw-text-1); }
+.tips li::marker { color: var(--mw-primary); }
+.own { display: flex; flex-direction: column; gap: var(--mw-space-4); padding: var(--mw-space-16); }

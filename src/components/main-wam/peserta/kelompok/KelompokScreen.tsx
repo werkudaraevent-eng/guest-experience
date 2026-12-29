@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useServerState } from "@/components/main-wam/panitia/api";
-import { ChevronRight, Users } from "lucide-react";
+import { Calculator, ChevronRight, Users } from "lucide-react";
+import { useT } from "@/components/main-wam/i18n";
+import { Row, RowGroup } from "@/components/main-wam/peserta/saya/Rows";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Card, EyebrowLabel, IconBox, Pill, Sheet, Text } from "@/components/main-wam/ui";
 import type { TeamPhotoView } from "@/lib/main-wam/kelompok-foto";
 import { rolesInTeam, TEAM_ROLE_TEXT, TEAM_RUMPUN, teamRoleOf, type TeamRole } from "@/lib/main-wam/peran-tim";
+import { mainWamPath } from "@/lib/routes";
 import { TeamPhotoControl, TeamPhotoFrame } from "./TeamPhoto";
 import css from "./kelompok.module.css";
 
@@ -35,6 +38,7 @@ export type KelompokView = {
  */
 export function KelompokScreen({ group }: { group: KelompokView }) {
   const router = useRouter();
+  const t = useT();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [photo, setPhoto] = useServerState(group.photo ?? null);
   const roles = rolesInTeam(group.members.map(member => member.role));
@@ -61,6 +65,8 @@ export function KelompokScreen({ group }: { group: KelompokView }) {
         </section>
 
         {photo && !group.sample && <TeamPhotoControl name={group.name} photo={photo} onChanged={next => { setPhoto(next); router.refresh(); /* the frame's photos: every badge of the kelompok */ }} />}
+
+        <RowGroup><Row icon={<Calculator />} title={t("poin.tim.link")} sub={t("poin.tim.linkSub")} href={mainWamPath.teamPoints} /></RowGroup>
 
         {myRole && (
           <Card className={css.mine} onClick={() => setSheetOpen(true)} aria-label={`Peranmu di tim: ${myRole}. Lihat penjelasan peran`}>
