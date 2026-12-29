@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { noteChange } from "@/lib/main-wam/changes";
 import { BACK_REFRESH_AFTER_MS, KEEP_FOR_MS, KeepScreen, KeptScreens, ScreenLoading, useForgetScreens } from "./KeptScreens";
 
 const nav = vi.hoisted(() => ({ pathname: "/wam2026", search: "", refresh: vi.fn() }));
@@ -29,7 +30,7 @@ function app(lang = "id") {
   const at = (address: string) => { [nav.pathname, nav.search = ""] = address.split("?"); };
   return {
     loading: (address: string) => { at(address); view.rerender(frame(<ScreenLoading key={`l${address}`}><p>Memuat</p></ScreenLoading>)); },
-    page: (address: string, node: ReactNode, inLang = lang) => { at(address); view.rerender(frame(<KeepScreen key={`p${address}`}>{node}</KeepScreen>, inLang)); },
+    page: (address: string, node: ReactNode, inLang = lang, freshFor?: number) => { at(address); view.rerender(frame(<KeepScreen key={`p${address}`} freshFor={freshFor}>{node}</KeepScreen>, inLang)); },
     visit(address: string, node: ReactNode) { this.loading(address); this.page(address, node); },
   };
 }
@@ -152,5 +153,42 @@ describe("KeptScreens", () => {
   it("draws the screen itself without a frame around it (previews)", () => {
     render(<KeepScreen><p>Isi</p></KeepScreen>);
     expect(screen.getByText("Isi")).toBeTruthy();
+  });
+
+  describe("shown again without asking the server (unstable_dynamicStaleTime)", () => {
+    const FIVE = 5 * 60_000;
+    /** The answer Next hands again: the very same element. */
+    const saya = <Screen text="Saya" />;
+    const open = (view: ReturnType<typeof app>, node: ReactNode) => view.page("/wam2026/saya", node, "id", FIVE);
+    beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.now() + 60_000); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it("asks nothing within the page's own time, and again after it", () => {
+      const view = app();
+      open(view, saya);
+      view.visit("/wam2026/agenda", <Screen text="Agenda" />);
+      vi.setSystemTime(Date.now() + FIVE - 1);
+      open(view, saya);
+      expect(nav.refresh).not.toHaveBeenCalled();
+      view.visit("/wam2026/agenda", <Screen text="Agenda 2" />);
+      vi.setSystemTime(Date.now() + 1);
+      open(view, saya);
+      expect(nav.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks at once when this phone saved something meanwhile (a photo), and not for a mere read", () => {
+      const view = app();
+      open(view, saya);
+      view.visit("/wam2026/momen", <Screen text="Momen" />);
+      vi.setSystemTime(Date.now() + 1_000);
+      noteChange("GET"); noteChange();
+      open(view, saya);
+      expect(nav.refresh).not.toHaveBeenCalled();
+      view.visit("/wam2026/momen", <Screen text="Momen 2" />);
+      noteChange("POST");
+      vi.setSystemTime(Date.now() + 1_000);
+      open(view, saya);
+      expect(nav.refresh).toHaveBeenCalledTimes(1);
+    });
   });
 });

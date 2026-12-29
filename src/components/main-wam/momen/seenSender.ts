@@ -1,3 +1,4 @@
+import { noteChange } from "@/lib/main-wam/changes";
 import { createSeenQueue, refusedForGoodStatus, type SeenQueue } from "@/lib/main-wam/momen/seen";
 import { mainWamApi } from "@/lib/routes";
 
@@ -12,8 +13,10 @@ export function openSeenQueue(key?: string): { queue: SeenQueue; close: () => vo
   let storage: Storage | null = null;
   try { storage = window.localStorage; } catch { /* blocked: the queue lives in memory only */ }
   const queue = createSeenQueue(async (ids, keepalive) => {
+    noteChange("POST");
     try {
       const response = await fetch(mainWamApi.photosSeen, { method: "POST", credentials: "same-origin", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+      noteChange("POST");
       return response.ok || refusedForGoodStatus(response.status);
     } catch { return false; }
   }, storage, key);
