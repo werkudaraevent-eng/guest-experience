@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Pencil, Plus, RotateCcw, Shuffle, Trash2 } from "lucide-react";
 import { Fold } from "@/components/main-wam/panitia/Fold";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { ActionBar, Banner, Button, ConfirmDialog, FilterChip, IconButton, Pill, ProgressBar, Sheet, SwitchRow, TextField, useToast } from "@/components/main-wam/ui";
@@ -11,12 +11,14 @@ import {
   applyKaraokeStep,
   isOrderLocked,
   isScoredRound,
+  justShuffled,
   KaraokeRefusal,
   nextTurnTime,
   ORDER_LOCKED,
   placeText,
   stepOf,
   upcomingTurn,
+  wheelOrder,
   withRounds,
   type KaraokeControlInput,
   type KaraokeScreenMode,
@@ -24,6 +26,7 @@ import {
   type KaraokeView,
 } from "@/lib/main-wam/karaoke";
 import { mainWamApi } from "@/lib/routes";
+import { SpinWheel, useWheel, wheelLine } from "./SpinWheel";
 import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
@@ -32,20 +35,49 @@ const MODES: { value: KaraokeScreenMode; label: string }[] = [
   { value: "vote", label: "Ajakan menilai" }, { value: "selesai", label: "Terima kasih" }, { value: "jeda", label: "Judul acara" },
 ];
 
+/** Right after a shuffle, in place of everything else: the wheel of the stage screen, and the order as far as it was told. */
+function WheelCard({ turns, groups, shuffledAt, ago, onDone }: { turns: KaraokeTurn[]; groups: KaraokeView["groups"]; shuffledAt: string; ago: number; onDone: () => void }) {
+  const order = turns.map(turn => ({ name: turn.group, number: groups.find(group => group.id === turn.groupId)?.number ?? null }));
+  const state = useWheel(ago, order.length);
+  const over = state.phase === "selesai";
+  useEffect(() => { if (over) onDone(); }, [over, onDone]);
+  if (over) return null;
+  const { title, text } = wheelLine(state, order);
+  return (
+    <section className={css.card} aria-label="Roda urutan tampil">
+      <div className={css.wheelHead} aria-live="polite">
+        <p className={css.body}>{text}</p>
+        <h2 className={css.title}>{title}</h2>
+      </div>
+      <div className={css.wheel}><SpinWheel order={order} state={state} seed={Date.parse(shuffledAt)} /></div>
+      <ol className={css.turnList}>
+        {turns.map((turn, i) => (
+          <li key={turn.id} className={css.turnRow}><span className={css.turnName}>{i < state.told ? turn.group : "Belum diputar"}<span className={css.turnTime}>{turn.time}</span></span></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /**
  * Ruang kontrol Karaoke Battle, for one hand on location, from the saved data (src/lib/server/main-wam/karaoke.ts):
  * the kelompok in front with its counts, the next step as the one main button at the bottom (buka penilaian, tutup,
  * panggil kelompok berikutnya) with a line on when to press it, and the order, where any waiting kelompok can be
- * called first. "Acak urutan" is always in sight there and turns the order on the stage screen (owner, 28 Dec 2026).
+ * called first. "Acak urutan" is always in sight there; a wheel then tells the order, on the stage screen and here at the
+ * same moment (owner, 29 Dec 2026). "Reset Karaoke" puts everything back to the start, only in mode uji, so it is not
+ * there on the evening itself.
  * Editing the order and what the TV shows (it follows the steps by itself) stay closed until needed.
- * A second round is added with one button and is for fun: nobody scores it unless its switch is on (owner, 28 Dec 2026).
+ * A second round is added with one button, for fun, in the same order; it is judged on its own criteria (owner,
+ * 29 Dec 2026) unless its switch is turned off.
  * Closing asks first: a kelompok closed cannot be scored again. Mode demo without a saved schedule runs the same
  * steps on the phone only.
  */
 export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   const [view, setView, stale] = useKaraokeView(mainWamApi.karaokeControl, initial);
   const [busy, setBusy] = useState(false);
-  const [shuffling, setShuffling] = useState(false);
+  /** The shuffle whose wheel this phone has shown to the end. */
+  const [told, setTold] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
   const [editItem, setEditItem] = useState<KaraokeTurn | null>(null);
   const [editGroup, setEditGroup] = useState("");
   const [editTime, setEditTime] = useState("");
@@ -67,13 +99,19 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   const hasSecond = rounds.some(t => t.round > 1);
   const locked = view.demo ? isOrderLocked(view, false) : !!view.orderLocked;
   const { audience, audienceTotal, bod: bodVotes, bodTotal } = view.counts;
+  const shuffledAt = view.shuffledAt ?? null;
+  const drawn = wheelOrder(turns);
+  const wheel = shuffledAt && shuffledAt !== told && !view.live.voting && justShuffled(shuffledAt, Date.parse(shuffledAt) + (view.shuffledAgo ?? Infinity), drawn.length) ? shuffledAt : null;
+  const wheelDone = useCallback(() => setTold(shuffledAt), [shuffledAt]);
+  const savedVotes = view.savedVotes ?? 0;
+  const secondNames = new Intl.ListFormat("id-ID").format((view.secondCriteria ?? []).map(item => item.label));
 
   /** One step: on the server, or on this phone for Mode demo's sample. True when it went through. */
   async function run(input: KaraokeControlInput, done?: string): Promise<boolean> {
     if (view.demo) {
       try {
         const next = applyKaraokeStep(view, input, { groups: view.groups, newId: () => `krk-${crypto.randomUUID()}` });
-        setView({ ...view, ...next });
+        setView({ ...view, ...next, ...(input.action === "shuffle" ? { shuffledAt: new Date().toISOString(), shuffledAgo: 0 } : input.action === "reset" ? { shuffledAt: null, savedVotes: 0 } : {}) });
       } catch (error) {
         toast.show({ text: error instanceof KaraokeRefusal ? error.message : "Langkah belum dapat dijalankan.", tone: "error" });
         return false;
@@ -94,17 +132,6 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function triggerShuffle() {
-    setAsking(false);
-    if (locked || shuffling) return;
-    setShuffling(true);
-    const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const wait = new Promise(resolve => window.setTimeout(resolve, reduced ? 0 : 900));
-    const [ok] = await Promise.all([run({ action: "shuffle" }), wait]);
-    setShuffling(false);
-    if (ok) toast.show({ text: "Urutan baru berputar di layar panggung", tone: "success" });
   }
 
   function openEdit(turn: KaraokeTurn | null) {
@@ -145,6 +172,12 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
     : step === "done" ? (next ? `Panggil ${next.group} ke panggung.` : "Semua kelompok sudah tampil.")
       : paused ? "Penilaian sedang dijeda. Lanjutkan kalau sudah siap." : "Tunggu penampilannya selesai, lalu buka penilaian.";
 
+  if (wheel) return (
+    <ScreenContent>
+      <WheelCard key={wheel} turns={drawn} groups={view.groups} shuffledAt={wheel} ago={view.shuffledAgo ?? 0} onDone={wheelDone} />
+    </ScreenContent>
+  );
+
   return <>
     <ScreenContent>
       <div className={css.stack}>
@@ -173,7 +206,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             <h2 className={css.heading}>Urutan tampil</h2>
             {turns.length > 0 && <Button size="m" variant="text" onClick={() => setArranging(value => !value)}>{arranging ? "Selesai" : "Ubah"}</Button>}
           </div>
-          <Button block variant="secondary" icon={<Shuffle />} disabled={locked || shuffling || busy || view.groups.length < 2} onClick={() => setAsking(true)}>{shuffling ? "Mengacak urutan" : "Acak urutan"}</Button>
+          <Button block variant="secondary" icon={<Shuffle />} disabled={locked || busy || view.groups.length < 2} onClick={() => setAsking(true)}>Acak urutan</Button>
           {locked && <p className={css.body}>{ORDER_LOCKED}</p>}
           {turns.length > 0 && (
             <ul className={css.turnList}>
@@ -201,10 +234,10 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             <h2 className={css.heading}>Putaran kedua</h2>
             {hasSecond ? (
               <SwitchRow title="Dinilai" checked={view.live.secondScored === true} disabled={busy || (step === "vote" && activeRound > 1)}
-                sub={view.live.secondScored ? "Peserta dan BOD menilai. Hasilnya dirata-rata dengan putaran pertama." : "Untuk seru-seruan. Tidak ada form nilai dan tidak memengaruhi hasil."}
+                sub={view.live.secondScored ? `Peserta dan BOD menilai ${secondNames}. Hasilnya dirata-rata dengan putaran pertama.` : "Untuk seru-seruan. Tidak ada form nilai dan tidak memengaruhi hasil."}
                 onChange={on => void run({ action: "second_scored", on }, on ? "Putaran kedua dinilai" : "Putaran kedua tidak dinilai")} />
             ) : <>
-              <p className={css.body}>Semua kelompok tampil sekali lagi untuk seru-seruan, dengan urutan yang sama.</p>
+              <p className={css.body}>Semua kelompok tampil sekali lagi untuk seru-seruan, dengan urutan yang sama. Yang dinilai {secondNames}.</p>
               <Button block variant="secondary" icon={<Plus />} disabled={busy} onClick={() => void run({ action: "second_add" }, "Putaran kedua ditambahkan")}>Tambah putaran kedua</Button>
             </>}
           </section>
@@ -218,12 +251,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             ))}
           </div>
           <section className={css.stage16x9} aria-label="Pratinjau layar besar Karaoke Battle">
-            {shuffling ? (
-              <>
-                <span className={css.kickerDark}>MENGACAK URUTAN</span>
-                <p className={css.stageBig}>Siapa tampil dulu?</p>
-              </>
-            ) : screenMode === "tim" ? (
+            {screenMode === "tim" ? (
               <>
                 <span className={css.kickerDark}>SIAPA TAMPIL DULU?</span>
                 <div className={css.rowWrap} style={{ justifyContent: "center" }}>
@@ -257,6 +285,14 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             )}
           </section>
         </Fold>
+
+        {view.canReset && (
+          <section className={css.card}>
+            <h2 className={css.heading}>Uji coba</h2>
+            <p className={css.body}>Kembalikan Karaoke ke awal supaya bisa diuji lagi. Tombol ini hanya ada selama mode uji.</p>
+            <Button block variant="danger-outline" icon={<RotateCcw />} disabled={busy} onClick={() => setResetting(true)}>Reset Karaoke</Button>
+          </section>
+        )}
       </div>
     </ScreenContent>
 
@@ -276,7 +312,11 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
       onConfirm={() => { setClosing(false); void run({ action: "finish" }); }} />
 
     <ConfirmDialog open={asking && !locked} title="Acak urutan tampil?" confirmLabel="Acak sekarang" onCancel={() => setAsking(false)}
-      body="Semua kelompok mendapat urutan baru, dan putarannya langsung tampil di layar panggung." onConfirm={() => void triggerShuffle()} />
+      body={`Semua kelompok mendapat urutan baru${hasSecond ? ", putaran kedua ikut" : ""}. Roda langsung berputar di layar panggung dan di HP ini.`} onConfirm={() => { setAsking(false); void run({ action: "shuffle" }); }} />
+
+    <ConfirmDialog open={resetting && !!view.canReset} tone="danger" icon={RotateCcw} title="Reset Karaoke?" confirmLabel="Reset Karaoke" onCancel={() => setResetting(false)}
+      body={`${savedVotes ? `${savedVotes} nilai yang sudah masuk dihapus dan tidak bisa dikembalikan.` : "Belum ada nilai yang tersimpan."} Semua kelompok kembali menunggu${hasSecond ? ", putaran kedua dihapus" : ""}, dan layar TV kembali ke awal. Urutan, jam, dan kriteria tetap.`}
+      onConfirm={() => { setResetting(false); void run({ action: "reset" }, "Karaoke kembali ke awal"); }} />
 
     <Sheet open={!!editItem} onClose={() => setEditItem(null)} locked={busy} title={editItem?.id ? "Ubah penampilan" : "Tambah penampilan"} footer={<Button block disabled={busy} onClick={saveEdit}>Simpan</Button>}>
       {editItem && (

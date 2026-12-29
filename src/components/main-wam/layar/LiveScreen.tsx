@@ -4,7 +4,7 @@ import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
 import { isScoredRound, justShuffled, placeText } from "@/lib/main-wam/karaoke";
-import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { countdownText, firstRoundOf, LAYAR_TITLES, layarTurn, listedTurns, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import { GTS_COUNTDOWN_SEC } from "@/lib/main-wam/gts-clue";
 import css from "../game/game.module.css";
@@ -16,7 +16,7 @@ import { VoterFaces } from "./VoterFaces";
 type Head = { pill: string; on: boolean; title: string; text: string; count?: { value: number; of: string; total: number } };
 
 /** The order is still turning on the stage screen: a phone does not tell it first. */
-const turning = (view: LayarView) => view.game === "karaoke" && !view.voting && justShuffled(view.shuffledAt, Date.parse(view.now));
+const turning = (view: LayarView) => view.game === "karaoke" && !view.voting && justShuffled(view.shuffledAt, Date.parse(view.now), firstRoundOf(view).length);
 
 function headOf(view: LayarView): Head {
   switch (view.game) {

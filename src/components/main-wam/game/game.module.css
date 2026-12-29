@@ -278,6 +278,8 @@
   color: var(--mw-text-1);
 }
 /* Urutan tampil Karaoke di ruang kontrol */
+.wheelHead { text-align: center; }
+.wheel { width: min(100%, 340px); margin: var(--mw-space-8) auto; }
 .turnList {
   display: grid;
   margin: 0;

@@ -74,7 +74,7 @@ export type KaraokeLayar = Base & {
   voters: LayarVoter[];
   /** Everyone who may score. */
   total: number;
-  /** When the order was last shuffled: the order screen turns once for it. */
+  /** When the order was last shuffled: the wheel tells it once. */
   shuffledAt: string | null;
 };
 
@@ -167,6 +167,9 @@ export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): Layar
 /** The one after it. */
 export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
   upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
+
+/** The performances the wheel tells the order of: the first round. */
+export const firstRoundOf = (view: Pick<KaraokeLayar, "turns">): LayarTurn[] => view.turns.filter(turn => turn.round === 1);
 
 /** The order a screen lists: the round now running, or the second one once the first is done. */
 export function listedTurns(view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn[] {
