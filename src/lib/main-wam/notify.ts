@@ -10,33 +10,35 @@ import type { NoteKind, NoteTone } from "./types";
  *   kuis                     at night only panitia's announcements and schedule changes go out;
  *                            Kuis live's "Kuis dimulai" is a call to join the game now)
  *   absen, silent, voting,   "forum": to the phone, not in quiet hours 21.00–06.00
- *   survei, kamar, foto hidden
+ *   survei, kamar, foto hidden,
+ *   kiriman spesial (Undangan Award Night, Wrapped: kind lain, `special`)
  *   momen (likes), lain      null: the bell only (likes are off on the phone by default)
  * Pure.
  */
 
-export function notePushTopic(kind: NoteKind, opts: { photoHidden?: boolean } = {}): PushTopic | null {
+export function notePushTopic(kind: NoteKind, opts: { photoHidden?: boolean; special?: boolean } = {}): PushTopic | null {
   switch (kind) {
     // Kuis live: "Kuis dimulai" when the MC opens the lobby, a call to join now (also in quiet hours).
     case "pengumuman": case "jadwal": case "kuis": return "pengumuman";
     case "absen": case "silent": case "voting": case "survei": case "kamar": return "forum";
     case "momen": return opts.photoHidden ? "forum" : null;
-    case "lain": return null;
+    case "lain": return opts.special ? "forum" : null;
   }
 }
 
 /**
  * How long and how urgently the push service should try for a kind (KONTRAK §9 #45): a panitia's
  * announcement waits up to 24 hours for a phone that is off, a schedule change 6 (after that the
- * Agenda is the truth), "Kuis dimulai" 15 minutes (a call to join now is useless later). The three
- * wake a sleeping phone (high). The quiet kinds may wait for the phone to wake (normal).
+ * Agenda is the truth), "Kuis dimulai" 15 minutes (a call to join now is useless later), the rest 12
+ * hours. All of them wake a sleeping phone (high): what goes to the phone at all rings on time, like a
+ * priority message (owner, 29 Dec 2026).
  */
 export function notePushDelivery(kind: NoteKind): Required<PushDelivery> {
   switch (kind) {
     case "pengumuman": return { ttl: 24 * 3600, urgency: "high" };
     case "jadwal": return { ttl: 6 * 3600, urgency: "high" };
     case "kuis": return { ttl: 15 * 60, urgency: "high" };
-    default: return { ttl: 12 * 3600, urgency: "normal" };
+    default: return { ttl: 12 * 3600, urgency: "high" };
   }
 }
 

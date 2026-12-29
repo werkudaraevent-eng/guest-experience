@@ -15,7 +15,7 @@ const SOURCE = readFileSync(join(process.cwd(), "public", "wam", "sw.js"), "utf8
 const ORIGIN = "https://journey.example";
 
 type Handler = (event: Record<string, unknown>) => void;
-type Options = { maxActions?: number; badge?: boolean; language?: string; windows?: { url: string; focus: () => Promise<void>; navigate?: (url: string) => Promise<void>; postMessage: (message: unknown, transfer: MessagePort[]) => void }[]; fetch?: (url: string, init?: RequestInit) => Promise<Response> };
+type Options = { maxActions?: number; badge?: boolean; language?: string; windows?: { url: string; visibilityState?: string; focus: () => Promise<void>; navigate?: (url: string) => Promise<void>; postMessage: (message: unknown, transfer: MessagePort[]) => void }[]; fetch?: (url: string, init?: RequestInit) => Promise<Response> };
 
 function worker(options: Options = {}) {
   const handlers = new Map<string, Handler>();
@@ -65,7 +65,7 @@ describe("a push always ends in a notification, the app open or not", () => {
     expect(w.showNotification.mock.calls[1][1]).toMatchObject({ tag: undefined, renotify: false });
   });
 
-  it("vibrates by kind, and offers one action button only where the platform has actions (never on an iPhone)", async () => {
+  it("always asks for sound and vibration (urgent kinds with their own pattern), and offers one action button only where the platform has actions (never on an iPhone)", async () => {
     const phone = worker({ maxActions: 3 });
     await phone.fire("push", json({ title: "Jadwal berubah", body: "x", kind: "jadwal" }));
     expect(phone.showNotification.mock.calls[0][1]).toMatchObject({ vibrate: [320, 120, 320, 120, 320], actions: [{ action: "open", title: "Lihat jadwal" }] });
@@ -78,7 +78,24 @@ describe("a push always ends in a notification, the app open or not", () => {
     const other = worker({ maxActions: 3 });
     await other.fire("push", json({ title: "Sesi", body: "x", kind: "absen" }));
     expect(other.showNotification.mock.calls[0][1]).not.toHaveProperty("actions");
-    expect(other.showNotification.mock.calls[0][1]).not.toHaveProperty("vibrate");
+    expect(other.showNotification.mock.calls[0][1]).toMatchObject({ vibrate: [300, 120, 300], silent: false });
+    // A kind that is also the name of something every object has still gets the ordinary pattern.
+    const odd = worker();
+    await odd.fire("push", json({ title: "x", body: "x", kind: "toString" }));
+    expect(odd.showNotification.mock.calls[0][1]).toMatchObject({ vibrate: [300, 120, 300] });
+  });
+
+  it("asks the WAM window on screen to vibrate too, and only that one", async () => {
+    const window = (url: string, visibilityState: string) => ({ url, visibilityState, focus: async () => undefined, postMessage: vi.fn() });
+    const shown = window(`${ORIGIN}/wam2026/beranda`, "visible");
+    const hidden = window(`${ORIGIN}/wam2026/agenda`, "hidden");
+    const coffee = window(`${ORIGIN}/coffee`, "visible");
+    const w = worker({ windows: [coffee, hidden, shown] });
+    await w.fire("push", json({ title: "Jadwal berubah", body: "x", kind: "jadwal" }));
+    expect(shown.postMessage).toHaveBeenCalledWith({ type: "wam-buzz", pattern: [320, 120, 320, 120, 320] });
+    expect(hidden.postMessage).not.toHaveBeenCalled();
+    expect(coffee.postMessage).not.toHaveBeenCalled();
+    expect(w.showNotification).toHaveBeenCalledTimes(1);
   });
 
   it("shows something for a payload that is plain text, empty, or JSON null: a push with no visible notification may cost the subscription", async () => {

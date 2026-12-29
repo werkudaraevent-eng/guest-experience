@@ -68,6 +68,8 @@ describe("Kartu selamat datang di kamar (server)", () => {
     sends[0].interns = true;
     await saveKiriman({ action: "kirim", kind: "kamar" }, null);
     await saveKiriman({ action: "kirim", kind: "undangan" }, null);
+    // Undangan is kind "lain" (the bell only), but as a kiriman spesial it rings the phone.
+    expect(sent.at(-1)).toMatchObject({ kind: "lain", special: true });
     expect(sent.map(note => (note.to as { people: string[] }).people)).toEqual([["guest"], ["guest", "intern"], ["guest"]]);
   });
 

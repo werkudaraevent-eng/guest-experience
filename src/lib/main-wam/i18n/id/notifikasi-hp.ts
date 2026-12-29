@@ -43,4 +43,15 @@ export const idNotifikasiHp = {
   "peserta.closed.cause.desktop.3": "Izin untuk situs ini dicabut: ikon di kiri alamat > Setelan situs > Notifikasi > Izinkan.",
   "peserta.closed.cause.desktop.4": "Notifikasi browser dimatikan di sistem (Pengaturan sistem > Notifikasi).",
   "peserta.closed.cause.last": "Masih belum? Matikan notifikasi di sini, aktifkan lagi, lalu coba tes lagi. Kalau tetap gagal, hubungi panitia.",
+
+  "peserta.loud.title": "Supaya bunyi dan getar",
+  "peserta.loud.android.1": "Tekan Kirim tes, lalu tekan lama notifikasi WAM yang muncul dan buka setelannya.",
+  "peserta.loud.android.2": "Pilih yang berbunyi (Default atau Peringatan, bukan Senyap), lalu nyalakan Getar dan Muncul di layar kalau ada.",
+  "peserta.loud.android.3": "Pastikan volume notifikasi tidak nol dan Jangan Ganggu mati. Nama menunya bisa berbeda di tiap merek HP.",
+  "peserta.loud.ios.1": "Pengaturan > Pemberitahuan > WAM: nyalakan Layar Terkunci, Spanduk, dan Suara kalau ada.",
+  "peserta.loud.ios.2": "Pengaturan > Suara & Haptik > Haptik: pilih Selalu Putar supaya tetap bergetar.",
+  "peserta.loud.ios.3": "Matikan mode senyap, dan izinkan WAM di Pengaturan > Fokus kalau kamu memakai Fokus.",
+  "peserta.loud.desktop.1": "Nyalakan suara notifikasi untuk browser ini di pengaturan sistem.",
+  "peserta.loud.desktop.2": "Matikan Jangan Ganggu atau Focus Assist, dan pastikan volumenya tidak nol.",
+  "peserta.loud.desktop.3": "Komputer tidak bergetar. Aktifkan juga di HP supaya terasa saat kamu di lapangan.",
 } as const;

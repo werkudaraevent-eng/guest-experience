@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { badgeCall, resolveOpen } from "@/lib/main-wam/native-bridge";
+import { vibrate } from "@/components/main-wam/vibrate";
 import { isStandalone } from "@/components/main-wam/peserta/usePushDevice";
 
 type BadgeNavigator = Navigator & { setAppBadge?: (count?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
@@ -20,6 +21,24 @@ export function useAppBadge(unread: number): void {
     const call = badgeCall(unread);
     (("set" in call ? nav.setAppBadge(call.set) : nav.clearAppBadge?.()) ?? Promise.resolve()).catch(() => undefined);
   }, [unread]);
+}
+
+/**
+ * A notification that arrives while WAM is on screen also vibrates the phone from the page itself (the
+ * service worker's "wam-buzz"): Android only, and only after the person touched the page. An iPhone's web
+ * has no vibration.
+ */
+export function useNotificationBuzz(): void {
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; pattern?: unknown } | null;
+      if (data?.type !== "wam-buzz" || !Array.isArray(data.pattern)) return;
+      vibrate(data.pattern.filter((part): part is number => typeof part === "number"));
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, []);
 }
 
 /**
