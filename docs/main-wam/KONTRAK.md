@@ -875,7 +875,7 @@ Pemilik: "saat mereka lihat harusnya mereka langsung paham". `mainWamPath.teamPo
 
 - **Isi:** satu gambar alur (dikerjakan bersama masuk utuh, dikerjakan sendiri dirata-rata, keduanya jadi Poin tim), contoh papan BNS, tiga langkah rata-rata, tim 9 dan 10 orang setara, tips, dan poin pribadi. Angka di gambar adalah contoh dan ditulis begitu (`lib/main-wam/poin-kelompok.ts`).
 - **Daftar game dan misi** memakai angka yang tersimpan di Admin (`server/main-wam/poin-kelompok.ts`), dari tabel yang sama dengan Klasemen. Yang tidak dihitung atau modulnya mati tidak punya baris. Vote Workshop yang masih menunggu juga tidak disebut selama spill tertutup (`spillHidesVote`). Cara menghitung satu sumber diubah di `klasemen.ts`: pindahkan juga barisnya di sini.
-- **Dibuka dari** Panduan dan bantuan, Kelompokku, Panduan misi, dan Rapor kelompokku di Klasemen. Tidak menyebut kapan peringkat dibuka.
+- **Dibuka dari** Panduan dan bantuan dan Panduan misi saja; di Kelompokku dan Klasemen tidak perlu (pemilik, 29 Des 2026). Tidak menyebut kapan peringkat dibuka.
 - **Panduan misi:** baris "Game" dulu menulis semua game masuk utuh. Sekarang "Game di kereta" rata-rata anggota dan "Game lain" utuh.
 
 ## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)

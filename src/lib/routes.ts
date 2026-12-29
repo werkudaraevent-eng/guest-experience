@@ -613,7 +613,7 @@ export const mainWamPath = {
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
   /** Panduan misi (owner, 25 Dec 2026): how to do a mission and how points count, opened from Misi. */
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
-  /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Kelompokku, Panduan misi and Klasemen. */
+  /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Panduan dan bantuan and Panduan misi only. */
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
