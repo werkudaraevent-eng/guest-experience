@@ -19,3 +19,8 @@
   color: var(--mw-text-2);
   min-height: 1em;
 }
+/* Wahana di luar daftar: foto yang sudah dikirim, satu baris satu wahana. */
+.sent { display: grid; margin: 0; padding: 0; list-style: none; }
+.sent > li { padding-block: var(--mw-space-12); border-top: 1px solid var(--mw-outline); }
+.sent > li > :last-child { flex: none; }
+.sent > li:last-child { padding-bottom: 0; }

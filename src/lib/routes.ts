@@ -856,6 +856,16 @@ export const mainWamApi = {
   /** GET: rides and photos waiting; POST {action: "tinjau" | "aktif", …}: review a photo or switch a ride (panitia). */
   wahanaControl: `${MAIN_WAM_API}/kelola/wahana`,
 
+  /* Wahana di luar daftar (migration 202612290040); venue: bns or jtp1 */
+  /** GET: my kelompok's photos of rides outside the app's list. */
+  freePhotos: (venue: string) => `${MAIN_WAM_API}/foto-bebas/${enc(venue)}`,
+  /** POST {name, size}: an upload address for one. */
+  freePhotoStart: (venue: string) => `${MAIN_WAM_API}/foto-bebas/${enc(venue)}/unggah`,
+  /** POST {name, size, key, token}: the photo is uploaded; keep it for review → my kelompok's photos again. */
+  freePhotoConfirm: (venue: string) => `${MAIN_WAM_API}/foto-bebas/${enc(venue)}/kirim`,
+  /** GET: the ones waiting; POST {id, status, note?}: decide on one (panitia). */
+  freeReview: (venue: string) => `${MAIN_WAM_API}/kelola/foto-bebas/${enc(venue)}`,
+
   /* WAM Olympics and Nilai manual */
   /** GET: the juara of each sport; PUT {sportId, winners}: those of one sport (Navigator WAM and Panitia WAM). */
   olympics: `${MAIN_WAM_API}/kelola/olympics`,

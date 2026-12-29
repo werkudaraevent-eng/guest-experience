@@ -14,6 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
+import { bingoSize } from "@/lib/main-wam/bingo";
 import { cluesReady, playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
@@ -621,6 +622,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
             )}
           </div>
           <p className={css.cardSub}>{data.bingo.length} dari {BINGO_SIZE * BINGO_SIZE} kotak sudah terisi.</p>
+          {data.bingo.length > 0 && <p className={css.cardSub}>{bingoSize(data.bingo) === 3 ? "Peserta melihat papan 3 kali 3." : "Untuk papan 3 kali 3, kosongkan baris 4 dan kolom 4."}</p>}
           {data.bingo.length === 0 && (
             <Empty icon={<Grid3x3 size={28} aria-hidden />} title="Papan Bingo masih kosong">Isi tiap kotak dengan misi, kategori, poin, dan syarat bukti foto.</Empty>
           )}

@@ -10,6 +10,7 @@ import { ServiceError } from "../config";
 import { adminActor, adminFail, adminWaiting, db } from "./admin/common";
 import { karaokeControlView, karaokeResultPoints } from "./karaoke";
 import { liveStandings } from "./klasemen";
+import { freeWaiting } from "./foto-bebas";
 import { awardState, type AwardState } from "./kunci-skor";
 import { listGroupsReal } from "./read";
 
@@ -33,8 +34,8 @@ async function waiting(): Promise<AwardAdminData["waiting"]> {
     return rows ?? 0;
   };
   try {
-    const [misi, bingo, wahana] = await Promise.all([count("mw_mission_completions", REVIEW_STATUSES), count("mw_bingo_submissions", ["ditinjau"]), count("mw_wahana_submissions", ["ditinjau"])]);
-    return { misi, bingo, wahana };
+    const [misi, bingo, wahana, free] = await Promise.all([count("mw_mission_completions", REVIEW_STATUSES), count("mw_bingo_submissions", ["ditinjau"]), count("mw_wahana_submissions", ["ditinjau"]), freeWaiting()]);
+    return { misi, bingo: bingo + free.bns, wahana: wahana + free.jtp1 };
   } catch { return null; }
 }
 

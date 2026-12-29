@@ -14,12 +14,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: 
 afterEach(cleanup);
 
 const ALL: TeamPointSources = {
-  bingo: { cell: { min: 75, max: 150 }, line: 100, full: 500, max: 3300 }, rides: { min: 100, max: 300 }, karaoke: { max: 1000, bodWeight: 60 },
+  bingo: { size: 4, cell: { min: 75, max: 150 }, line: 100, full: 500, max: 3300 }, rides: { min: 100, max: 300 }, free: { points: 50, max: 5 }, karaoke: { max: 1000, bodWeight: 60 },
   olympics: [300, 200, 100],
   votes: [{ title: "Vote contoh", max: 1000 }], missionTeam: { min: 40, max: 200 }, missionOwn: { min: 40, max: 40 },
   train: [{ title: "Guess the Spot", person: false, max: 550 }], momen: true, karbon: 30,
 };
-const NONE: TeamPointSources = { bingo: null, rides: null, karaoke: null, votes: [], olympics: null, missionTeam: null, missionOwn: null, train: [], momen: false, karbon: 0 };
+const NONE: TeamPointSources = { bingo: null, rides: null, free: null, karaoke: null, votes: [], olympics: null, missionTeam: null, missionOwn: null, train: [], momen: false, karbon: 0 };
 const list = (name: string) => [...screen.getByRole("region", { name }).querySelectorAll("ul > li")].map(item => [...item.querySelectorAll("b, small, svg + span + span")].map(part => part.textContent));
 
 describe("Poin kelompok", () => {
@@ -28,6 +28,7 @@ describe("Poin kelompok", () => {
     expect(list("Dikerjakan bersama")).toEqual([
       ["BNS DOSE Experience", "75 sampai 150 tiap misi foto, 100 tiap garis, 500 papan penuh", "Sampai 3.300"],
       ["The Time Bank Race", "Tiap wahana, dihitung satu kali", "100 sampai 300"],
+      ["Wahana di luar daftar", "Tiap wahana lain di BNS dan Jatim Park 1, sampai 5 di tiap tempat", "50"],
       ["Werkudara Got Talent: Karaoke Night", "Nilai BOD 60%, nilai peserta 40%", "Sampai 1.000"],
       ["Vote contoh", "Dari hasil vote", "Sampai 1.000"],
       ["WAM Olympics", "Juara umum 1, 2, 3 dari semua cabang: 300, 200, 100", "Sampai 300"],
@@ -59,7 +60,7 @@ describe("Poin kelompok", () => {
     expect(mainWamScreen(mainWamPath.teamPoints)).toMatchObject({ tab: "saya", level: "detail", title: "Poin kelompok", back: { title: "Panduan dan bantuan" } });
     expect(closedToNavigator(mainWamPath.teamPoints)).toBe(true);
     render(<LangProvider lang="en"><TeamPointsScreen sources={ALL} /></LangProvider>);
-    expect(list("Done together")[5]).toEqual(["Team mission", "Each mission, one person sends it", "40 to 200"]);
+    expect(list("Done together")[6]).toEqual(["Team mission", "Each mission, one person sends it", "40 to 200"]);
     expect(document.body.textContent).not.toMatch(/[—–!…{]/);
   });
 });

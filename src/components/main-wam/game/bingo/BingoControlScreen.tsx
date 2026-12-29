@@ -10,6 +10,8 @@ import { Banner, Button, ConfirmDialog, EmptyState, Segmented, useToast } from "
 import { bingoTimeLeft, type BingoHours, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
 import { clock, dayClock } from "@/lib/main-wam/panitia/format";
 import { mainWamApi } from "@/lib/routes";
+import { FreeReviewCards, useFreeQueue } from "../foto-bebas/FreeReview";
+import type { FreeQueue } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
 
 type Action = "sah" | "ulangi" | "batal";
@@ -22,7 +24,8 @@ function timeText(hours: BingoHours, now: number): string {
 }
 
 /** Kendali BNS DOSE Experience: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
-export function BingoControlScreen({ initial }: { initial: BingoReview }) {
+export function BingoControlScreen({ initial, free: initialFree = null }: { initial: BingoReview; free?: FreeQueue | null }) {
+  const free = useFreeQueue(initialFree);
   const [tab, setTab] = useState<Tab>("cek");
   const [review, setReview] = useState<BingoReview>(initial);
   const [busy, setBusy] = useState<string | null>(null);
@@ -80,15 +83,16 @@ export function BingoControlScreen({ initial }: { initial: BingoReview }) {
       {review.mode === "menunggu" && <Banner tone="warning">BNS DOSE Experience menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
       <p className={css.body} suppressHydrationWarning>{timeText(review.hours, now)}. {review.sahCells} kotak sudah disetujui.</p>
       <Segmented<Tab> label="Foto BNS DOSE Experience" value={tab} onChange={setTab}
-        options={[{ value: "cek", label: `Perlu dicek (${waiting.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
+        options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
 
       {tab === "cek" ? <div className={cards.list}>
-        {!waiting.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
+        {!waiting.length && !free.items.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
         {waiting.map(item => <ReviewCard key={item.id} photo={item.photoUrl} alt={`Foto ${item.group} untuk ${item.cell}`} title={item.cell} team={item.group}
           busy={!!busy} approving={busy === `${item.id}:sah`} onApprove={() => void decide(item, "sah")} onReject={() => setRejecting(item)}>
           {item.attempt > 1 && <p className={cards.line}>Kiriman ke-{item.attempt} untuk kotak ini</p>}
           {item.note && <p className={cards.line}>Catatan pemeriksa otomatis: {item.note}</p>}
         </ReviewCard>)}
+        <FreeReviewCards {...free} />
       </div> : <div className={cards.list}>
         {!approved.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Belum ada foto yang disetujui" /></section>}
         {approved.map(item => <section key={item.id} className={cards.card} aria-label={`${item.group}, ${item.cell}`}>

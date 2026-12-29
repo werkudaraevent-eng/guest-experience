@@ -1189,3 +1189,11 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Jam tenang 21.00–06.00 tidak berubah.**
 - **Batas web**: aplikasi tidak bisa memilih nada, menembus mode senyap atau Jangan Ganggu, atau memaksa HP. Sejak Android 8 kuat getar dan bunyi ditentukan kategori notifikasi di setelan HP; Chrome hanya meminta. iPhone mengabaikan pola getar. Karena itu Pengaturan → Notifikasi menampilkan **Supaya bunyi dan getar**, tiga langkah sesuai perangkatnya (`peserta.loud.*`), hanya saat notifikasi aktif.
 - **Belum diuji di HP asli**: bunyi dan getar nyata; tes otomatis memakai service worker tiruan.
+
+## Wahana di luar daftar dan papan BNS 3x3 (29 Des 2026, permintaan pemilik)
+
+- **Foto wahana di luar daftar** (`lib/main-wam/foto-bebas.ts`, tabel `mw_free_photos`): di BNS dan Jatim Park 1 anggota kelompok menulis nama wahana atau game yang tidak ada di aplikasi dan mengirim satu foto. Panitia yang memeriksa, tanpa AI, di antrean yang sama dengan misi BNS atau wahana. Menggantikan kalimat "poin hanya dari misi/wahana di daftar" (28 Des).
+- **50 poin tiap wahana yang disetujui, paling banyak 5 per kelompok di tiap tempat** (pilihan pemilik). Masuk utuh ke `bingo` (BNS) atau `wahana` (Jatim Park 1) di Klasemen, dan ke Poin tim di layar gamenya.
+- Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
+- Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
+- **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { LockedGroup } from "@/lib/main-wam/award-night";
 import { bingoTotal } from "@/lib/main-wam/bingo";
+import { freePoints } from "@/lib/main-wam/foto-bebas";
 import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { MANUAL_REASON, olympicsRows } from "@/lib/main-wam/nilai";
 import { isWorkshop } from "@/lib/main-wam/spill";
@@ -23,8 +24,8 @@ import { voteStandings } from "./vote";
  * start empty). Per kelompok:
  *   gts      its members' Guess the Spot attempts (mw_gts_attempts.points) averaged over all its members (teamAverage)
  *   bingo    the points of every Night Bingo cell it has an approved ("sah") photo for, once per cell, plus the bonus
- *            of every line and of the full board: the same total its board shows (bingoTotal)
- *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
+ *            of every line and of the full board (bingoTotal), and its sah photos of rides outside the board (freePoints)
+ *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride, and those outside the list
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
  *   momen    the average of its members' Momen posts, Instan, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
  *   karaoke  per performance: the average of every vote (its scores by the criteria's share), a BOD's counting the same,
@@ -60,7 +61,7 @@ async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
   type Adjustment = { group_id: string; source: string; points: number | null; reason?: string | null };
   const adjusting = rows<Adjustment>(db().from("mw_group_point_adjustments").select("group_id,source,points,reason").limit(20_000));
   const typed = (list: Adjustment[], key: keyof typeof MANUAL_REASON) => list.some(row => row.reason === MANUAL_REASON[key]);
-  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics, announced] = await Promise.all([
+  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics, announced, freeSah] = await Promise.all([
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
     rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
@@ -74,6 +75,7 @@ async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
     adjusting.then(list => voteStandings(groups, new Date(), typed(list, "workshop") ? isWorkshop : undefined)).catch(() => new Map<string, number>()),
     readOlympics().catch(() => null),
     room ? karaokeAnnounced().catch(() => false) : true,
+    rows<{ group_id: string; venue: string; ride_key: string }>(db().from("mw_free_photos").select("group_id,venue,ride_key").eq("status", "sah").limit(5_000)),
   ]);
 
   const groupOf = new Map<string, string>();
@@ -93,6 +95,9 @@ async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
   }))));
   const ridePoints = new Map(rides.map(ride => [ride.id, ride.points ?? 0]));
   for (const key of new Set(wahana.map(row => `${row.group_id}|${row.ride_id}`))) { const [group, ride] = key.split("|"); add(group, "wahana", ridePoints.get(ride)); }
+  for (const group of groups) for (const [venue, key] of [["bns", "bingo"], ["jtp1", "wahana"]] as const) {
+    add(group.id, key, freePoints(freeSah.filter(row => row.group_id === group.id && row.venue === venue).map(row => row.ride_key)));
+  }
 
   // A Misi kelompok counts once per kelompok, in full (its highest entry); what the members earn alone counts as their average.
   const best = new Map<string, number>();
