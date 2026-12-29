@@ -1,0 +1,11 @@
+/* Hasil WAM Olympics (peserta). Tokens only. */
+.intro { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.name { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.rows { display: grid; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: 64px 40px minmax(0, 1fr); align-items: center; gap: var(--mw-space-12); min-height: 40px; font: var(--mw-type-body); color: var(--mw-text-1); }
+.row > :nth-child(2) { justify-self: center; }
+.row[data-first] { font: var(--mw-type-body-strong); }
+.place { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.team { min-width: 0; overflow-wrap: anywhere; }
+.waiting { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }

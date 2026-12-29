@@ -897,6 +897,8 @@ Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijuml
 - **Nilai manual** (`/kelola/nilai`, hak `kelola`): cadangan untuk WAM Olympics dan Workshop, 0 sampai 1.000 tiap kelompok, semua kelompok harus diisi. Selama terisi, nilai ini MENGGANTIKAN hitungan juara atau penilaian juri, tidak pernah dijumlah. Dihapus: hitungan otomatis dipakai lagi.
 - Simpanan, tanpa migrasi: `pw_settings` `mwo_atur` dan `mwo_hasil_<cabang>`; nilai manual di `mw_group_point_adjustments` dengan `reason` tetap (`MANUAL_REASON`). Juara umum selalu dihitung saat dibaca, tidak disimpan.
 - Skor terkunci (Kunci skor): semua simpanan ditolak 409.
+- **Hasil WAM Olympics** (`/olympics`, semua yang masuk, 29 Des 2026, disetujui pemilik): juara 1, 2, 3 tiap cabang begitu panitia menyimpannya; koreksi juga langsung terlihat. Total, juara umum, dan poinnya tidak pernah dikirim ke HP peserta (`olympicsForAll`), supaya tetap jadi kejutan. Dibuka dari Detail sesi yang judulnya memuat "Sport" atau "Olympics" (`olympics-session.ts`). Membaca ulang tiap 30 sampai 40 detik selama layar terlihat. Peserta tidak memilih apa pun.
+- Urutan cabang bawaan mengikuti rundown: badminton, basket, renang.
 - Kode: `src/lib/main-wam/nilai.ts`, `src/lib/server/main-wam/nilai.ts`, `src/components/main-wam/panitia/nilai/`. Pratinjau: `/dev-preview/wam2026/panitia?layar=olympics|nilai`.
 
 ## Werkudara Got Talent: Karaoke Night: tampil bergiliran, tanpa lawan

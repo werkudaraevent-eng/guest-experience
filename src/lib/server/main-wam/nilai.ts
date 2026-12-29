@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import {
-  MANUAL_KEYS, MANUAL_REASON, parseOlympics, resultKey, SETUP_KEY,
-  type ManualBoard, type ManualInput, type ManualKey, type OlympicsBoard, type ResultInput, type ScoreGroup, type SetupInput,
+  MANUAL_KEYS, MANUAL_REASON, olympicsResults, parseOlympics, resultKey, SETUP_KEY,
+  type ManualBoard, type ManualInput, type ManualKey, type OlympicsBoard, type OlympicsResults, type ResultInput, type ScoreGroup, type SetupInput,
 } from "@/lib/main-wam/nilai";
 import { isWorkshop } from "@/lib/main-wam/spill";
 import { ServiceError } from "../config";
@@ -47,6 +47,12 @@ async function saveSetting(key: string, value: unknown, now: Date): Promise<void
 export async function olympicsBoard(): Promise<OlympicsBoard> {
   const [groups, saved, { lock }, typed] = await Promise.all([scoreGroups(), readOlympics(), awardState(), manualRows()]);
   return { groups, ...saved, manual: typed.some(row => row.reason === MANUAL_REASON.olympics), locked: !!lock };
+}
+
+/** Hasil WAM Olympics for everyone: only who won each sport, never the points or the count. */
+export async function olympicsForAll(): Promise<OlympicsResults> {
+  const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
+  return olympicsResults(groups, sports);
 }
 
 /** The juara of one sport, in place of what was there. */

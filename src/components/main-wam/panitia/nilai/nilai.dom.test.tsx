@@ -68,7 +68,7 @@ describe("WAM Olympics", () => {
     expect(screen.getByText(/Juara Badminton tidak dihitung lagi/)).toBeTruthy();
     fireEvent.click(button("Simpan"));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(sent(fetchMock)).toEqual({ url: mainWamApi.olympicsSetup, body: { points: [400, 200, 100], sports: DEFAULT_SETUP.sports.slice(0, 2) } });
+    expect(sent(fetchMock)).toEqual({ url: mainWamApi.olympicsSetup, body: { points: [400, 200, 100], sports: DEFAULT_SETUP.sports.slice(1) } });
   });
 
   it("cannot be changed while the scores are locked, and a refusal keeps the sheet open", async () => {

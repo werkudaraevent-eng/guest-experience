@@ -615,6 +615,8 @@ export const mainWamPath = {
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
   /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Panduan dan bantuan and Panduan misi only. */
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
+  /** Hasil WAM Olympics (owner, 29 Dec 2026): who won each sport, opened from Detail sesi. */
+  olympicsResults: `${MAIN_WAM_PATH}/olympics`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
@@ -857,6 +859,8 @@ export const mainWamApi = {
   wahanaControl: `${MAIN_WAM_API}/kelola/wahana`,
 
   /* WAM Olympics and Nilai manual */
+  /** GET: who won each sport, for everyone signed in. */
+  olympicsResults: `${MAIN_WAM_API}/olympics`,
   /** GET: the juara of each sport; PUT {sportId, winners}: those of one sport (Navigator WAM and Panitia WAM). */
   olympics: `${MAIN_WAM_API}/kelola/olympics`,
   /** PUT {points, sports}: the points of juara umum 1 to 3 and the sports (Panitia WAM). */

@@ -1,11 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, MailOpen, MapPin, Shirt } from "lucide-react";
+import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
 import { gameOfSession } from "@/lib/main-wam/games";
+import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import type { SessionView } from "@/lib/main-wam/peserta/session";
+import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent, Stack } from "@/components/main-wam/shell";
 import { Banner, Button, StatusPill } from "@/components/main-wam/ui";
@@ -90,6 +92,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
       {game && !cancelled && (
         <Button block icon={<Gamepad2 />} href={game.href}>Buka {game.label}</Button>
       )}
+      {isOlympicsSession(view.title) && !cancelled && <Button block variant="secondary" icon={<Medal />} href={mainWamPath.olympicsResults}>{t("olympics.open")}</Button>}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
       {/* Dresscode sits in Persiapan berangkat, no longer on Beranda (owner, 24 Dec 2026). */}
       {checklist && checklist.items.length > 0 && <DresscodeCard />}

@@ -16,7 +16,7 @@ const lock = vi.hoisted(() => ({ on: false }));
 vi.mock("./kunci-skor", () => ({ awardState: async () => ({ migrated: true, lock: lock.on ? { snapshot: { groups: [] } } : null }) }));
 
 const { liveStandings } = await import("./klasemen");
-const { manualBoard, olympicsBoard, saveManual, saveOlympicsResult, saveOlympicsSetup } = await import("./nilai");
+const { manualBoard, olympicsBoard, olympicsForAll, saveManual, saveOlympicsResult, saveOlympicsSetup } = await import("./nilai");
 
 type Typed = { id: string; group_id: string; source: string; points: number; reason: string };
 const settings = new Map<string, unknown>();
@@ -62,10 +62,20 @@ describe("WAM Olympics in the Klasemen", () => {
     expect(await points("adjustment")).toEqual([0, 0, 0]);
   });
 
+  it("shows everyone each sport as soon as it is saved, without points or a count", async () => {
+    await fill([A, B, C]);
+    const results = await olympicsForAll();
+    expect(Object.keys(results)).toEqual(["sports"]);
+    expect(results.sports.map(sport => [sport.id, sport.winners.map(won => won?.name ?? null)])).toEqual([
+      ["badminton", [null, null, null]], ["basket", [null, null, null]], ["renang", ["Tim 1", "Tim 2", "Tim 3"]],
+    ]);
+    expect(await points("olympics")).toEqual([0, 0, 0]);
+  });
+
   it("follows new points and a removed sport", async () => {
     await fill([A, B, C], [A, B, C]);
     const { sports } = await olympicsBoard();
-    await saveOlympicsSetup({ points: [500, 300, 150], sports: sports.slice(0, 2).map(({ id, name }) => ({ id, name })) }, NOW);
+    await saveOlympicsSetup({ points: [500, 300, 150], sports: sports.slice(1).map(({ id, name }) => ({ id, name })) }, NOW);
     expect(await points("olympics")).toEqual([500, 300, 150]);
     await expect(saveOlympicsResult(me, { sportId: "badminton", winners: [A, B, C] }, NOW)).rejects.toMatchObject({ status: 404 });
   });

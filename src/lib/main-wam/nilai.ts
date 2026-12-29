@@ -18,10 +18,10 @@ type Three<T> = [T, T, T];
 export type Sport = { id: string; name: string };
 /** `points`: Klasemen points of juara umum 1, 2 and 3. */
 export type OlympicsSetup = { points: Three<number>; sports: Sport[] };
-/** The three sports of the Agenda; the points as the owner chose them (29 Dec 2026). */
+/** The three sports of the Agenda, in the order they are played; the points as the owner chose them (29 Dec 2026). */
 export const DEFAULT_SETUP: OlympicsSetup = {
   points: [300, 200, 100],
-  sports: [{ id: "renang", name: "Estafet renang" }, { id: "basket", name: "Basket 3 lawan 3" }, { id: "badminton", name: "Badminton" }],
+  sports: [{ id: "badminton", name: "Badminton" }, { id: "basket", name: "Basket 3 lawan 3" }, { id: "renang", name: "Estafet renang" }],
 };
 
 export type ScoreGroup = { id: string; number: number; name: string };
@@ -37,6 +37,12 @@ export type OlympicsBoard = {
   /** The scores are locked in Admin: nothing can be changed. */
   locked: boolean;
 };
+
+/** What everyone may see (owner, 29 Dec 2026): who won each sport. No sum and no juara umum, which stay a surprise. */
+export type OlympicsResults = { sports: (Sport & { winners: Three<ScoreGroup | null> })[] };
+export const olympicsResults = (groups: ScoreGroup[], sports: OlympicsBoard["sports"]): OlympicsResults => ({
+  sports: sports.map(({ id, name, winners }) => ({ id, name, winners: winners.map(won => groups.find(group => group.id === won) ?? null) as Three<ScoreGroup | null> })),
+});
 
 export const MANUAL_KEYS = ["olympics", "workshop"] as const;
 export type ManualKey = (typeof MANUAL_KEYS)[number];
