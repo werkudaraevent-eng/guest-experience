@@ -2,8 +2,9 @@
 
 import { useState, type CSSProperties } from "react";
 import { cx } from "@/components/main-wam/ui";
-import { isScoredRound, justShuffled, placeText } from "@/lib/main-wam/karaoke";
-import { layarTurn, listedTurns, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
+import { SpinWheel, useWheel, wheelLine } from "@/components/main-wam/game/karaoke/SpinWheel";
+import { isScoredRound, placeText } from "@/lib/main-wam/karaoke";
+import { firstRoundOf, layarTurn, listedTurns, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
 import { Badge, TvFrame } from "./TvFrame";
 import { VoterFaces } from "./VoterFaces";
 import css from "./tv.module.css";
@@ -17,33 +18,51 @@ function gridOf(people: number): CSSProperties {
   return { "--cols": columns, "--rows": Math.max(1, Math.ceil(people / columns)) } as CSSProperties;
 }
 
-/** How many names pass before the first place stops; every next place turns a little longer. */
-const REEL = { first: 14, more: 5, start: 2_200, step: 850 };
+const Team = ({ number, name }: { number: number | null; name: string }) => <><Badge group={number} size="s" />{name}</>;
 
-/** The order of the evening. Right after a shuffle each place turns like a reel and stops one by one, from the first to the last. */
+/** The order of the evening. */
 function Schedule({ view }: { view: KaraokeLayar }) {
-  const [spin] = useState(() => justShuffled(view.shuffledAt, Date.parse(view.now)));
-  const team = ({ number, name }: { number: number | null; name: string }) => <><Badge group={number} size="s" />{name}</>;
   return (
     <ul className={css.schedule}>
-      {listedTurns(view).map((item, i) => {
-        const passing = spin && view.teams.length ? Array.from({ length: REEL.first + i * REEL.more }, (_, n) => view.teams[(n + i) % view.teams.length]) : [];
-        return (
-          <li key={item.id} className={cx(item.status === "selesai" && css.scheduleDone, item.status === "berlangsung" && css.scheduleNow)}>
-            <b>{item.time}</b>
-            {passing.length ? (
-              <span className={css.reel}>
-                <span className={css.reelStrip} style={{ "--passing": passing.length, "--turning": `${REEL.start + i * REEL.step}ms` } as CSSProperties}>
-                  {passing.map((name, n) => <span key={n} className={css.reelTeam} aria-hidden="true">{team(name)}</span>)}
-                  <span className={css.reelTeam}>{team(item.team)}</span>
-                </span>
-              </span>
-            ) : <span className={css.scheduleTeam}>{team(item.team)}</span>}
-            <span>{item.status === "selesai" ? "Selesai" : item.status === "berlangsung" ? "Sedang tampil" : ""}</span>
-          </li>
-        );
-      })}
+      {listedTurns(view).map(item => (
+        <li key={item.id} className={cx(item.status === "selesai" && css.scheduleDone, item.status === "berlangsung" && css.scheduleNow)}>
+          <b>{item.time}</b>
+          <span className={css.scheduleTeam}><Team {...item.team} /></span>
+          <span>{item.status === "selesai" ? "Selesai" : item.status === "berlangsung" ? "Sedang tampil" : ""}</span>
+        </li>
+      ))}
     </ul>
+  );
+}
+
+/** Right after a shuffle: the wheel draws the places one by one, first on stage first, and the order fills up beside it. Then `after`. */
+function Wheel({ view, stale, after }: { view: KaraokeLayar; stale?: boolean; after: React.ReactNode }) {
+  const turns = firstRoundOf(view);
+  const order = turns.map(turn => turn.team);
+  const [shuffledAt] = useState(() => Date.parse(view.shuffledAt ?? view.now));
+  const state = useWheel(Date.parse(view.now) - shuffledAt, order.length);
+  if (state.phase === "selesai") return after;
+  const { title, text } = wheelLine(state, order);
+  return (
+    <TvFrame game="Karaoke Battle" tag={{ text: "Mengacak urutan", live: true }} band={{ lead: "Urutan tampil", text: "Roda berputar untuk tiap giliran, mulai dari yang tampil pertama." }} stale={stale}>
+      <div className={css.wheelBoard}>
+        <div className={css.wheel}><SpinWheel order={order} state={state} seed={shuffledAt} /></div>
+        <div className={css.wheelSide}>
+          <div aria-live="polite">
+            <p className={css.plateSub}>{text}</p>
+            <h1 className={cx(css.wheelTitle, title.length > 12 && css.wheelTitleLong)}>{title}</h1>
+          </div>
+          <ol className={css.wheelList}>
+            {turns.map((turn, i) => (
+              <li key={turn.id} className={cx(css.wheelRow, i < state.told && css.wheelTold)}>
+                <b>{turn.time}</b>
+                {i < state.told && <span className={css.wheelTeam}><Team {...turn.team} /></span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </TvFrame>
   );
 }
 
@@ -84,12 +103,13 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     ));
   }
   if (view.mode === "jadwal") {
-    return frame({ text: "Jadwal" }, how(listed), (
+    const schedule = frame({ text: "Jadwal" }, how(listed), (
       <div className={css.board}>
         <h1 className={css.titleM}>Urutan tampil{listed > 1 ? " putaran kedua" : ""}</h1>
-        <Schedule key={view.shuffledAt ?? "tetap"} view={view} />
+        <Schedule view={view} />
       </div>
     ));
+    return view.shuffledAt ? <Wheel key={view.shuffledAt} view={view} stale={stale} after={schedule} /> : schedule;
   }
   if (view.mode === "tampil" && turn) {
     return frame({ text: "Giliran tampil", live: true }, how(turn.round), (

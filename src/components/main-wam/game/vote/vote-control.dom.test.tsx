@@ -167,27 +167,41 @@ describe("Ruang kontrol Karaoke", () => {
     const fresh: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { screenMode: "tim", activeId: null, voting: false } };
     const { unmount } = render(<ToastProvider><KaraokeControlScreen initial={fresh} /></ToastProvider>);
     await tap("Acak urutan");
-    expect(within(dialog()).getByText(/langsung tampil di layar panggung/)).toBeTruthy();
+    expect(within(dialog()).getByText(/Roda langsung berputar di layar panggung dan di HP ini/)).toBeTruthy();
     await tap("Acak sekarang", dialog());
+    // The wheel stands in place of the controls until the order is told: nothing on this phone gives it away first.
+    expect(screen.getByRole("region", { name: "Roda urutan tampil" }).textContent).toContain("Siap diputar");
+    expect(screen.queryByRole("button")).toBeNull();
     unmount();
     render(<ToastProvider><KaraokeControlScreen initial={sample} /></ToastProvider>);
     expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", true);
     expect(screen.getByText(/Urutan terkunci/)).toBeTruthy();
   });
 
-  it("adds a second round that is for fun until its switch is on", async () => {
+  it("resets only in mode uji, after saying what goes", async () => {
+    const sample = sampleKaraokeView();
+    const { unmount } = render(<ToastProvider><KaraokeControlScreen initial={{ ...sample, canReset: false }} /></ToastProvider>);
+    expect(screen.queryByRole("button", { name: "Reset Karaoke" })).toBeNull();
+    unmount();
+    render(<ToastProvider><KaraokeControlScreen initial={{ ...sample, savedVotes: 32 }} /></ToastProvider>);
+    await tap("Reset Karaoke");
+    expect(within(dialog()).getByText(/32 nilai yang sudah masuk dihapus/)).toBeTruthy();
+    expect(screen.getByText("Sedang dinilai")).toBeTruthy();
+    await tap("Reset Karaoke", dialog());
+    expect(screen.queryByText("Selesai")).toBeNull();
+    expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: `Buka penilaian ${sample.turns[0].group}` })).toBeTruthy();
+  });
+
+  it("adds a second round judged on its own criteria, and only for fun once its switch is off", async () => {
     const sample = sampleKaraokeView();
     const over: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai", activeId: sample.turns.at(-1)!.id, voting: false } };
     render(<ToastProvider><KaraokeControlScreen initial={over} /></ToastProvider>);
+    expect(screen.getByText(/Yang dinilai Kreativitas & Konsep dan Kekompakan Tim/)).toBeTruthy();
     await tap("Tambah putaran kedua");
     const first = over.turns[0].group;
     await tap(`Panggil ${first}`);
     expect(screen.getAllByText(/^Putaran kedua, penampilan 1 dari 6/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: `Buka penilaian ${first}` })).toBeNull();
-    const judged = screen.getByRole("switch", { name: /Dinilai/ });
-    expect(judged.getAttribute("aria-checked") ?? String((judged as HTMLInputElement).checked)).toBe("false");
-    fireEvent.click(judged);
-    await wait();
     expect(screen.getByRole("button", { name: `Buka penilaian ${first}` })).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: /Dinilai/ }));
     await wait();
@@ -215,12 +229,13 @@ describe("Karaoke di HP peserta", () => {
     }
   });
 
-  it("has no form in a second round that is for fun", () => {
+  it("has no form in a second round that is not judged", () => {
     const over = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai" as const, activeId: sample.turns.at(-1)!.id, voting: false } };
     let n = 0;
     const context = { groups: sample.groups, newId: () => `ulang-${++n}` };
     const again = { ...over, ...applyKaraokeStep(over, { action: "second_add" }, context) };
-    show({ ...again, ...applyKaraokeStep(again, { action: "next" }, context) }, other);
+    const free = { ...again, ...applyKaraokeStep(again, { action: "second_scored", on: false }, context) };
+    show({ ...free, ...applyKaraokeStep(free, { action: "next" }, context) }, other);
     expect(screen.queryAllByRole("slider")).toHaveLength(0);
     expect(screen.getByText(/Putaran kedua untuk seru-seruan, tanpa penilaian/)).toBeTruthy();
   });

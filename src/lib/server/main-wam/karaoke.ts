@@ -3,6 +3,7 @@ import {
   activeTurn,
   applyKaraokeStep,
   countedGroup,
+  criteriaOf,
   EMPTY_COUNTS,
   inOrder,
   isOrderLocked,
@@ -23,6 +24,7 @@ import {
   secondTurnId,
   turnsOf,
   UNSET_GROUP,
+  wheelOrder,
   withRounds,
   type KaraokeControlInput,
   type KaraokeCounts,
@@ -82,12 +84,13 @@ export async function readKaraokeState(columns: string): Promise<StateRead> {
   return full.error ? await readNewColumns(read, columns, "criteria") as unknown as StateRead : { ...full, fresh: true };
 }
 
-/** Every vote that counts, for the points: those of a second round only while its switch is on. */
+/** Every vote that counts, for the points, with the round it was given in: those of a second round only while its switch is on. */
 export async function readKaraokeVotes() {
   const [votes, rowsR, state] = await Promise.all([readVotes(), readRows(), readKaraokeState("id")]);
-  if (votes.error || state.data?.second_scored === true) return votes;
-  const free = new Set(withRounds(inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf)))).filter(turn => !isScoredRound(turn.round, false)).map(turn => turn.id));
-  return free.size ? { ...votes, data: (votes.data ?? []).filter(vote => !free.has(vote.battle_id)) } : votes;
+  if (votes.error) return votes;
+  const rounds = new Map(withRounds(inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf)))).map(turn => [turn.id, turn.round]));
+  const data = (votes.data ?? []).map(vote => ({ ...vote, round: rounds.get(vote.battle_id) ?? 1 }));
+  return { ...votes, data: data.filter(vote => isScoredRound(vote.round, state.data?.second_scored === true)) };
 }
 
 /** Every vote, with the fourth score once migration 202612280060 has run. */
@@ -120,7 +123,10 @@ async function readBase(): Promise<Base> {
   return { migrated: true, turns, live, bodWeight: karaokeBodWeight(state?.bod_weight_pct), criteria: parseKaraokeCriteria(state?.criteria), shuffledAt: str(state?.shuffled_at) || null, groups };
 }
 
-const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name }));
+const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name, number: g.number }));
+const roundOf = (base: Base, turn: { id: string } | null) => withRounds(base.turns).find(t => t.id === turn?.id)?.round ?? 1;
+/** What the performance now on the screens is judged on. */
+const criteriaNow = (base: Base) => criteriaOf(base.criteria, roundOf(base, activeTurn(base.turns, base.live)));
 const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g => g.members.some(m => m.employeeId === employeeId)) ?? null;
 
 /**
@@ -155,10 +161,10 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
     turn?.groupId ? readNewColumns(all => db().from("mw_karaoke_votes").select(all).eq("battle_id", turn.id).eq("team_group_id", turn.groupId!).eq("voter_id", viewer.id).maybeSingle(), "is_bod,vocal,stage,teamwork", "creativity") : Promise.resolve({ data: null, error: null }),
   ]);
   const row = mineR.error ? null : (mineR.data as unknown as Row | null);
-  const mine = row ? karaokeMarksOf(row, isBod, base.criteria.list) : null;
+  const mine = row ? karaokeMarksOf(row, isBod, criteriaNow(base).list) : null;
   return {
-    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: karaokeCriteriaView(base.criteria),
-    shuffling: !base.live.voting && justShuffled(base.shuffledAt, Date.now()),
+    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: karaokeCriteriaView(criteriaNow(base)),
+    shuffling: !base.live.voting && justShuffled(base.shuffledAt, Date.now(), wheelOrder(base.turns).length),
     me: { groupId: mineGroup?.id ?? null, groupName: mineGroup?.name ?? viewer.group?.name ?? "", isBod, mine },
   };
 }
@@ -176,7 +182,7 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   const voterGroup = groupOfPerson(base.groups, context.viewer.id);
   const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
-  const scores = karaokeVoteScores(input, base.criteria.list);
+  const scores = karaokeVoteScores(input, criteriaOf(base.criteria, roundOf(base, turn)).list);
   if (!scores) throw new ServiceError(422, "Isi nilai setiap kriteria.");
   const { error } = await db().from("mw_karaoke_votes").upsert({
     battle_id: turn!.id,
@@ -190,18 +196,24 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   return karaokeView(context);
 }
 
-/** Any score saved, for whichever kelompok. */
-async function hasVotes(): Promise<boolean> {
-  const { data, error } = await db().from("mw_karaoke_votes").select("id").limit(1);
-  return !error && (data ?? []).length > 0;
+/** How many scores are saved, for whichever kelompok. */
+async function savedVotes(): Promise<number> {
+  const { count, error } = await db().from("mw_karaoke_votes").select("id", { count: "exact", head: true });
+  return error ? 0 : count ?? 0;
 }
 
-/** The panitia's view: the same, without "me". `shuffledAt` is for the stage screen. */
-export async function karaokeControlView(): Promise<KaraokeView & { shuffledAt?: string | null }> {
+/** `testing`: WAM 2026 is in mode uji, so everything may be put back to the start. */
+type ControlOptions = { testing?: boolean };
+/** The panitia's view: the same, without "me". `shuffledAt` is for the wheel, on the stage and on the panitia's phone. */
+export async function karaokeControlView({ testing = false }: ControlOptions = {}): Promise<KaraokeView> {
   const base = await readBase();
   if (!base.turns.length && (await demoOn())) return sampleKaraokeView();
-  const [counts, voted] = base.migrated ? await Promise.all([countsFor(base), hasVotes()]) : [EMPTY_COUNTS, false];
-  return { demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: karaokeCriteriaView(base.criteria), orderLocked: isOrderLocked(base, voted), shuffledAt: base.shuffledAt };
+  const [counts, votes] = base.migrated ? await Promise.all([countsFor(base), savedVotes()]) : [EMPTY_COUNTS, 0];
+  return {
+    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight,
+    criteria: karaokeCriteriaView(criteriaNow(base)), secondCriteria: karaokeCriteriaView(criteriaOf(base.criteria, 2)), orderLocked: isOrderLocked(base, votes > 0),
+    shuffledAt: base.shuffledAt, shuffledAgo: base.shuffledAt ? Date.now() - Date.parse(base.shuffledAt) : null, canReset: testing && base.migrated, savedVotes: votes,
+  };
 }
 
 const check = (result: { error: unknown }) => { if (result.error) mwFail(result.error as DbError, MIGRATION); };
@@ -238,18 +250,39 @@ export async function splitKaraokePairs(): Promise<Map<string, string>> {
 }
 
 /** One step of the panitia, applied to what is saved: the changed performances, then the live row. */
-export async function controlKaraoke(input: KaraokeControlInput): Promise<KaraokeView> {
+export async function controlKaraoke(input: KaraokeControlInput, { testing = false }: ControlOptions = {}): Promise<KaraokeView> {
+  if (input.action === "reset" && !testing) throw new ServiceError(409, "Reset hanya bisa selama WAM 2026 dalam mode uji.");
   const split = await splitKaraokePairs();
   const base = await readBase();
   if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");
   const step = "id" in input && input.id ? { ...input, id: split.get(input.id) ?? input.id } : input;
-  const voted = input.action === "shuffle" && await hasVotes();
+  const voted = input.action === "shuffle" && await savedVotes() > 0;
   let next: { turns: KaraokeTurn[]; live: KaraokeLive };
   try {
     next = applyKaraokeStep({ turns: base.turns, live: base.live }, step, { groups: groupList(base.groups), voted });
   } catch (error) {
     if (error instanceof KaraokeRefusal) throw new ServiceError(409, error.message);
     throw error;
+  }
+
+  const switched = next.live.secondScored !== base.live.secondScored;
+  const saveLive = async (activeId: string | null) => {
+    const saved = await db().from("mw_karaoke_state").upsert({
+      id: 1,
+      screen_mode: next.live.screenMode === "tampil" ? "vs" : next.live.screenMode,
+      active_battle_id: activeId,
+      voting_team: next.live.voting ? "a" : null,
+      ...(input.action === "shuffle" ? { shuffled_at: new Date().toISOString() } : input.action === "reset" ? { shuffled_at: null } : {}),
+      ...(switched ? { second_scored: next.live.secondScored === true } : {}),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "id" });
+    if (saved.error) mwFail(saved.error as DbError, switched ? KARAOKE_SECOND_MIGRATION : MIGRATION);
+  };
+
+  // The scoring closes before the scores go, so none comes in behind them.
+  if (input.action === "reset") {
+    await saveLive(null);
+    if (base.turns.length) check(await db().from("mw_karaoke_votes").delete().in("battle_id", base.turns.map(t => t.id)));
   }
 
   const before = new Map(base.turns.map(t => [t.id, t]));
@@ -268,19 +301,8 @@ export async function controlKaraoke(input: KaraokeControlInput): Promise<Karaok
   }
 
   // A shuffle on an empty schedule makes the first performance: the live row points at it.
-  const switched = next.live.secondScored !== base.live.secondScored;
   const activeId = input.action === "shuffle" ? firstId : next.live.activeId;
-  if (switched || input.action === "shuffle" || activeId !== base.live.activeId || next.live.screenMode !== base.live.screenMode || next.live.voting !== base.live.voting) {
-    const saved = await db().from("mw_karaoke_state").upsert({
-      id: 1,
-      screen_mode: next.live.screenMode === "tampil" ? "vs" : next.live.screenMode,
-      active_battle_id: activeId,
-      voting_team: next.live.voting ? "a" : null,
-      ...(input.action === "shuffle" ? { shuffled_at: new Date().toISOString() } : {}),
-      ...(switched ? { second_scored: next.live.secondScored === true } : {}),
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "id" });
-    if (saved.error) mwFail(saved.error as DbError, switched ? KARAOKE_SECOND_MIGRATION : MIGRATION);
-  }
-  return karaokeControlView();
+  const changed = switched || input.action === "shuffle" || activeId !== base.live.activeId || next.live.screenMode !== base.live.screenMode || next.live.voting !== base.live.voting;
+  if (changed && input.action !== "reset") await saveLive(activeId);
+  return karaokeControlView({ testing });
 }

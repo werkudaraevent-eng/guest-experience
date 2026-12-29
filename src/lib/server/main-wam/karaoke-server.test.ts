@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applyKaraokeStep, karaokePoints, karaokeVoteRefusal, placeText, turnsOf, withRounds, type KaraokeLive, type KaraokeTurn } from "@/lib/main-wam/karaoke";
+import { applyKaraokeStep, justShuffled, karaokePoints, karaokeVoteRefusal, placeText, turnsOf, WHEEL_MS, wheelAt, wheelMs, wheelTurn, withRounds, type KaraokeLive, type KaraokeTurn } from "@/lib/main-wam/karaoke";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
@@ -32,7 +32,7 @@ const { groupStandings } = await import("./klasemen");
 const BATTLE = "00000000-0000-4000-a000-0000000000b1";
 const SECOND = "00000000-0000-4000-a000-0000000000b2";
 let pairedWith: string | null = null;
-let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string; second_scored?: boolean } | null;
+let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string; criteria?: unknown; second_scored?: boolean } | null;
 let battleStatus = "berlangsung";
 let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; creativity?: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
@@ -179,6 +179,7 @@ describe("Karaoke panitia steps", () => {
   });
 
   it("locks the order for the panitia at the first saved score, and keeps phones waiting while it turns", async () => {
+    added = [{ id: SECOND, sort: 2, group_a_id: G_BIRU, group_b_id: null, scheduled_time: "20.48", status: "menunggu" }];
     state = { ...state!, screen_mode: "jadwal", voting_team: null, shuffled_at: new Date().toISOString() };
     expect((await server.karaokeControlView()).orderLocked).toBe(false);
     expect((await server.karaokeView(as("e-biru-1"))).shuffling).toBe(true);
@@ -248,11 +249,12 @@ describe("Karaoke's second round", () => {
   let n = 0;
   const step = (s: { turns: KaraokeTurn[]; live: KaraokeLive }, input: Parameters<typeof applyKaraokeStep>[1]) => applyKaraokeStep(s, input, { groups, newId: () => `baru-${++n}`, random: () => 0 });
 
-  it("is added once, in the same order, and is not judged: from waiting straight to done", () => {
+  it("is added once, in the same order, and with its switch off goes from waiting straight to done", () => {
     let s = step({ turns: first, live }, { action: "second_add" });
     expect(s.turns.map(t => `${t.time} ${t.groupId}`)).toEqual(["20.40 g1", "20.48 g2", "21.06 g1", "21.14 g2"]);
     expect(() => step(s, { action: "second_add" })).toThrow("Putaran kedua sudah ada.");
-    s = step(s, { action: "next" });
+    expect(s.live.secondScored).toBe(true);
+    s = step(step(s, { action: "second_scored", on: false }), { action: "next" });
     expect(placeText(withRounds(s.turns), s.live.activeId!)).toBe("Putaran kedua, penampilan 1 dari 2");
     expect(() => step(s, { action: "vote_open" })).toThrow("Putaran kedua tidak dinilai.");
     s = step(s, { action: "finish" });
@@ -261,7 +263,7 @@ describe("Karaoke's second round", () => {
   });
 
   it("is judged like the first while the switch is on, and the switch stays through the steps", () => {
-    let s = step(step(step({ turns: first, live }, { action: "second_add" }), { action: "second_scored", on: true }), { action: "next" });
+    let s = step(step({ turns: first, live }, { action: "second_add" }), { action: "next" });
     expect(() => step(s, { action: "finish" })).toThrow("Belum ada kelompok yang sedang dinilai.");
     s = step(s, { action: "vote_open" });
     expect(s.live).toMatchObject({ voting: true, secondScored: true });
@@ -295,6 +297,86 @@ describe("Karaoke's second round", () => {
     newRequest(false);
     state = { ...state, second_scored: true };
     expect(await points()).toBe(600);
+  });
+});
+
+describe("Karaoke's second round has its own criteria", () => {
+  beforeEach(() => {
+    battleStatus = "selesai";
+    added = [{ id: SECOND, sort: 2, group_a_id: G_MERAH, group_b_id: null, scheduled_time: "21.30", status: "berlangsung" }];
+    state = { screen_mode: "vote", active_battle_id: SECOND, voting_team: "a", bod_weight_pct: 60, include_standings: true, second_scored: true,
+      criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 70 }, { id: "stage", label: "Penampilan Panggung", weight: 30 }] } };
+  });
+
+  it("asks for those two while it is scored, and for the first round's two in the first", async () => {
+    const view = await server.karaokeView(as("e-biru-1"));
+    expect(view.criteria).toEqual([{ id: "creativity", label: "Kreativitas & Konsep", weight: null }, { id: "teamwork", label: "Kekompakan Tim", weight: null }]);
+    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: SECOND, vocal: 80, stage: 80 })).rejects.toMatchObject({ status: 422 });
+    expect((await server.voteKaraoke(as("e-biru-1"), { turnId: SECOND, creativity: 90, teamwork: 70 })).me?.mine).toEqual({ creativity: 90, teamwork: 70 });
+    battleStatus = "berlangsung";
+    state = { ...state!, active_battle_id: BATTLE };
+    expect((await server.karaokeView(as("e-biru-1"))).criteria.map(item => item.id)).toEqual(["vocal", "stage"]);
+  });
+
+  it("mixes each vote by its own round, then averages the two rounds", async () => {
+    const row = (battle_id: string, marks: object) => ({ battle_id, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 0, stage: 0, creativity: 0, teamwork: 0, ...marks });
+    votes = [row(BATTLE, { vocal: 100, stage: 50 }), row(SECOND, { creativity: 60, teamwork: 40 })];
+    // First 100 x 0.7 + 50 x 0.3 = 85, second (60 + 40) / 2 = 50.
+    expect((await groupStandings()).find(g => g.id === G_MERAH)?.scores.karaoke).toBe(675);
+  });
+});
+
+describe("Karaoke back to the start", () => {
+  const groups = [{ id: "g1", name: "SATU" }, { id: "g2", name: "DUA" }];
+  const turn = (id: string, groupId: string, time: string, status: KaraokeTurn["status"]): KaraokeTurn => ({ id, order: 0, time, status, groupId, group: groupId });
+
+  it("keeps the first round's order and times, everyone waiting, without the second round", () => {
+    const turns = [turn("k1", "g2", "20.20", "selesai"), turn("k2", "g1", "20.24", "berlangsung"), turn("k3", "g2", "20.54", "menunggu")];
+    const s = applyKaraokeStep({ turns, live: { screenMode: "vote", activeId: "k2", voting: true, secondScored: true } }, { action: "reset" }, { groups });
+    expect(s.turns.map(t => `${t.id} ${t.time} ${t.groupId} ${t.status}`)).toEqual(["k1 20.20 g2 menunggu", "k2 20.24 g1 menunggu"]);
+    expect(s.live).toEqual({ screenMode: "tim", activeId: null, voting: false, secondScored: false });
+    expect(applyKaraokeStep(s, { action: "shuffle" }, { groups }).live.screenMode).toBe("jadwal");
+  });
+
+  it("is refused outside mode uji, and touches nothing then", async () => {
+    await expect(server.controlKaraoke({ action: "reset" })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("mode uji") });
+    expect(fake.queries).toEqual([]);
+    expect((await server.karaokeControlView()).canReset).toBe(false);
+  });
+
+  it("closes the scoring first, then removes the scores, then the statuses", async () => {
+    votes = [{ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, ...four }];
+    expect(await server.karaokeControlView({ testing: true })).toMatchObject({ canReset: true, savedVotes: 1 });
+    newRequest(false);
+    await server.controlKaraoke({ action: "reset" }, { testing: true });
+    const writes = fake.queries.flatMap(q => (["upsert", "update", "delete"] as const).filter(name => has(q, name)).map(name => ({ q, what: `${q.table} ${name}` })));
+    expect(writes.map(w => w.what)).toEqual(["mw_karaoke_state upsert", "mw_karaoke_votes delete", "mw_karaoke_battles update"]);
+    expect(callsOf(writes[0].q, "upsert")[0][0]).toMatchObject({ screen_mode: "tim", active_battle_id: null, voting_team: null, shuffled_at: null });
+    expect(callsOf(writes[1].q, "in")).toEqual([["battle_id", [BATTLE]]]);
+    expect(callsOf(writes[2].q, "update")[0][0]).toMatchObject({ status: "menunggu", group_a_id: G_MERAH, scheduled_time: "20.40" });
+  });
+});
+
+describe("The wheel that tells the order", () => {
+  it("draws one place at a time, the last without a spin, and is over when phones may tell", () => {
+    const { lead, spin, hold } = WHEEL_MS;
+    expect(wheelAt(0, 6)).toMatchObject({ phase: "siap", told: 0, left: lead });
+    expect(wheelAt(lead, 6)).toMatchObject({ phase: "putar", told: 0, into: 0, left: spin });
+    expect(wheelAt(lead + spin, 6)).toMatchObject({ phase: "henti", told: 1, left: hold });
+    expect(wheelAt(lead + spin + hold, 6)).toMatchObject({ phase: "putar", told: 1 });
+    expect(wheelAt(wheelMs(6) - 1, 6)).toMatchObject({ phase: "henti", told: 5 });
+    expect(wheelAt(wheelMs(6), 6)).toMatchObject({ phase: "selesai", told: 6, left: null });
+    expect(justShuffled(new Date(0).toISOString(), wheelMs(6) - 1, 6)).toBe(true);
+    expect(justShuffled(new Date(0).toISOString(), wheelMs(6), 6)).toBe(false);
+    expect(wheelAt(0, 1).phase).toBe("selesai");
+  });
+
+  it("always stops inside the drawn slice", () => {
+    for (let slices = 2; slices <= 8; slices++) for (let index = 0; index < slices; index++) for (const seed of [0, 17, 1_798_531_200_000]) {
+      const under = (((-wheelTurn(index, slices, seed)) % 360) + 360) % 360;
+      const off = Math.abs(((under - index * (360 / slices) + 540) % 360) - 180);
+      expect(off).toBeLessThan(360 / slices / 2);
+    }
   });
 });
 

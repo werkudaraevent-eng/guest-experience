@@ -9,18 +9,18 @@ export const dynamic = "force-dynamic";
 /** GET: the ruang kontrol Karaoke (performances, live state, vote counts of the kelompok on stage). Panitia only. */
 export async function GET() {
   return handle(async () => {
-    await requireActionApi("lapangan");
-    return success(await karaokeControlView(), "Ruang kontrol dimuat.");
+    const { settings } = await requireActionApi("lapangan");
+    return success(await karaokeControlView({ testing: settings.mode === "uji" }), "Ruang kontrol dimuat.");
   });
 }
 
-/** POST {action, ...}: one step (open or close the scoring, next kelompok, pause, screen mode, shuffle the order, save or delete a performance). Panitia only. */
+/** POST {action, ...}: one step (open or close the scoring, next kelompok, pause, screen mode, shuffle the order, save or delete a performance, everything back to the start in mode uji). Panitia only. */
 export async function POST(request: Request) {
   return handle(async () => {
-    const { viewer } = await requireActionApi("lapangan");
+    const { viewer, settings } = await requireActionApi("lapangan");
     checkOrigin(request);
     const input = validate(karaokeControlSchema, await readJson(request, 2_000));
-    const view = await controlKaraoke(input);
+    const view = await controlKaraoke(input, { testing: settings.mode === "uji" });
     if (input.action === "vote_open" && view.live.activeId) await recordOpening("karaoke", view.live.activeId, viewer.id, new Date());
     return success(view, "Ruang kontrol diperbarui.");
   });
