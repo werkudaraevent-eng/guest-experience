@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Send } from "lucide-react";
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { Banner, Button, Pill, ProgressBar, Sheet, TextField, useToast, type PillTone } from "@/components/main-wam/ui";
+import { otherRides, type OtherRide } from "@/lib/main-wam/wahana-lain";
 import { FREE_MAX, FREE_NAME_MAX, FREE_PLACE, FREE_POINTS, rideKey, type FreeStatus, type FreeView } from "@/lib/main-wam/foto-bebas";
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
@@ -39,26 +40,36 @@ export function useFreePhotos(initial: FreeView | null) {
   return { view, setView, refresh };
 }
 
-/** "Wahana di luar daftar": what it is worth, the button, and what my kelompok already sent. */
-export function FreePhotos({ view, setView, refresh }: { view: FreeView; setView: (view: FreeView) => void; refresh: () => void }) {
-  const [open, setOpen] = useState(false);
+/** How many rides show before "Lihat semua". */
+const FIRST = 6;
+
+/** "Wahana lain": the place's attractions outside the app's own list (`listed`) with what they bring, one photo each, and what my kelompok already sent. */
+export function FreePhotos({ view, listed, setView, refresh }: { view: FreeView; listed: readonly string[]; setView: (view: FreeView) => void; refresh: () => void }) {
+  /** The sheet: closed, for a ride of the list, or for a name still to be typed. */
+  const [open, setOpen] = useState<OtherRide | "tulis" | null>(null);
+  const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const phase = useSessionClock(view.open)?.phase ?? "jalan";
   const used = view.photos.filter(photo => photo.status !== "ditolak").length;
   const full = used >= FREE_MAX;
+  const canSend = view.ready && phase === "jalan" && !full;
+  const taken = new Set(view.photos.filter(photo => photo.status !== "ditolak").map(photo => rideKey(photo.name)));
+  const { open: rides, closed } = otherRides(view.venue, listed);
+  const left = rides.filter(ride => !taken.has(rideKey(ride.name)));
+  const shown = all ? left : left.slice(0, FIRST);
+  const close = () => setOpen(null);
 
   return <section className={css.card} aria-labelledby="wahana-bebas">
     <div className={css.row}>
-      <h2 id="wahana-bebas" className={css.heading}>Wahana di luar daftar</h2>
+      <h2 id="wahana-bebas" className={css.heading}>Wahana lain di {FREE_PLACE[view.venue]}</h2>
       <Pill tone="neutral">{used}/{FREE_MAX} foto</Pill>
     </div>
-    <p className={css.body}>Naik wahana atau main game lain di {FREE_PLACE[view.venue]}? Kirim fotonya. <b>+{FREE_POINTS} poin tim tiap wahana</b> yang disetujui panitia, paling banyak {FREE_MAX} wahana.</p>
+    <p className={css.body}><b>+{FREE_POINTS} poin tim tiap wahana</b> yang fotonya disetujui panitia, paling banyak {FREE_MAX} wahana.</p>
     {view.open && phase === "belum" && <Banner tone="info">Dibuka {dayTime(view.open.startsAt)}.</Banner>}
     {view.open && phase === "selesai" && <Banner tone="info">Waktu mengirim foto habis pukul {hhmm(view.open.endsAt)}.</Banner>}
     {full && phase === "jalan" && <Banner tone="success">Kelompokmu sudah mengirim {FREE_MAX} foto.</Banner>}
     {!view.ready && <Banner tone="warning">Pengiriman foto belum tersedia. Hubungi panitia.</Banner>}
-    {view.ready && phase === "jalan" && !full && <Button block variant="secondary" icon={<Camera />} onClick={() => setOpen(true)}>Kirim foto wahana lain</Button>}
     {view.photos.length > 0 && <ul className={wcss.sent} aria-label="Foto yang sudah dikirim">
       {view.photos.map(photo => <li key={photo.id} className={css.row}>
         <span className={css.rideText}>
@@ -69,21 +80,35 @@ export function FreePhotos({ view, setView, refresh }: { view: FreeView; setView
         <Pill tone={STATUS[photo.status].tone}>{STATUS[photo.status].label}</Pill>
       </li>)}
     </ul>}
-    <Sheet open={open} onClose={() => setOpen(false)} locked={busy} title="Kirim foto wahana lain" subtitle={`${FREE_PLACE[view.venue]} · +${FREE_POINTS} poin tim`}>
-      <FreeForm view={view} onBusy={setBusy} onRefused={refresh} onSent={next => {
+    <ul className={wcss.sent} aria-label="Wahana yang bisa difoto">
+      {shown.map(ride => <li key={ride.name}>
+        <button type="button" className={wcss.other} disabled={!canSend} onClick={() => setOpen(ride)}>
+          <span className={css.rideText}>
+            <span className={css.rideName}>{ride.name}</span>
+            <span className={css.rideMeta}>{ride.about}{ride.limit && ` ${ride.limit}.`}</span>
+          </span>
+          <b className={wcss.worth}>+{FREE_POINTS}</b>
+        </button>
+      </li>)}
+    </ul>
+    {left.length > FIRST && !all && <Button block variant="text" onClick={() => setAll(true)}>Lihat semua {left.length} wahana</Button>}
+    {canSend && <Button block variant="secondary" icon={<Camera />} onClick={() => setOpen("tulis")}>Tidak ada di daftar? Tulis namanya</Button>}
+    {closed.length > 0 && <p className={css.body}>Tidak dihitung: {[...new Set(closed.map(ride => ride.no))].map(no => `${closed.filter(ride => ride.no === no).map(ride => ride.name).join(", ")} (${no})`).join("; ")}.</p>}
+    <Sheet open={!!open} onClose={close} locked={busy} title={open && open !== "tulis" ? open.name : "Kirim foto wahana lain"} subtitle={`${FREE_PLACE[view.venue]} · +${FREE_POINTS} poin tim`}>
+      {open && <FreeForm view={view} ride={open === "tulis" ? null : open} onBusy={setBusy} onRefused={refresh} onSent={next => {
         setView(next);
-        setOpen(false);
+        close();
         toast.show({ text: "Foto terkirim. Panitia akan memeriksanya.", tone: "success" });
-      }} />
+      }} />}
     </Sheet>
   </section>;
 }
 
 type Step = { kind: "idle" } | { kind: "busy"; text: string; share: number | null } | { kind: "error"; text: string };
 
-function FreeForm({ view, onBusy, onSent, onRefused }: { view: FreeView; onBusy: (busy: boolean) => void; onSent: (view: FreeView) => void; onRefused: () => void }) {
+function FreeForm({ view, ride, onBusy, onSent, onRefused }: { view: FreeView; ride: OtherRide | null; onBusy: (busy: boolean) => void; onSent: (view: FreeView) => void; onRefused: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(ride?.name ?? "");
   const [nameError, setNameError] = useState<string>();
   const [picked, setPicked] = useState<{ blob: Blob; url: string } | null>(null);
   const [step, setStep] = useState<Step>({ kind: "idle" });
@@ -127,8 +152,8 @@ function FreeForm({ view, onBusy, onSent, onRefused }: { view: FreeView; onBusy:
   }
 
   return <div className={css.stack}>
-    <TextField label="Nama wahana atau game" value={name} maxLength={FREE_NAME_MAX} disabled={busy} error={nameError} autoComplete="off"
-      onChange={event => { setName(event.target.value); setNameError(undefined); if (step.kind === "error") setStep({ kind: "idle" }); }} />
+    {ride ? <p className={css.body}>{ride.about}{ride.limit && ` ${ride.limit}.`}</p> : <TextField label="Nama wahana atau game" value={name} maxLength={FREE_NAME_MAX} disabled={busy} error={nameError} autoComplete="off"
+      onChange={event => { setName(event.target.value); setNameError(undefined); if (step.kind === "error") setStep({ kind: "idle" }); }} />}
     <p className={css.body}>Di foto harus terlihat wahananya dan anggota kelompokmu.</p>
     {picked && (
       // eslint-disable-next-line @next/next/no-img-element

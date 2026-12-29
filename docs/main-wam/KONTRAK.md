@@ -1210,3 +1210,11 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
 - Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
 - **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.
+
+## BNS Bingo Thriller, Jatim Park Time Bank Race, dan daftar wahana lain (29 Des 2026, permintaan pemilik)
+
+- **Nama** BNS DOSE Experience menjadi **BNS Bingo Thriller**, The Time Bank Race menjadi **Jatim Park Time Bank Race**. Kunci, alamat, dan tabel tetap.
+- **Tema**: kepala layar BNS bernuansa malam, kotak yang belum dikerjakan gelap dan menyala saat fotonya dikirim. Kepala layar Jatim Park bernuansa film action dengan hitung mundur besar; lima menit terakhir berlatar merah. Gayanya di `game/dose/mood.module.css`, warnanya token `--mw-night-*` dan `--mw-action-*`.
+- **DOSE** yang dijelaskan dan yang jadi saringan hanya yang ada di papan atau daftar wahananya (`dosesIn`). BNS memakai kata dari PPT slide 45.
+- **Wahana lain** (`lib/main-wam/wahana-lain.ts`): semua atraksi kedua tempat menurut situs resminya. Yang belum ada di papan BNS atau daftar slot tampil sendiri beserta keterangan dan +50 poin, lalu diketuk untuk mengirim foto. Mengganti misi di Admin, atau menjadikan wahana "Cadangan", langsung mengubah daftar ini. Wahana lain yang tidak tercantum tetap bisa ditulis namanya.
+- **Tidak dihitung dan ditolak server**: yang berbayar di luar tiket, khusus anak, dan yang membuat basah (`noPoints`).

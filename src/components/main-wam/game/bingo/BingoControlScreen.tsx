@@ -23,7 +23,7 @@ function timeText(hours: BingoHours, now: number): string {
   return left.kind === "jalan" ? `Berjalan sampai jam ${clock(hours.endsAt)}, sisa ${left.minutes} menit` : "Waktu bermain sudah habis";
 }
 
-/** Kendali BNS DOSE Experience: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
+/** Kendali BNS Bingo Thriller: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
 export function BingoControlScreen({ initial, free: initialFree = null }: { initial: BingoReview; free?: FreeQueue | null }) {
   const free = useFreeQueue(initialFree);
   const [tab, setTab] = useState<Tab>("cek");
@@ -80,9 +80,9 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
   return <>
     <ScreenContent>
       {demo && <Banner tone="warning">Mode demo, data contoh. Keputusan tidak disimpan.</Banner>}
-      {review.mode === "menunggu" && <Banner tone="warning">BNS DOSE Experience menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+      {review.mode === "menunggu" && <Banner tone="warning">BNS Bingo Thriller menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
       <p className={css.body} suppressHydrationWarning>{timeText(review.hours, now)}. {review.sahCells} kotak sudah disetujui.</p>
-      <Segmented<Tab> label="Foto BNS DOSE Experience" value={tab} onChange={setTab}
+      <Segmented<Tab> label="Foto BNS Bingo Thriller" value={tab} onChange={setTab}
         options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
 
       {tab === "cek" ? <div className={cards.list}>

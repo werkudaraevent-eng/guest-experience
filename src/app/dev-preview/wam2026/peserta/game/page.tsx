@@ -15,11 +15,23 @@ import { sampleForMe } from "@/lib/server/main-wam/vote";
 import { Frame } from "../Frame";
 import { previewViewer } from "../sample";
 
+/** The nine thriller rides and the nine action rides proposed to the owner (29 Dec 2026): name, category or tier, points. */
+const THRILLER = [
+  ["Aero Test", "Arcade"], ["Matterhorn", "Rides"], ["Mega Mix", "Arcade"],
+  ["Maze of Horror", "Rides"], ["Rumah Hantu", "Rides"], ["Berburu Hantu", "Rides"],
+  ["Gravitron", "Rides"], ["Drop N’ Twist", "Arcade"], ["Flying Swinger", "Rides"],
+] as const;
+const ACTION = [
+  ["Gyroscope", "Ekstrem", 300], ["Flying Tornado", "Ekstrem", 300], ["Superman Coaster", "Ekstrem", 300],
+  ["Himalaya Coaster", "Adrenalin", 220], ["Gold Mining Coaster", "Adrenalin", 220], ["Enterprise Ride", "Adrenalin", 220],
+  ["Sky Swinger", "Seru", 150], ["Dragon Coaster", "Seru", 150], ["Scream Tower", "Seru", 150],
+] as const;
+
 export const dynamic = "force-dynamic";
 
 /**
  * The five game screens with their Mode demo data (404 in production), to check the look after they were wired to
- * the database (24 Dec 2026): ?g=gts|bingo|karaoke|vote|wahana. BNS with ?papan=3: the 3x3 board.
+ * the database (24 Dec 2026): ?g=gts|bingo|karaoke|vote|wahana. With ?usul=1: the proposed rides (BNS then has the 3x3 board).
  */
 export default async function PreviewGame({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -27,13 +39,20 @@ export default async function PreviewGame({ searchParams }: { searchParams: Prom
   const viewer = previewViewer("peserta");
   const group = { number: 1, name: viewer.group?.name ?? "OPUS" };
   const board = demoBoard({ viewer }, 5);
-  if (params.papan === "3") board.cells = board.cells.filter(cell => cell.row < 3 && cell.col < 3);
+  const wahana = sampleWahanaView();
+  if (params.usul) {
+    board.cells = THRILLER.map(([title, category], i) => ({ id: `u-${i}`, row: Math.floor(i / 3), col: i % 3, category, title, points: 150, status: ([3, 4] as number[]).includes(i) ? "sah" : i === 5 ? "ditinjau" : "kosong" }));
+    wahana.rides = ACTION.map(([name, tier, points], i) => ({ ...wahana.rides[0], id: `u-${i}`, name, tier, points, heightReq: "", slotsTaken: i % 3 }));
+    // eslint-disable-next-line react-hooks/purity -- a preview that must show a running clock
+    const start = Date.now() - 2 * 3_600_000;
+    wahana.hours = { startsAt: new Date(start).toISOString(), endsAt: new Date(start + 3.5 * 3_600_000).toISOString() };
+  }
   const screens: Record<string, React.ReactNode> = {
     gts: <GtsScreen initial={sampleGtsView(group)} />,
     bingo: <BingoScreen initial={board} free={sampleFreeView("bns")} />,
     karaoke: <KaraokeScreen initial={sampleKaraokeView({ groupName: group.name, isBod: false })} />,
     vote: <VoteScreen initial={sampleForMe()} />,
-    wahana: <WahanaScreen initial={sampleWahanaView()} free={sampleFreeView("jtp1")} />,
+    wahana: <WahanaScreen initial={wahana} free={sampleFreeView("jtp1")} />,
   };
   const screen = screens[params.g ?? "gts"];
   if (!screen) notFound();

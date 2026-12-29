@@ -12,9 +12,10 @@ import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./waha
 import { DoseLegend, DoseTag } from "../dose/Dose";
 import { PlacePhoto } from "../dose/PlacePhoto";
 import { SessionTime, useSessionClock } from "../dose/SessionTime";
-import { DOSE, doseOfTier, type DoseKey } from "@/lib/main-wam/dose";
+import { doseOfTier, dosesIn, type DoseKey } from "@/lib/main-wam/dose";
 import { FreePhotos, useFreePhotos } from "../foto-bebas/FreePhotos";
 import type { FreeView } from "@/lib/main-wam/foto-bebas";
+import mood from "../dose/mood.module.css";
 import css from "../game.module.css";
 import wcss from "./wahana.module.css";
 
@@ -26,7 +27,7 @@ const STATUS: Record<WahanaStatus, { tone: PillTone; label: string }> = {
 const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
 const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace(":", ".") : "");
 
-/** The Time Bank Race di Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
+/** Jatim Park Time Bank Race (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
 export function WahanaScreen({ initial, free: initialFree = null }: { initial: WahanaView; free?: FreeView | null }) {
   const free = useFreePhotos(initialFree);
   const [view, setView] = useState(initial);
@@ -39,6 +40,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
 
   const picked = view.rides.find(r => r.id === pickedId) ?? null;
   const shown = view.rides.filter(r => !dose || doseOfTier(r.tier).key === dose);
+  const doses = dosesIn(view.rides.map(ride => doseOfTier(ride.tier).key));
   const canPlay = view.sample || !!view.group;
   // Slots are taken only while the session runs; a photo of a slot already held may still be sent after it.
   const time = useSessionClock(view.hours);
@@ -84,18 +86,14 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
   return (
     <ScreenContent>
       <div className={css.stack}>
-        <section className={css.card}>
+        <section className={mood.action} aria-labelledby="race-nama">
+          <h2 id="race-nama" className={mood.name}>Jatim Park <span>Time Bank Race</span></h2>
+          <p className={mood.lead}>Seperti masuk ke film action: waktu terus berjalan, kejar poin sebanyak mungkin.</p>
+          {view.hours && <SessionTime hours={view.hours} clock={time} />}
           <div className={css.row}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
-              <div>
-                <p className={css.kicker}>JATIM PARK 1</p>
-                <h2 className={css.heading}>The Time Bank Race</h2>
-              </div>
-            </div>
+            {view.group ? <span className={css.bingoHead}><GroupBadge number={view.group.number} size="s" /><b className={mood.lead}>Kelompok {view.group.name}</b></span> : <span />}
             <Pill tone="primary">{view.points + (free.view?.points ?? 0)} poin</Pill>
           </div>
-          {view.hours && <SessionTime hours={view.hours} clock={time} />}
           {view.sample && (
             <div className={css.rowWrap}>
               <Pill tone="success">Bonus kompak +100</Pill>
@@ -103,13 +101,13 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
             </div>
           )}
           <p className={css.body}>Maksimal {WAHANA_RIDES_PER_PERSON} wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
-          <DoseLegend />
-          {free.view ? <p className={css.body}><b>Naik wahana lain juga dapat poin.</b> Kirim fotonya di bawah daftar wahana.</p>
+          <DoseLegend doses={doses} />
+          {free.view ? <p className={css.body}><b>Wahana lain juga dapat poin.</b> Daftarnya di bawah daftar wahana ini.</p>
             : <p className={css.body}><b>Kamu juga bebas naik wahana lain</b>, tanpa aplikasi. Poin hanya dari wahana di daftar ini.</p>}
-          {view.trial && time && time.phase !== "jalan" && <Banner tone="info">Mode uji: slot bisa diambil di luar jam sesi. Setelah aplikasi dibuka untuk semua, slot hanya terbuka selama sesi.</Banner>}
-          {view.sample && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
-          {!view.sample && !view.group && <Banner tone="info">Kamu belum masuk kelompok. Slot dan foto wahana terbuka setelah kelompok diumumkan.</Banner>}
         </section>
+        {view.trial && time && time.phase !== "jalan" && <Banner tone="info">Mode uji: slot bisa diambil di luar jam sesi. Setelah aplikasi dibuka untuk semua, slot hanya terbuka selama sesi.</Banner>}
+        {view.sample && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
+        {!view.sample && !view.group && <Banner tone="info">Kamu belum masuk kelompok. Slot dan foto wahana terbuka setelah kelompok diumumkan.</Banner>}
 
         {view.members.length > 0 && (
           <div className={css.memberStrip} aria-label="Progres anggota kelompok">
@@ -121,7 +119,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
 
         <ChipRow scroll label="Saring wahana">
           <FilterChip selected={!dose} icon={Filter} onClick={() => setDose(null)}>Semua</FilterChip>
-          {DOSE.map(d => <FilterChip key={d.key} selected={dose === d.key} onClick={() => setDose(d.key)}>{d.name}</FilterChip>)}
+          {doses.map(d => <FilterChip key={d.key} selected={dose === d.key} onClick={() => setDose(d.key)}>{d.name}</FilterChip>)}
         </ChipRow>
 
         {!view.rides.length && <Banner tone="info">Daftar wahana belum disiapkan panitia.</Banner>}
@@ -144,7 +142,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
           ))}
         </div>
 
-        {free.view && <FreePhotos {...free} view={free.view} />}
+        {free.view && <FreePhotos {...free} view={free.view} listed={view.rides.map(ride => ride.name)} />}
 
         {view.submissions.length > 0 && (
           <section className={css.stack} aria-label="Foto wahana kelompok">

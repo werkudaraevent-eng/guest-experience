@@ -17,7 +17,7 @@ import css from "../game.module.css";
 type Tab = "foto" | "wahana";
 type Ride = WahanaControlView["rides"][number];
 
-/** Kendali The Time Bank Race: foto yang perlu dicek, dan di tab lain wahana mana yang bisa dipilih peserta. */
+/** Kendali Jatim Park Time Bank Race: foto yang perlu dicek, dan di tab lain wahana mana yang bisa dipilih peserta. */
 export function WahanaControlScreen({ initial, free: initialFree = null }: { initial: WahanaControlView; free?: FreeQueue | null }) {
   const free = useFreeQueue(initialFree);
   const [view, setView] = useState(initial);
@@ -67,7 +67,7 @@ export function WahanaControlScreen({ initial, free: initialFree = null }: { ini
   return <>
     <ScreenContent>
       {view.sample && <Banner tone="warning">Mode demo, data contoh. Perubahan tidak disimpan.</Banner>}
-      <Segmented<Tab> label="The Time Bank Race" value={tab} onChange={setTab}
+      <Segmented<Tab> label="Jatim Park Time Bank Race" value={tab} onChange={setTab}
         options={[{ value: "foto", label: `Perlu dicek (${view.queue.length + free.items.length})` }, { value: "wahana", label: "Buka tutup wahana" }]} />
 
       {tab === "foto" ? <div className={cards.list}>

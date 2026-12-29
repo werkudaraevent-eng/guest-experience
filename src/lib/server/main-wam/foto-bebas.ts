@@ -95,7 +95,7 @@ async function refuse(context: MainWamContext, venue: FreeVenue, groupId: string
   const rows = must<Row>(sent);
   const shut = freeClosed(open, now);
   if (shut) throw new ServiceError(409, CLOSED[shut]);
-  const block = freeBlock(name, listed, rows.map(row => ({ rideKey: row.ride_key, status: row.status })));
+  const block = freeBlock(venue, name, listed, rows.map(row => ({ rideKey: row.ride_key, status: row.status })));
   if (block) throw new ServiceError(409, block);
 }
 

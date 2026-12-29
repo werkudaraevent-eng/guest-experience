@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { otherRides } from "./wahana-lain";
 import { FREE_MAX, freeBlock, freeClosed, freePhotoStartSchema, freePoints, freeWindow, isFreePhotoKeyOf, rideKey } from "./foto-bebas";
 
 const sent = (...names: string[]) => names.map(name => ({ rideKey: rideKey(name), status: "ditinjau" as const }));
@@ -13,13 +14,24 @@ describe("wahana di luar daftar", () => {
   });
 
   it("refuses a ride of the app's list, one already sent, and the sixth; a rejected one frees its place", () => {
-    expect(freeBlock("mega mix", ["Megamix"], [])).toContain("daftar aplikasi");
-    expect(freeBlock("Kora Kora", [], sent("kora-kora"))).toContain("sudah mengirim");
-    expect(freeBlock("Kora Kora", [], [{ rideKey: "korakora", status: "ditolak" }])).toBeNull();
+    expect(freeBlock("bns", "mega mix", ["Megamix"], [])).toContain("daftar aplikasi");
+    expect(freeBlock("bns", "Kora Kora", [], sent("kora-kora"))).toContain("sudah mengirim");
+    expect(freeBlock("bns", "Kora Kora", [], [{ rideKey: "korakora", status: "ditolak" }])).toBeNull();
     const five = sent("satu", "dua", "tiga", "empat", "lima");
     expect(five).toHaveLength(FREE_MAX);
-    expect(freeBlock("enam", [], five)).toContain("penuh");
-    expect(freeBlock("enam", [], [...five.slice(1), { rideKey: "satu", status: "ditolak" }])).toBeNull();
+    expect(freeBlock("bns", "enam", [], five)).toContain("penuh");
+    expect(freeBlock("bns", "enam", [], [...five.slice(1), { rideKey: "satu", status: "ditolak" }])).toBeNull();
+  });
+
+  it("sends a ride with its own square to the board, and refuses the ones that bring no points", () => {
+    const listed = ["Maze Escape", "Rumah Kaca atau Maze of Horror", "Berburu Hantu (Ghost Hunter)", "Trick Art Gallery"];
+    for (const name of ["maze of horror", "Rumah Kaca", "Ghost Hunter", "Trick Art"]) expect(freeBlock("bns", name, listed, [])).toContain("daftar aplikasi");
+    expect(freeBlock("bns", "Rumah Hantu", listed, [])).toBeNull();
+    expect(freeBlock("bns", "go kart", [], [])).toContain("berbayar");
+    expect(freeBlock("jtp1", "Waterboom", [], [])).toContain("basah");
+    const { open, closed } = otherRides("jtp1", ["Sky Swinger", "Gyroscope"]);
+    expect(open.map(ride => ride.name)).toEqual(expect.arrayContaining(["Sky Ride", "Indonesia Heritage Museum"]));
+    expect([...open, ...closed].some(ride => /Swinger|Gyroscope/.test(ride.name))).toBe(false);
   });
 
   it("is open from the session's start to an hour after it, and always in a trial", () => {

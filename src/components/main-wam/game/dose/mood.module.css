@@ -1,0 +1,19 @@
+/* The two games' own night: BNS Bingo Thriller (dark blue, squares light up) and Jatim Park Time Bank Race (action film). */
+.night, .action {
+  --mw-text-1: var(--mw-stage-on);
+  display: flex; flex-direction: column; gap: var(--mw-space-16);
+  padding: var(--mw-space-16); border-radius: var(--mw-radius-20); color: var(--mw-stage-on);
+}
+.night { --mw-text-2: var(--mw-night-on-2); --mw-outline: var(--mw-night-line); background: var(--mw-night-bg); }
+.action { --mw-text-2: var(--mw-stage-on-2); --mw-outline: var(--mw-action-line); background: var(--mw-stage-bg); }
+.name { font: 700 30px/32px var(--mw-display-font); letter-spacing: -0.02em; overflow-wrap: break-word; }
+.night .name span { color: var(--mw-night-accent); }
+.action .name span { color: var(--mw-action-accent); }
+.lead { font: var(--mw-type-body); color: var(--mw-stage-on); }
+
+.clock { display: flex; flex-direction: column; padding-block: var(--mw-space-12); border-block: 1px solid var(--mw-outline); }
+.clock span { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.clock b { font: 700 52px/56px var(--mw-display-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--mw-action-accent); }
+.clock .words { font-size: 34px; line-height: 44px; }
+/* The last five minutes. */
+.clock .last { align-self: flex-start; padding-inline: var(--mw-space-8); border-radius: var(--mw-radius-12); background: var(--mw-error); color: var(--mw-on-error); }
