@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { KEEP_SAMPLES, clockOffset, pollDelay, revealJitter, type ClockSample } from "@/lib/main-wam/kuis/clock";
 import { revealInstant } from "@/lib/main-wam/kuis/flow";
@@ -56,6 +57,7 @@ export class KuisRequestError extends Error {
 /** JSON to and from the kuis APIs (the site's own words on failure). */
 export async function kuisRequest<T>(url: string, init: { method?: string; json?: unknown } = {}): Promise<{ data: T; sentAt: number; receivedAt: number }> {
   const sentAt = Date.now();
+  noteChange(init.method);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -66,6 +68,7 @@ export async function kuisRequest<T>(url: string, init: { method?: string; json?
     throw new KuisRequestError("", 0);
   }
   const receivedAt = Date.now();
+  noteChange(init.method);
   let body: { ok?: boolean; data?: T; message?: string } = {};
   try { body = await response.json(); } catch { /* not JSON */ }
   if (response.status === 401 && typeof window !== "undefined" && window.location.pathname.startsWith(mainWamPath.home)) {

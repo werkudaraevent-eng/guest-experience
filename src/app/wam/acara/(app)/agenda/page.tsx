@@ -7,6 +7,8 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { loadAgenda } from "@/lib/server/main-wam/peserta/agenda";
 
 export const dynamic = "force-dynamic";
+/** A quick look elsewhere and back costs nothing (KeepScreen), unless this phone saved something or the schedule moved. */
+export const unstable_dynamicStaleTime = 30;
 export const metadata = { title: "Agenda · WAM", robots: { index: false } };
 
 /** The address of a day asked for: ?hari=2, or ?hari=h3 (Persiapan, module Ceklis); anything else is the default day. */

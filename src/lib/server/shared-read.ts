@@ -11,6 +11,8 @@
  * Kept per server; a writer calls clear(), another server follows within `ms`.
  */
 
+import { createHash } from "node:crypto";
+
 export type SharedRead<T> = { (): Promise<T>; clear(): void };
 
 /** How long the gate's shared facts are kept: a switch in Admin reaches every phone within this. */
@@ -35,3 +37,6 @@ export function sharedRead<T>(read: () => Promise<T>, ms: number = SHARED_READ_M
 
 /** For tests: every test starts with nothing kept (vitest.shared-read.ts). */
 export function clearSharedReads(): void { for (const clear of all) clear(); }
+
+/** A few letters that change when `value` does (its keys in the same order each time). */
+export const shortWord = (value: unknown): string => createHash("sha256").update(JSON.stringify(value) ?? "").digest("base64url").slice(0, 8);

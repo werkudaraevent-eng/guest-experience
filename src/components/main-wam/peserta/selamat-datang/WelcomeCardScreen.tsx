@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import Link from "next/link";
 import { useEffect } from "react";
 import { ScreenContent } from "@/components/main-wam/shell";
@@ -20,7 +21,8 @@ export function WelcomeCardScreen({ name, text, homeHref, opened = false, previe
 }) {
   useEffect(() => {
     if (opened || preview) return;
-    void fetch(mainWamApi.specialOpened, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "kamar" }) }).catch(() => undefined);
+    noteChange("POST");
+    void fetch(mainWamApi.specialOpened, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "kamar" }) }).then(() => noteChange("POST"), () => undefined);
   }, [opened, preview]);
   return <ScreenContent>
     <WelcomeCard name={name} text={text} unfold={!opened} />

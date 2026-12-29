@@ -51,12 +51,15 @@ async function noRealRundown(): Promise<boolean> {
   return !!error || !count;
 }
 
+/** The very read readMainWamSettings answers from in this request, but a failure throws: for who must tell "changed" from "could not be read" (version.ts). */
+export const settingsOrThrow = cache(() => sharedSettings());
+
 /**
  * The settings every page and API decides by: the defaults on any failure. While Mode demo is on
  * (moduleConfig.demo) they are drawn with every module on and sample facts where the real ones are empty
  * (settingsForDemo); what is saved is never rewritten, and Admin reads it as it is (mainWamSettingsState).
  */
-export const readMainWamSettings = cache(() => orDefaults(sharedSettings()));
+export const readMainWamSettings = cache(() => orDefaults(settingsOrThrow()));
 /** The same, read now instead of at most a few seconds ago (shared-read.ts): Admin's screens, and who receives an announcement. */
 export const readMainWamSettingsNow = cache(() => orDefaults(shownSettings(mainWamSettingsState())));
 
