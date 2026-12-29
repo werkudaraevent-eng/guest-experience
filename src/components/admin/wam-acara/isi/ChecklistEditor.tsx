@@ -14,7 +14,7 @@ import own from "./ceklis.module.css";
 const MAX_SIDE = 900;
 
 /** The photo as WebP (JPEG when the browser cannot), at most MAX_SIDE on its long side. */
-async function shrink(file: File): Promise<{ blob: Blob; mime: ChecklistPhotoMime }> {
+export async function shrink(file: File): Promise<{ blob: Blob; mime: ChecklistPhotoMime }> {
   if (!file.type.startsWith("image/")) throw new AdminApiError("Pilih berkas gambar (WebP, JPG, atau PNG).");
   const bitmap = await createImageBitmap(file).catch(() => { throw new AdminApiError("Gambar ini tidak bisa dibuka. Coba gambar lain."); });
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));

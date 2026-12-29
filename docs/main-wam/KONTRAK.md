@@ -1095,7 +1095,11 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 
 Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280080_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
 
-- **Isi menu** ada di kode, `src/lib/main-wam/makan.ts` (`MEALS`): daftar tetap dari pemilik. Mengubahnya perlu rilis. `id` menu adalah yang tersimpan di database, jadi jangan diganti setelah ada yang memilih; pilihan yang `id`-nya sudah tidak ada dihitung belum memilih.
+- **Isi menu bisa diubah di Admin** (29 Des 2026, permintaan pemilik), tanpa rilis. Migrasi `202612290010_main_wam_menu_makan.sql` menambah `mw_meal_vote.menu` (satu JSON) dan `menu_version`. Selama kosong, atau sebelum migrasinya jalan, yang tampil `MEALS` di `src/lib/main-wam/makan.ts`; sebelum migrasi vote tetap berjalan dan tombol "Ubah menu" tidak ada.
+- **Yang bisa diubah** per waktu makan (`PUT mainWamAdminApi.mealsMenu`): tempat, jam, info, kelompok pilihan, pertanyaan panas atau dingin, dan tiap pilihan (nama, keterangan, foto, urutan). Hari dan jumlah waktu makan tetap. Jam di sini tidak mengubah Agenda.
+- **Pilihan yang sudah masuk tidak hilang diam-diam**: tersimpan per `id`, jadi ganti nama mengikuti orangnya. Yang dihapus tetap ada di JSON dengan `gone` dan bisa dikembalikan. Kalau perubahan membuat jawaban orang tidak lengkap, server tidak menyimpan dan menyebut namanya; tersimpan hanya bila Admin mengirim `accept` sebanyak itu. Orang itu melihat "Menunya berubah, pilih lagi" beserta pilihan lamanya, dan di Admin serta .csv tertulis "Perlu memilih lagi". Tidak ada notifikasi otomatis.
+- **Dua Admin bersamaan**: `version` yang sudah lama ditolak (409).
+- **Foto** (`POST mainWamAdminApi.mealsPhoto`): dikecilkan di browser, disimpan persegi 640 px di bucket `event-photos/main-wam/makan`. Hanya foto dari sana atau `/wam/makan/` yang diterima.
 - **Siapa**: anggota kelompok, sama dengan pilihan `peserta`. Selama mode uji, penguji di luar kelompok juga bisa mencoba, dan pilihannya tidak dihitung di Admin.
 - **Simpan per hari**: `POST mainWamApi.meals` menerima satu waktu makan dengan semua pertanyaannya sekaligus. Server menolak yang tidak lengkap atau tidak ada di menu (422) dan yang masuk sesudah batas (409).
 - **Beranda**: `MealsHomeCard`, selama vote tampil dan dibuka. Sesudah ditutup kartunya hanya untuk yang sudah memilih, sampai makan terakhir selesai, supaya mereka bisa melihat pesanannya.
