@@ -24,7 +24,7 @@ export type FieldState = "terbuka" | "belum" | "selesai";
 export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
-  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" } };
+  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } };
 export type FieldAction = {
   label: string;
   /** `maju`: the next step of the event, the one big button. `lain`: while it runs by itself (more time, close early). */
@@ -171,7 +171,17 @@ export function voteItem(board: VoteBoard, on: boolean): FieldItem {
 /** Once it has begun it stays in front until the last kelompok is scored, whatever the rundown says: a show runs late, and a rehearsal is on another day. */
 export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const active = activeTurn(view.turns, view.live);
-  if (!active) return emptyItem("karaoke", LAYAR_TITLES.karaoke, mainWamPath.gameControl("karaoke"), "Urutan tampil belum dibuat.");
+  if (!view.turns.length) return emptyItem("karaoke", LAYAR_TITLES.karaoke, mainWamPath.gameControl("karaoke"), "Urutan tampil belum dibuat.");
+  const call = (turn: { group: string }): FieldAction => ({ label: `Panggil ${turn.group}`, kind: "maju", call: { game: "karaoke", json: { action: "next" } }, done: `Giliran ${turn.group}`, confirm: null });
+  if (!active) {
+    const first = upcomingTurn(view.turns, null);
+    const spin: FieldAction = { label: "Putar roda", kind: "maju", call: { game: "karaoke", json: { action: "spin" } }, done: "Roda berputar di layar panggung", confirm: null };
+    return {
+      key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: "belum",
+      status: view.order === "roda" ? "Roda sedang mengumumkan urutan tampil." : view.order === "tertutup" ? "Belum mulai. Putar roda untuk mengumumkan urutan tampil." : `Urutan sudah diumumkan. Tampil pertama: ${first?.group}.`,
+      front: on, joined: [], actions: view.order === "roda" ? [] : view.order === "tertutup" ? [spin] : first ? [call(first)] : [], link: "Lihat detail",
+    };
+  }
   const step = stepOf(active, view.live);
   const scored = isScored(view, active);
   const next = upcomingTurn(view.turns, active.id);
@@ -185,9 +195,7 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
     { label: `${active.group} selesai tampil`, kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `${active.group} selesai tampil`, confirm: null },
   ] : step === "idle" ? [
     { label: `Buka penilaian ${active.group}`, kind: "maju", call: { game: "karaoke", json: { action: "vote_open" } }, done: `${active.group} sedang dinilai`, confirm: { title: `Buka penilaian ${active.group}?`, body: "Buka setelah penampilannya selesai. Peserta langsung bisa memberi nilai.", confirmLabel: "Buka penilaian" } },
-  ] : next ? [
-    { label: `Panggil ${next.group}`, kind: "maju", call: { game: "karaoke", json: { action: "next" } }, done: `Giliran ${next.group}`, confirm: null },
-  ] : [];
+  ] : next ? [call(next)] : [];
   return {
     key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state,
     status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. ${scored ? "Penilaian belum dibuka." : "Putaran kedua, tanpa penilaian."}` : `Belum mulai. Tampil pertama: ${active.group}.`,

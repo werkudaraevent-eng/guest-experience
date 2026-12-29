@@ -5,14 +5,18 @@ import { Lock, Mic } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
-import { activeTurn, isScored, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { activeTurn, isScored, isWholePodium, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { ORDER_CLOSED } from "@/lib/main-wam/layar";
+import { KARAOKE_NAME } from "@/lib/main-wam/games";
 import { mainWamApi } from "@/lib/routes";
+import { shareText } from "@/lib/main-wam/penilaian";
+import { PodiumCard } from "./PodiumCard";
 import { ScoreSlider } from "./ScoreSlider";
 import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
 /**
- * Karaoke Battle HP peserta & BOD, dari data tersimpan (src/lib/server/main-wam/karaoke.ts). Kelompok
+ * Werkudara Got Talent: Karaoke Night di HP peserta & BOD, dari data tersimpan (src/lib/server/main-wam/karaoke.ts). Kelompok
  * tampil bergiliran dan langsung dinilai, tanpa lawan (pemilik, 26 Des 2026). Peserta dan
  * juri BOD memakai layar yang sama persis, slider 1 sampai 100; hanya bobot akhirnya yang berbeda, dan itu tidak disebut di sini (pemilik, 28 Des 2026). Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya
  * jumlah suara masuk. Mode demo tanpa jadwal tersimpan: data contoh, nilai tidak dikirim.
@@ -26,17 +30,17 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const toast = useToast();
 
   const me = view.me ?? { groupId: null, groupName: "", isBod: false, mine: null };
-  // The stage screen is still turning: this phone does not tell the order first.
-  const turns = view.shuffling ? [] : view.turns;
+  const { turns } = view;
+  const podium = view.podium ?? null;
+  const turning = view.order === "roda";
   const turn = activeTurn(turns, view.live);
-  const onStage = !!turn && turn.id === view.live.activeId;
-  const scoring = onStage && view.live.voting ? turn : null;
+  const scoring = turn && view.live.voting ? turn : null;
   // Mine is about one performance: a new kelompok on stage starts empty.
   const performance = scoring?.id ?? null;
   const sent = !!performance && (view.demo ? sentLocal === performance : !!me.mine);
   const isEditing = !!performance && editing === performance;
   const ready = view.criteria.every(({ id }) => scores[id] !== undefined);
-  const names = new Intl.ListFormat("id-ID").format(view.criteria.map(item => item.label));
+  const names = new Intl.ListFormat("id-ID").format(view.criteria.map(shareText));
   const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
   const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
@@ -72,25 +76,25 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   }
 
   const statusPill = scoring ? "Penilaian dibuka" : turn?.status === "selesai" ? "Selesai" : turn?.status === "berlangsung" ? "Sedang tampil"
-    : turn && onStage && view.live.screenMode === "tampil" ? "Giliran tampil" : turn ? `Pukul ${turn.time}` : "Menunggu";
+    : turn && view.live.screenMode === "tampil" ? "Giliran tampil" : "Menunggu";
 
   return (
     <ScreenContent>
       <div className={css.stack}>
         <section className={`${css.card} ${css.cardDark}`}>
           <div className={css.row}>
-            <span className={css.kickerDark}>{turn ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
-            <Pill tone="onmedia">{view.shuffling ? "Diacak" : statusPill}</Pill>
+            <span className={css.kickerDark}>{turn && !podium ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
+            <Pill tone="onmedia">{podium ? "Podium" : turning ? "Memutar roda" : statusPill}</Pill>
           </div>
-          <h2 className={css.heading}>{view.shuffling ? "Urutan sedang diacak" : turn?.group ?? "Karaoke Battle"}</h2>
-          {scoring ? (
+          <h2 className={css.heading}>{podium ? (isWholePodium(podium) ? `Selamat, ${podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?") : turning ? "Siapa tampil dulu?" : turn?.group ?? KARAOKE_NAME}</h2>
+          {podium ? null : scoring ? (
             <p className={css.bodyDark}>{audience + bod} dari {audienceTotal + bodTotal} sudah menilai</p>
           ) : (
-            <p className={css.bodyDark}>{view.shuffling ? "Lihat putarannya di layar panggung." : !turn ? "Jadwal tampil belum diatur panitia." : !judged ? SECOND_ROUND_FREE : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
+            <p className={css.bodyDark}>{turning ? "Roda sedang mengumumkan urutan di layar panggung." : !turn ? (!turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : `Tampil pertama: ${turns[0].group}.`) : !judged ? SECOND_ROUND_FREE : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
           )}
         </section>
 
-        {!judged ? null : !scoring ? (
+        {podium ? <PodiumCard podium={podium} /> : !judged ? null : !scoring ? (
           <section className={css.card}>
             <div className={css.row}>
               <h2 className={css.heading}>Cara menilai</h2>
@@ -120,7 +124,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
                 <div key={item.id} className={css.scoreInputRow}>
                   <div className={css.row}>
                     <h3 className={css.body}><b>{item.label}</b></h3>
-                    {item.weight !== null && <span className={css.body}>{item.weight}%</span>}
+                    <span className={css.body}>{item.weight}%</span>
                   </div>
                   {hint && <p className={css.body}>{hint}</p>}
                   <ScoreSlider label={item.label} value={scores[item.id]} onChange={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
@@ -140,12 +144,12 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
           </section>
         )}
 
-        {turns.length > 0 && (
+        {turns.length > 0 && view.order === "terbuka" && !podium && (
           <section className={css.card}>
             <h2 className={css.heading}>Urutan tampil{(listed[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
-            {listed.map(t => (
+            {listed.map((t, i) => (
               <div key={t.id} className={css.row}>
-                <p className={css.body}><b>{t.time}</b> · {t.group}</p>
+                <p className={css.body}><b>{i + 1}</b> · {t.group}</p>
                 <Pill tone={t.status === "berlangsung" ? "active" : t.status === "selesai" ? "success" : "neutral"}>
                   {t.status === "berlangsung" ? "Sedang tampil" : t.status === "selesai" ? "Selesai" : "Menunggu"}
                 </Pill>
@@ -155,7 +159,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
         )}
 
         {view.demo && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
-        {!view.demo && !view.migrated && <Banner tone="warning">Karaoke Battle menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+        {!view.demo && !view.migrated && <Banner tone="warning">{KARAOKE_NAME} menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
       </div>
     </ScreenContent>
   );

@@ -6,11 +6,11 @@ import { limitPerson } from "@/lib/server/main-wam/peserta/limit";
 
 export const dynamic = "force-dynamic";
 
-/** GET: Karaoke Battle as my phone sees it (performances, live state, vote counts, my own scores for the kelompok on stage). */
+/** GET: Karaoke Night as my phone sees it (performances, live state, vote counts, my own scores for the kelompok on stage). */
 export async function GET() {
   return handle(async () => {
     const context = await requireMainWamApi({ readOnly: true });
-    return success(await karaokeView(context), "Karaoke Battle dimuat.");
+    return success(await karaokeView(context), "Karaoke Night dimuat.");
   });
 }
 

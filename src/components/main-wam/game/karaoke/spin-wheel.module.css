@@ -1,5 +1,5 @@
 /*
- * Roda urutan Karaoke Battle, dipakai layar panggung dan HP panitia. Semua ukuran mengikuti lebar kotaknya (cqw), jadi
+ * Roda urutan Karaoke Night, dipakai layar panggung dan HP panitia. Semua ukuran mengikuti lebar kotaknya (cqw), jadi
  * gambarnya sama di TV dan di HP. Irisan krem dan putih di atas KV; hanya irisan yang terpilih memakai merah aplikasi.
  */
 .box { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; }

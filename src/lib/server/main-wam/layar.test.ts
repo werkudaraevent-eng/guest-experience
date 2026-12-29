@@ -193,6 +193,20 @@ describe("Karaoke", () => {
     expect(JSON.stringify(view)).not.toMatch(/Sari|Tati|bod|9[1-4]/);
   });
 
+  it("sends no order before the wheel, to the stage screen while it turns, and to phones after it", async () => {
+    tables.mw_karaoke_battles = ["g1", "g2", "g1"].map((group, i) => ({ id: `b${i}`, sort: i, group_a_id: i === 2 ? "g3" : group, group_b_id: null, scheduled_time: `20.0${i}`, status: "menunggu" }));
+    // Each reading is a new one: a phone's and a TV's are shared for a moment.
+    let later = Date.now();
+    const told = async (shuffled_at: string | null) => {
+      const at = new Date((later += 10_000));
+      tables.mw_karaoke_state = [{ id: 1, screen_mode: "jadwal", active_battle_id: null, voting_team: null, bod_weight_pct: 60, shuffled_at }];
+      return Promise.all([server.layarView, server.liveView].map(async read => (await read("karaoke", at) as KaraokeLayar).turns.filter(turn => turn.team !== null).length));
+    };
+    expect(await told(null)).toEqual([0, 0]);
+    expect(await told(new Date().toISOString())).toEqual([3, 0]);
+    expect(await told(new Date(Date.now() - 60_000).toISOString())).toEqual([3, 3]);
+  });
+
   it("the stage screen opens the photos with its own key, and only with that", async () => {
     const [{ path }] = await server.layarLinks();
     const key = keyOf(path);
@@ -238,7 +252,7 @@ describe("Vote", () => {
     tables.mw_vote_sessions = [session({ id: V1, title: "Yel-yel", status: "dibuka", active_option_id: "o1", settings: settings(60) })];
     const view = await look();
     // p21 and the juror judged BINTANG; p11 only judged RIMBA before.
-    expect(view).toMatchObject({ stage: "buka", turns: true, activeId: "o1", criteria: ["Suara"], judges: "semua", voters: 1, bod: { done: 1, total: 2 } });
+    expect(view).toMatchObject({ stage: "buka", turns: true, activeId: "o1", criteria: [{ label: "Suara", weight: 100 }], judges: "semua", voters: 1, bod: { done: 1, total: 2 } });
     expect(view.teams.map(team => team.name)).not.toContain("BINTANG");
     tables.mw_vote_sessions = [session({ id: V1, title: "Yel-yel", status: "dibuka", active_option_id: "o1", settings: settings(100) })];
     expect(await look()).toMatchObject({ judges: "bod", teams: [], voters: 0, bod: { done: 1, total: 2 } });

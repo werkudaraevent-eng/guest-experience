@@ -95,7 +95,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     mbti: "ENTP", questionnaireDone: true, shirtSize: "L", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Kolaborasi kreatif yang lebih segar untuk kampanye 2027." },
-      { question: "Preferensi aktivitas", answer: "Karaoke Battle, foto kreatif, dan wahana seru." },
+      { question: "Preferensi aktivitas", answer: "Karaoke Night, foto kreatif, dan wahana seru." },
       { question: "Peran alami dalam tim", answer: "Pemantik konsep dan eksekusi visual." },
     ],
   },
@@ -140,7 +140,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     mbti: "ESFP", questionnaireDone: true, shirtSize: "L", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Menikmati momen kebersamaan dan pulang dengan semangat baru." },
-      { question: "Preferensi aktivitas", answer: "Karaoke Battle dan tantangan spontan." },
+      { question: "Preferensi aktivitas", answer: "Karaoke Night dan tantangan spontan." },
       { question: "Peran alami dalam tim", answer: "Pembawa energi positif di panggung." },
     ],
   },
@@ -237,7 +237,7 @@ export type InternTaskRow = { id: string; title: string; assignee: string; dayLa
 
 export const SAMPLE_INTERN_TASKS: InternTaskRow[] = [
   { id: "it-1", title: "Cek titik kumpul Stasiun Tugu Pintu Timur", assignee: "Hana", dayLabel: "Hari 1", done: true },
-  { id: "it-2", title: "Siapkan properti Karaoke Battle panggung utama", assignee: "Rama", dayLabel: "Hari 1", done: false },
+  { id: "it-2", title: "Siapkan properti Karaoke Night panggung utama", assignee: "Rama", dayLabel: "Hari 1", done: false },
   { id: "it-3", title: "Bantu distribusi wristband Jatim Park 1", assignee: "Hana", dayLabel: "Hari 2", done: false },
   { id: "it-4", title: "Dokumentasi stan Night Bingo BNS", assignee: "Nisa", dayLabel: "Hari 2", done: false },
   { id: "it-5", title: "Cek sound system dan backdrop Award Night", assignee: "Rama", dayLabel: "Hari 3", done: false },

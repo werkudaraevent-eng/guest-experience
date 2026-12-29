@@ -35,7 +35,7 @@ export type VoteSettings = {
   standings: boolean;
 };
 export const PLAIN_VOTE: VoteSettings = { turns: false, criteria: { list: [], even: true }, bodWeight: null, coe: false, standings: false };
-/** Where a new vote for a stage show starts, the way Karaoke Battle is judged. */
+/** Where a new vote for a stage show starts, the way Karaoke Night is judged. */
 export const STAGE_VOTE: VoteSettings = {
   turns: true, bodWeight: DEFAULT_BOD_WEIGHT, coe: false, standings: false,
   criteria: { even: true, list: [{ id: "k1", label: "Vokal dan harmoni", weight: 34 }, { id: "k2", label: "Aksi panggung", weight: 33 }, { id: "k3", label: "Kekompakan", weight: 33 }] },
@@ -104,8 +104,8 @@ export type VoteView = {
   ownLeftOut: boolean;
   /** My scores, by option id; null before I voted. */
   mine: Record<string, number> | null;
-  /** What each option is judged on; empty = one score. */
-  criteria: { id: string; label: string }[];
+  /** What each option is judged on, with its percentage; empty = one score. */
+  criteria: { id: string; label: string; weight: number }[];
   /** My marks per option and criterion. */
   marks: Record<string, Record<string, number>>;
   turns: boolean;

@@ -17,7 +17,7 @@ import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
-import { criteriaOf, KARAOKE_SCORE_MAX, KARAOKE_SCORES, nextTurnTime, type KaraokeCriteriaSet } from "@/lib/main-wam/karaoke";
+import { criteriaOf, KARAOKE_SCORE_MAX, KARAOKE_SCORES, type KaraokeCriteriaSet } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { GtsBank } from "./GtsBank";
@@ -42,11 +42,11 @@ type CellDraft = {
   placeName: string; about: string; imageUrl: string | null; saved: boolean;
 };
 type PhotoKind = "spot" | "ride" | "bingo";
-type TurnDraft = { id?: string; time: string; groupId: string; status: BattleStatus };
+type TurnDraft = { id?: string; place: number; groupId: string; status: BattleStatus };
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "gts", label: "Game di kereta" },
-  { key: "karaoke", label: "Karaoke Battle" },
+  { key: "karaoke", label: "Werkudara Got Talent: Karaoke Night" },
   { key: "bingo", label: "BNS DOSE Experience" },
   { key: "wahana", label: "The Time Bank Race" },
   { key: "vote", label: "Vote" },
@@ -196,7 +196,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
   async function saveTurn(draft: TurnDraft) {
     const ok = await send(
-      { action: "karaoke_save", id: draft.id, time: draft.time, groupId: draft.groupId, status: draft.status },
+      { action: "karaoke_save", id: draft.id, place: draft.place, groupId: draft.groupId, status: draft.status },
       `Penampilan ${groupName(draft.groupId)} disimpan.`,
     );
     if (ok) setEditingTurn(null);
@@ -219,7 +219,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
   /** The first kelompok not on the schedule yet, right after the last one. */
   const newTurn = (): TurnDraft => ({
-    time: nextTurnTime(data.turns), groupId: (data.groups.find(group => !data.turns.some(turn => turn.groupId === group.id)) ?? data.groups[0])?.id ?? "", status: "menunggu",
+    place: data.turns.length + 1, groupId: (data.groups.find(group => !data.turns.some(turn => turn.groupId === group.id)) ?? data.groups[0])?.id ?? "", status: "menunggu",
   });
 
   return (
@@ -452,9 +452,9 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           <div className={css.card}>
             <div className={css.cardHead}>
               <div>
-                <h2 className={css.cardTitle}>Karaoke Battle</h2>
+                <h2 className={css.cardTitle}>Werkudara Got Talent: Karaoke Night</h2>
                 <p className={css.cardSub}>
-                  Kelompok tampil bergiliran menurut jam dan langsung dinilai. Kendali saat acara memakai <Link href={mainWamPath.gameControl("karaoke")} className={css.noteLink}>Ruang kontrol HP panitia</Link>.
+                  Kelompok tampil bergiliran menurut urutan di bawah dan langsung dinilai. Peserta dan layar TV baru tahu siapa berikutnya saat roda berhenti. Kendali saat acara memakai <Link href={mainWamPath.gameControl("karaoke")} className={css.noteLink}>Ruang kontrol HP panitia</Link>.
                 </p>
               </div>
               <button type="button" className={css.primaryBtn} disabled={busy || !data.groups.length} onClick={() => setEditingTurn(newTurn())}>
@@ -497,8 +497,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <div className={css.editPanel}>
                 <div className={css.formGrid}>
                   <label className={css.field}>
-                    Jam tampil
-                    <input className={css.input} value={editingTurn.time} onChange={e => setEditingTurn({ ...editingTurn, time: e.target.value })} placeholder="20.15" />
+                    Urutan tampil
+                    <select className={css.select} value={editingTurn.place} onChange={e => setEditingTurn({ ...editingTurn, place: Number(e.target.value) })}>
+                      {Array.from({ length: data.turns.length + (editingTurn.id ? 0 : 1) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                    </select>
                   </label>
                   <label className={css.field}>
                     Kelompok
@@ -521,21 +523,21 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
             )}
           </div>
           {data.turns.length === 0 ? (
-            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada jadwal tampil">Tambah kelompok dan jam tampilnya.</Empty>
+            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada urutan tampil">Tambah kelompok satu per satu, atau acak urutannya di Ruang kontrol HP panitia.</Empty>
           ) : (
             <div className={css.tableWrap}>
               <table className={css.table}>
-                <thead><tr><th>Jam</th><th>Kelompok</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Urutan</th><th>Kelompok</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
-                  {data.turns.map(turn => (
+                  {data.turns.map((turn, i) => (
                     <tr key={turn.id}>
-                      <td>{turn.time}</td>
+                      <td>{i + 1}</td>
                       <td className={css.bold}>{groupName(turn.groupId)}</td>
                       <td><span className={css.pillNeutral}>{BATTLE_LABELS[turn.status] ?? turn.status}</span></td>
                       <td>
                         <div className={css.actionRow}>
-                          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingTurn({ id: turn.id, time: turn.time, groupId: turn.groupId ?? "", status: turn.status })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus penampilan ${groupName(turn.groupId)}?`, `Jadwal tampil jam ${turn.time} hilang dari daftar.`, "Hapus penampilan", { action: "karaoke_delete", id: turn.id }, "Penampilan dihapus.")} aria-label={`Hapus ${groupName(turn.groupId)}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingTurn({ id: turn.id, place: i + 1, groupId: turn.groupId ?? "", status: turn.status })}><Pencil size={14} aria-hidden /> Ubah</button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus penampilan ${groupName(turn.groupId)}?`, `Penampilan urutan ${i + 1} hilang dari daftar.`, "Hapus penampilan", { action: "karaoke_delete", id: turn.id }, "Penampilan dihapus.")} aria-label={`Hapus ${groupName(turn.groupId)}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>

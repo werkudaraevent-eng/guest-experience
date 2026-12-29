@@ -24,7 +24,7 @@ function openWork(data: AwardAdminData): string[] {
   const { misi, bingo, wahana } = data.waiting;
   return [
     ...([[misi, "foto misi"], [bingo, "foto BNS DOSE Experience"], [wahana, "foto The Time Bank Race"]] as const).flatMap(([count, what]) => (count ? [`${count} ${what} menunggu keputusan.`] : [])),
-    ...(data.karaokeOpen ? ["Penilaian Karaoke Battle masih dibuka."] : []),
+    ...(data.karaokeOpen ? ["Penilaian Karaoke Night masih dibuka."] : []),
   ];
 }
 
@@ -151,7 +151,7 @@ export function AwardNight({ initial, preview = false }: { initial: AwardAdminDa
 }
 
 function sceneName(scene: AwardScene, data: AwardAdminData): string {
-  if (scene.kind === "karaoke") return "Top 3 Karaoke Battle";
+  if (scene.kind === "karaoke") return "Top 3 Karaoke Night";
   if (scene.kind === "tampil") return `${data.karaoke.find(row => row.id === scene.groupId)?.name ?? "Kelompok"} di panggung`;
   if (scene.kind === "final") return "Klasemen akhir";
   if (scene.kind === "kosong") return "judul Award Night saja";
@@ -161,13 +161,13 @@ function sceneName(scene: AwardScene, data: AwardAdminData): string {
 
 type Part = { data: AwardAdminData; scene: AwardScene; busy: boolean; locked: boolean; show: (scene: AwardScene) => void };
 
-/** The three that perform again: known here since Karaoke Battle was scored, so they can prepare. */
+/** The three that perform again: known here since Karaoke Night was scored, so they can prepare. */
 function Encore({ data, scene, busy, locked, show }: Part) {
   const { done, total } = data.karaokeScored;
   return (
     <div className={own.part}>
       <h3 className={own.partTitle}><Mic size={16} aria-hidden /> Top 3 Karaoke tampil lagi</h3>
-      {data.karaoke.length === 0 ? <p className={css.cardSub}>Belum ada nilai Karaoke Battle. Tiga kelompok terbaik muncul di sini sesudah dinilai.</p> : (
+      {data.karaoke.length === 0 ? <p className={css.cardSub}>Belum ada nilai Karaoke Night. Tiga kelompok terbaik muncul di sini sesudah dinilai.</p> : (
         <>
           <p className={css.cardSub}>{locked ? "Tiga kelompok ini ikut terkunci bersama skor. " : done < total ? `Baru ${done} dari ${total} kelompok selesai tampil, jadi daftar ini masih bisa berubah. ` : ""}Urutan juara dan nilainya hanya terlihat di sini. Di layar TV, ketiganya tampil tanpa peringkat.</p>
           {data.karaokeTie && <p className={own.warn}>Nilai peringkat 3 dan 4 sama. Yang nomor kelompoknya lebih kecil dipilih; putuskan dengan juri bila perlu.</p>}

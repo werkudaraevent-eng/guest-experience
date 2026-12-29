@@ -24,10 +24,10 @@ describe("Wrapped: cerita", () => {
     next();
     expect(screen.getByText("14")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "dari 16 sesi kamu hadiri" })).toBeTruthy();
-    expect(screen.getByText("Karaoke Battle")).toBeTruthy();
+    expect(screen.getByText("Karaoke Night")).toBeTruthy();
 
     next();
-    expect(screen.getByText("Reaksi terbanyak · Karaoke Battle · 25 reaksi")).toBeTruthy();
+    expect(screen.getByText("Reaksi terbanyak · Karaoke Night · 25 reaksi")).toBeTruthy();
     expect(screen.getByText("foto kamu unggah, dan kamu ditandai di 12 foto teman.")).toBeTruthy();
 
     prev();

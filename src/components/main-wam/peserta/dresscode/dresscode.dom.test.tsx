@@ -27,7 +27,7 @@ describe("Dresscode dan bawaan", () => {
     expect(chips.map(chip => chip.getAttribute("href"))).toEqual(["#jalan", "#karaoke", "#sport", "#tb", "#award"]);
     expect(chips[0].getAttribute("aria-current")).toBe("true");
 
-    for (const title of ["Perjalanan", "Karaoke Battle", "Olahraga pagi", "Team building", "Award Night"]) {
+    for (const title of ["Perjalanan", "Werkudara Got Talent: Karaoke Night", "Olahraga pagi", "Team building", "Award Night"]) {
       expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
     }
     expect(screen.getByText("Retro 90an, makin norak makin seru")).toBeTruthy();

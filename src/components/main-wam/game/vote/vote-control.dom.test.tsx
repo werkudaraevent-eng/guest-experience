@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyKaraokeStep, sampleKaraokeView, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { applyKaraokeStep, sampleKaraokeView, WHEEL_MS, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE, type VoteBoard, type VoteBoardSession, type VoteForMe } from "@/lib/main-wam/vote";
 
 /*
@@ -162,20 +162,31 @@ describe("Ruang kontrol Karaoke", () => {
     expect(screen.getByRole("button", { name: `Buka penilaian ${last.group}` })).toBeTruthy();
   });
 
-  it("keeps Acak urutan in sight: it asks first, and says why once someone scored", async () => {
+  it("turns the wheel once for the whole order, then calls one kelompok after the other", async () => {
     const sample = sampleKaraokeView();
-    const fresh: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { screenMode: "tim", activeId: null, voting: false } };
-    const { unmount } = render(<ToastProvider><KaraokeControlScreen initial={fresh} /></ToastProvider>);
-    await tap("Acak urutan");
-    expect(within(dialog()).getByText(/Roda langsung berputar di layar panggung dan di HP ini/)).toBeTruthy();
-    await tap("Acak sekarang", dialog());
-    // The wheel stands in place of the controls until the order is told: nothing on this phone gives it away first.
-    expect(screen.getByRole("region", { name: "Roda urutan tampil" }).textContent).toContain("Siap diputar");
+    const fresh: KaraokeView = { ...sample, order: "tertutup", turns: sample.turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { screenMode: "tim", activeId: null, voting: false }, counts: { ...sample.counts, audience: 0, bod: 0 } };
+    render(<ToastProvider><KaraokeControlScreen initial={fresh} /></ToastProvider>);
+    const [first, second] = fresh.turns.map(turn => turn.group);
+    expect(screen.getByText(/Hanya panitia yang melihat urutan ini/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Panggil/ })).toBeNull();
+    await tap("Putar roda");
+    const wheel = screen.getByRole("region", { name: "Roda urutan tampil" });
+    const waiting = () => (wheel.querySelector("ol")!.textContent!.match(/Belum diputar/g) ?? []).length;
+    expect(waiting()).toBe(6);
     expect(screen.queryByRole("button")).toBeNull();
-    unmount();
-    render(<ToastProvider><KaraokeControlScreen initial={sample} /></ToastProvider>);
-    expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", true);
-    expect(screen.getByText(/Urutan terkunci/)).toBeTruthy();
+    for (const ms of [WHEEL_MS.lead, WHEEL_MS.spin]) await wait(ms + 20);
+    expect(waiting()).toBe(5);
+    for (let i = 0; i < 5; i++) for (const ms of [WHEEL_MS.hold, WHEEL_MS.spin]) await wait(ms + 20);
+    expect(screen.queryByRole("region", { name: "Roda urutan tampil" })).toBeNull();
+    await tap("Putar ulang roda");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Batal" }));
+    await tap(`Panggil ${first}`);
+    await tap(`Buka penilaian ${first}`);
+    expect(screen.queryByRole("button", { name: /roda/ })).toBeNull();
+    await tap("Tutup penilaian");
+    await tap("Tutup penilaian", dialog());
+    expect(screen.getByRole("button", { name: `Panggil ${second}` })).toBeTruthy();
+    expect(screen.queryByText(/roda/i)).toBeNull();
   });
 
   it("resets only in mode uji, after saying what goes", async () => {
@@ -189,8 +200,7 @@ describe("Ruang kontrol Karaoke", () => {
     expect(screen.getByText("Sedang dinilai")).toBeTruthy();
     await tap("Reset Karaoke", dialog());
     expect(screen.queryByText("Selesai")).toBeNull();
-    expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", false);
-    expect(screen.getByRole("button", { name: `Buka penilaian ${sample.turns[0].group}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Putar roda" })).toHaveProperty("disabled", false);
   });
 
   it("adds a second round judged on its own criteria, and only for fun once its switch is off", async () => {
@@ -207,6 +217,35 @@ describe("Ruang kontrol Karaoke", () => {
     await wait();
     await tap(`${first} selesai tampil`);
     expect(screen.getByRole("button", { name: `Panggil ${over.turns[1].group}` })).toBeTruthy();
+  });
+});
+
+describe("Podium Karaoke di ruang kontrol", () => {
+  const sample = sampleKaraokeView();
+  const over: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai", activeId: sample.turns.at(-1)!.id, voting: false } };
+
+  it("opens one place a press, from the last to the winner, then the whole podium", async () => {
+    render(<ToastProvider><KaraokeControlScreen initial={over} /></ToastProvider>);
+    await tap("Buka podium");
+    const told = () => within(screen.getByRole("region", { name: "Podium" })).queryAllByText("Sudah dibuka").length;
+    for (const [i, label] of ["peringkat 6", "peringkat 5", "peringkat 4", "juara 3", "juara 2", "juara 1"].entries()) { expect(told()).toBe(i); await tap(`Buka ${label}`); }
+    await tap("Mundur satu");
+    expect(told()).toBe(5);
+    await tap("Buka juara 1");
+    await tap("Tampilkan podium lengkap");
+    expect(screen.getAllByText("Podium lengkap").length).toBeGreaterThan(0);
+    await tap("Tutup podium");
+    expect(screen.getByRole("button", { name: "Buka podium" })).toBeTruthy();
+  });
+
+  it("sets the order by hand while nobody else sees it", async () => {
+    const fresh: KaraokeView = { ...sample, order: "tertutup", turns: sample.turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { screenMode: "tim", activeId: null, voting: false } };
+    render(<ToastProvider><KaraokeControlScreen initial={fresh} /></ToastProvider>);
+    await tap("Ubah");
+    const [, second] = fresh.turns;
+    await tap(`Naikkan ${second.group}`);
+    expect(screen.getByRole("button", { name: "Acak urutan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Naikkan ${second.group}` })).toHaveProperty("disabled", true);
   });
 });
 

@@ -13,6 +13,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import { noteGameOpened } from "./game-notes";
+import { shares } from "@/lib/main-wam/penilaian";
 import type { MainWamContext } from "./gate";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
@@ -186,7 +187,7 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
       options: options.filter(option => !own.includes(option) && (!turns || option === active)).map(choice),
       ownLeftOut: own.length > 0,
       mine: Object.keys(mine).length ? mine : null,
-      criteria: secret ? [] : criteria.list.map(({ id, label }) => ({ id, label })),
+      criteria: secret ? [] : shares(criteria).map(({ id, label, weight }) => ({ id, label, weight })),
       marks,
       turns,
       active: active ? { ...choice(active), own: own.includes(active) } : null,

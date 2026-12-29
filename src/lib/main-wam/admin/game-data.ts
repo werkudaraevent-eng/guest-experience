@@ -160,7 +160,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("karaoke_save"),
     id: turnId.optional(),
-    time: z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam seperti 20.15."),
+    /** From 1: where it sings. The others move along. */
+    place: z.number().int().min(1).max(200),
     groupId: id,
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
   }),

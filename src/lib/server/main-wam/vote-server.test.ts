@@ -313,7 +313,7 @@ describe("a vote with its own settings", () => {
     const view = (await server.voteForMe(contextOf(), NOW)).vote!;
     expect(view.active).toMatchObject({ id: OB, own: false });
     expect(view.options.map(o => o.id)).toEqual([OB]);
-    expect(view.criteria).toEqual([{ id: "k1", label: "Suara" }, { id: "k2", label: "Gerak" }]);
+    expect(view.criteria).toEqual([{ id: "k1", label: "Suara", weight: 75 }, { id: "k2", label: "Gerak", weight: 25 }]);
     await expect(server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OC, marks: marks(5, 5) }] }, NOW)).rejects.toMatchObject({ status: 409 });
     await expect(server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OB, marks: { k1: 5 } }] }, NOW)).rejects.toMatchObject({ status: 409, message: "Beri nilai untuk setiap kriteria." });
     await server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OB, marks: marks(5, 2) }] }, NOW);

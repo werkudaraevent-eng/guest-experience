@@ -231,7 +231,7 @@ describe("screens that wait for the panitia", () => {
   });
 
   it("Vote in turns starts an empty form for the next option, and leaves the own kelompok out", async () => {
-    const criteria = [{ id: "k1", label: "Suara" }, { id: "k2", label: "Gerak" }];
+    const criteria = [{ id: "k1", label: "Suara", weight: 60 }, { id: "k2", label: "Gerak", weight: 40 }];
     const turn = (id: string, label: string, over: Partial<NonNullable<VoteForMe["vote"]>> = {}): VoteForMe => ({ migrated: true, demo: false, vote: {
       id: "v1", title: "Yel-yel", description: "", status: "dibuka", durationMin: 10, closesAt: null, options: [{ id, label, group: null }], ownLeftOut: true, mine: null, criteria, marks: {}, turns: true,
       active: { id, label, group: null, own: false }, bodWeight: 60, coeJuror: false, refusal: null, ...over,

@@ -120,7 +120,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       const gameTitles: Record<string, string> = {
         "guess-the-spot": "Game di kereta",
         "night-bingo": "BNS DOSE Experience",
-        karaoke: "Karaoke Battle",
+        karaoke: "Werkudara Got Talent: Karaoke Night",
         wahana: "The Time Bank Race",
         vote: "Vote",
       };
@@ -155,7 +155,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         const ctrlTitles: Record<string, string> = {
           gts: "Game di kereta",
           bingo: "BNS DOSE Experience",
-          karaoke: "Karaoke Battle",
+          karaoke: "Werkudara Got Talent: Karaoke Night",
           wahana: "The Time Bank Race",
           vote: "Vote",
           misi: "Foto misi",

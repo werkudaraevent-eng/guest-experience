@@ -894,9 +894,9 @@ export const mainWamApi = {
   quizAnswer: (quizId: string) => `${MAIN_WAM_API}/kuis/${enc(quizId)}/jawab`,
   /** GET: the MC's view; POST {runId, rev, action}: Lanjut, Jeda, Lanjutkan, Batalkan soal, Papan skor sekarang. */
   quizControl: (quizId: string) => `${MAIN_WAM_API}/kuis/${enc(quizId)}/kendali`,
-  /** Karaoke Battle. GET: battles, live state, vote counts, my scores; POST {battleId, team, vocal, stage, teamwork}: my scores for the kelompok on stage. */
+  /** Karaoke Night. GET: battles, live state, vote counts, my scores; POST {battleId, team, vocal, stage, teamwork}: my scores for the kelompok on stage. */
   karaoke: `${MAIN_WAM_API}/karaoke`,
-  /** Karaoke Battle, panitia. GET: the ruang kontrol; POST {action, ...}: one step (vote, finish, next, pause, screen, shuffle, battle_save, battle_delete). */
+  /** Karaoke Night, panitia. GET: the ruang kontrol; POST {action, ...}: one step (vote, finish, next, pause, screen, shuffle, battle_save, battle_delete). */
   karaokeControl: `${MAIN_WAM_API}/kelola/karaoke`,
   /** GET: my points, my place and the missions with my state (module misi; BOD 404). */
   missions: `${MAIN_WAM_API}/misi`,

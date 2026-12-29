@@ -1,18 +1,18 @@
 import { z } from "zod";
-import { criteriaProblem, criterionSchema, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
+import { criteriaProblem, criterionSchema, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, shares, type Criteria } from "./penilaian";
 import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, type KaraokeScreenMode } from "./sample-v2";
 
 /*
- * Karaoke Battle as the screens see it, from the tables of migration 202612190003: mw_karaoke_battles
+ * Werkudara Got Talent: Karaoke Night as the screens see it, from the tables of migration 202612190003: mw_karaoke_battles
  * (one row per performance: the kelompok, its time, its status), mw_karaoke_state (the one live row:
  * screen mode, the performance on stage, whether it is being scored, BOD weight) and mw_karaoke_votes
  * (one row per person per performance, scores kept as 0 to 100, is_bod for the jury). Everyone gives every
  * criterion 1 to 100, a participant the same ones as the BOD jury; only their share differs (owner, 28 Dec 2026). The kelompok sing in
  * turns and each is scored right after singing; nobody is paired against anybody (owner, 26 Dec 2026).
- * The server reads and writes them (src/lib/server/main-wam/karaoke.ts); this file is what both sides
- * share: the shapes, the bodies the APIs take, the panitia's steps (the server applies them to what is
- * saved; Mode demo's sample applies them on the phone, nothing is saved), the vote rules and the points
- * for the Klasemen. Scores are never shown, on a phone or the big screen: only how many votes came in.
+ * The order is fixed beforehand by the panitia; the room does not know it (owner, 29 Dec 2026). A wheel on the stage
+ * screen tells it once, at the start, all of it from the first to the last, and always stops as the order says. Until
+ * then the server sends nobody but the panitia who sings when (`hideOrder`); after it everyone sees the whole order and
+ * the evening goes on without a wheel. Screens number the performances; the saved time only keeps them in order.
  */
 
 export type KaraokeStatus = "menunggu" | "berlangsung" | "selesai";
@@ -28,6 +28,10 @@ export type KaraokeTurn = {
   status: KaraokeStatus;
   groupId: string | null;
   group: string;
+  /** Said by the server where the kelompok is left out; elsewhere it follows from the turns (withRounds). */
+  round?: number;
+  /** The room does not know yet who this is: no kelompok is sent. */
+  hidden?: boolean;
 };
 export type KaraokeLive = {
   screenMode: KaraokeScreenMode;
@@ -102,20 +106,20 @@ export type KaraokeView = {
   groups: KaraokeGroup[];
   /** The BOD jury's share in percent; null: every vote counts the same. */
   bodWeight: number | null;
-  /** What everyone judges the performance now on stage on, by its round; weight in percent, null while every criterion counts the same. */
-  criteria: { id: KaraokeScoreKey; label: string; weight: number | null }[];
+  /** What everyone judges the performance now on stage on, by its round; weight in percent. */
+  criteria: { id: KaraokeScoreKey; label: string; weight: number }[];
   /** The same for the second round, for the panitia. */
   secondCriteria?: KaraokeView["criteria"];
-  /** The order was shuffled a moment ago and is still turning on the stage screen: a phone waits with it. */
-  shuffling?: boolean;
-  /** Someone scored already: the order cannot be shuffled any more. */
-  orderLocked?: boolean;
-  /** The panitia's side: when the order was last shuffled and how many ms ago that is, for the wheel. */
+  /** Whether the room knows who sings when. Until it does, the turns that are waiting come without their kelompok (not to the panitia). */
+  order: OrderState;
+  /** The panitia's side: when the wheel was started and how many ms ago that is. */
   shuffledAt?: string | null;
   shuffledAgo?: number | null;
   /** The panitia may put everything back to the start (mode uji only), and how many scores that removes. */
   canReset?: boolean;
   savedVotes?: number;
+  /** The ranking being told, from the last place to the winner; null while it is not on the screens. */
+  podium?: Podium | null;
   /** The participant's side only. */
   me?: { groupId: string | null; groupName: string; isBod: boolean; mine: KaraokeMarks | null };
 };
@@ -136,23 +140,29 @@ export const karaokeVoteSchema = z.object({
 export type KaraokeVoteInput = z.infer<typeof karaokeVoteSchema>;
 
 const uuid = z.uuid();
-const time = z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam seperti 19.30.");
 /** POST /kelola/karaoke: one step of the panitia. */
 export const karaokeControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("vote_open") }).strict(),
   z.object({ action: z.literal("finish") }).strict(),
-  /** `id`: this waiting kelompok instead of the next in order (one that is ready first). */
+  /** Calls the next kelompok; `id`: this waiting one instead (one that is ready first). */
   z.object({ action: z.literal("next"), id: z.string().min(1).max(64).optional() }).strict(),
   z.object({ action: z.literal("pause") }).strict(),
   z.object({ action: z.literal("screen"), mode: z.enum(KARAOKE_SCREEN_MODES) }).strict(),
+  /** Start the wheel that tells the whole order, before the first performance. */
+  z.object({ action: z.literal("spin") }).strict(),
+  /** Draw the order anew, while the room does not know it. */
   z.object({ action: z.literal("shuffle") }).strict(),
+  /** One place earlier or later in the order. */
+  z.object({ action: z.literal("turn_move"), id: z.string().min(1).max(64), by: z.union([z.literal(-1), z.literal(1)]) }).strict(),
+  /** The ranking on the screens with this many places told: 0 its opening, one more than the kelompok the whole podium, null away. */
+  z.object({ action: z.literal("podium"), opened: z.number().int().min(0).max(50).nullable() }).strict(),
   /** Back to the start for another try: only in mode uji (the server refuses it otherwise). */
   z.object({ action: z.literal("reset") }).strict(),
   /** The second round: every kelompok of the first once more, in the same order. */
   z.object({ action: z.literal("second_add") }).strict(),
   /** Whether the second round is judged. */
   z.object({ action: z.literal("second_scored"), on: z.boolean() }).strict(),
-  z.object({ action: z.literal("turn_save"), id: z.string().min(1).max(64).optional(), groupId: uuid, time }).strict(),
+  z.object({ action: z.literal("turn_add"), groupId: uuid }).strict(),
   z.object({ action: z.literal("turn_delete"), id: z.string().min(1).max(64) }).strict(),
 ]);
 export type KaraokeControlInput = z.infer<typeof karaokeControlSchema>;
@@ -187,12 +197,12 @@ export const inOrder = <T extends { time: string }>(turns: readonly T[]): (T & {
  * The round of every performance: a kelompok's second time on stage is the second round. The first round is
  * always judged, the second (its own criteria) while the panitia's switch is on.
  */
-export function withRounds<T extends { groupId: string | null }>(turns: readonly T[]): (T & { round: number })[] {
+export function withRounds<T extends { groupId: string | null; round?: number }>(turns: readonly T[]): (T & { round: number })[] {
   const times = new Map<string, number>();
   return turns.map(turn => {
     const round = turn.groupId ? (times.get(turn.groupId) ?? 0) + 1 : 1;
     if (turn.groupId) times.set(turn.groupId, round);
-    return { ...turn, round };
+    return { ...turn, round: turn.round ?? round };
   });
 }
 export const isScoredRound = (round: number, secondScored: boolean | undefined): boolean => round === 1 || secondScored === true;
@@ -238,16 +248,35 @@ export function turnsOf(rows: readonly KaraokeRow[], scoringSecond: string | nul
   });
 }
 
-/** The performance on the control card: the one set live, else the first not finished, else the last. */
-export function activeTurn(turns: readonly KaraokeTurn[], live: KaraokeLive): KaraokeTurn | null {
-  return turns.find(t => t.id === live.activeId) ?? turns.find(t => t.status !== "selesai") ?? turns[turns.length - 1] ?? null;
+/**
+ * The order with `by` places changed for one row, as the times each row gets: the rows keep the same set of times.
+ * `place` counts from 1.
+ */
+export function movedTimes(turns: readonly { id: string; time: string }[], id: string, place: number): Map<string, string> {
+  const sorted = inOrder(turns);
+  const ids = sorted.map(turn => turn.id).filter(other => other !== id);
+  ids.splice(Math.max(0, place - 1), 0, id);
+  // Two rows at the same minute would swap back when read, so equal times are spread first.
+  const times: number[] = [];
+  for (const turn of sorted) times.push(Math.max(minutes(turn.time), (times[times.length - 1] ?? -1) + 1));
+  return new Map(ids.map((rowId, i) => [rowId, clock(times[i])]));
 }
+
+/** The performance on stage: the one set live. Null before the first is called. */
+export const activeTurn = (turns: readonly KaraokeTurn[], live: KaraokeLive): KaraokeTurn | null => turns.find(t => t.id === live.activeId) ?? null;
 
 /** The performance after this one: the next still waiting, else an earlier one that was skipped. */
 export function upcomingTurn<T extends { id: string; status: KaraokeStatus }>(turns: readonly T[], activeId: string | null): T | null {
   const from = turns.findIndex(t => t.id === activeId);
   return turns.slice(from + 1).find(t => t.status === "menunggu") ?? turns.find(t => t.status === "menunggu" && t.id !== activeId) ?? null;
 }
+
+type Placed = { id: string; round: number; status: KaraokeStatus };
+/** Whether the room knows the order: not yet, the wheel is telling it now, or it does. */
+export type OrderState = "tertutup" | "roda" | "terbuka";
+/** The order as the room may read it while it is closed: whoever is waiting comes without its kelompok. */
+export const hideOrder = (turns: readonly KaraokeTurn[]): (KaraokeTurn & { round: number })[] =>
+  withRounds(turns).map(turn => (turn.status === "menunggu" ? { ...turn, groupId: null, group: "", hidden: true } : turn));
 
 export type KaraokeStep = "idle" | "vote" | "done";
 /** Where the one big button stands. A vote paused without finishing is idle again. */
@@ -258,8 +287,8 @@ export function stepOf(turn: KaraokeTurn | null, live: KaraokeLive): KaraokeStep
 }
 
 /*
- * The wheel that tells a new order (owner, 29 Dec 2026): one spin per place, first on stage first, a kelompok leaves the
- * wheel once it has its place, and the last one left needs no spin. The order itself is already saved; every screen draws
+ * The wheel that tells the order, once, before the first performance (owner, 29 Dec 2026): one spin per place, first on stage first, a kelompok leaves the
+ * wheel once it has its place, and the last one left needs no spin. It is for show: the order is fixed before it starts. Every screen draws
  * the same spin from `shuffledAt`, so the stage and the panitia's phone turn together. `lead` is the wait before the
  * first spin, long enough for the stage screen's next reading.
  */
@@ -274,7 +303,7 @@ export type WheelState = {
 };
 const wheelSpins = (count: number) => Math.max(0, count - 1);
 export const wheelMs = (count: number): number => (count > 1 ? WHEEL_MS.lead + wheelSpins(count) * (WHEEL_MS.spin + WHEEL_MS.hold) : 0);
-/** Where the wheel for `count` kelompok stands, `elapsed` ms after the shuffle. */
+/** Where the wheel for `count` kelompok stands, `elapsed` ms after it was started. */
 export function wheelAt(elapsed: number, count: number): WheelState {
   if (elapsed >= wheelMs(count)) return { phase: "selesai", told: count, into: elapsed - wheelMs(count), left: null };
   if (elapsed < WHEEL_MS.lead) return { phase: "siap", told: 0, into: elapsed, left: WHEEL_MS.lead - elapsed };
@@ -292,34 +321,68 @@ export function wheelTurn(index: number, slices: number, seed: number): number {
   return 5 * 360 - index * slice + (chance - 0.5) * slice * 0.6;
 }
 
-/** The kelompok the wheel is about: those of the first round, in their new order. */
-export const wheelOrder = <T extends { groupId: string | null }>(turns: readonly T[]): T[] => withRounds(turns).flatMap((turn, i) => (turn.round === 1 && turn.groupId ? [turns[i]] : []));
+/** The performances the wheel tells: those of the first round, in their order. */
+export const wheelOrder = <T extends { groupId: string | null }>(turns: readonly T[]): T[] => withRounds(turns).flatMap((turn, i) => (turn.round === 1 ? [turns[i]] : []));
 
-/** The wheel is still telling the order of `count` kelompok; until then no phone tells it. */
-export function justShuffled(shuffledAt: string | null | undefined, now: number, count: number): boolean {
+/** Where the telling stands: `shuffledAt` is when the wheel was started, `count` how many performances it tells. */
+export function orderState(shuffledAt: string | null | undefined, now: number, count: number): OrderState {
   const passed = shuffledAt ? now - Date.parse(shuffledAt) : NaN;
-  return passed > -5_000 && passed < wheelMs(count);
+  return Number.isNaN(passed) ? "tertutup" : passed < wheelMs(count) ? "roda" : "terbuka";
 }
 
 /** Whose votes the counts are about: the kelompok on stage from its first vote on. */
 export const countedGroup = (turn: KaraokeTurn | null): string | null => (turn && turn.status !== "menunggu" ? turn.groupId : null);
 
 type State = { turns: KaraokeTurn[]; live: KaraokeLive };
-type StepContext = { groups: readonly KaraokeGroup[]; /** Votes are saved for some performance. */ voted?: boolean; random?: () => number; newId?: () => string };
+type StepContext = { groups: readonly KaraokeGroup[]; /** The performance on stage has a score already. */ voted?: boolean; /** The room knows the order. */ told?: boolean; random?: () => number; newId?: () => string };
 
-export const ORDER_LOCKED = "Urutan terkunci karena sudah ada kelompok yang dinilai.";
-/** The order may be shuffled until the first score: opening the vote by mistake, without a score, does not lock it. */
-export const isOrderLocked = ({ turns, live }: State, voted: boolean): boolean => voted || live.voting || turns.some(turn => turn.status === "selesai");
+/** The performance called is still free to change: it has no score. A scoring opened by mistake and paused again does not fix it. */
+const isFree = ({ live }: State, turn: KaraokeTurn & { round: number }, voted: boolean) =>
+  turn.round === 1 && turn.id === live.activeId && !live.voting && (turn.status === "menunggu" || turn.status === "berlangsung" && !voted);
+/** The places of the first round still to come after the one now called: these can be put in another order. */
+export const movable = <T extends Placed>(turns: readonly T[], activeId: string | null): T[] => turns.filter(t => t.round === 1 && t.status === "menunggu" && t.id !== activeId);
+/** Why the wheel cannot be started now (null: it can). */
+export function wheelProblem({ turns, live }: State): string | null {
+  const order = wheelOrder(turns);
+  if (!order.length) return "Urutan tampil belum dibuat.";
+  return live.voting || turns.some(turn => turn.status !== "menunggu") ? "Roda hanya diputar sebelum kelompok pertama dinilai." : null;
+}
+
+/** Gives these places of the first round their kelompok, in this order; the second round follows it. */
+function arrange(turns: readonly KaraokeTurn[], places: readonly KaraokeTurn[], order: readonly KaraokeTurn[]): KaraokeTurn[] {
+  const rounds = withRounds(turns);
+  const given = new Map(places.map((place, i) => [place.id, order[i]]));
+  const put = (turn: KaraokeTurn, from: KaraokeTurn | undefined): KaraokeTurn => (from ? { ...turn, groupId: from.groupId, group: from.group } : turn);
+  const moved = turns.map(turn => put(turn, given.get(turn.id)));
+  const first = moved.filter((_, i) => rounds[i].round === 1);
+  const second = moved.filter((_, i) => rounds[i].round > 1).map(turn => turn.id);
+  return moved.map(turn => {
+    const place = second.indexOf(turn.id);
+    return place < 0 || turn.status !== "menunggu" ? turn : put(turn, first[place % first.length]);
+  });
+}
+
+/** Puts a kelompok of the first round on stage: as the performance now called while that is still free, else as the first to come. The others keep their order behind it. */
+function callUp(state: State, id: string, voted: boolean): State {
+  const { turns, live } = state;
+  const rounds = withRounds(turns);
+  const places = rounds.filter(t => isFree(state, t, voted) || movable(rounds, live.activeId).includes(t));
+  const [slot] = places;
+  const order = [...places.filter(t => t.id === id), ...places.filter(t => t.id !== id)];
+  const all = arrange(turns, places, order).map((turn): KaraokeTurn => (turn.id === slot.id ? { ...turn, status: "menunggu" } : turn));
+  return { turns: all, live: { ...live, screenMode: "tampil", activeId: slot.id, voting: false } };
+}
 
 /** One step of the panitia on the live state; throws KaraokeRefusal when the state does not allow it. */
 export function applyKaraokeStep(state: State, input: KaraokeControlInput, context: StepContext): State {
   const { turns, live } = state;
   const active = activeTurn(turns, live);
   const scored = !active || isScored(state, active);
+  const voted = context.voted ?? false;
   const mark = (id: string, status: KaraokeStatus) => turns.map(t => (t.id === id ? { ...t, status } : t));
   switch (input.action) {
     case "vote_open": {
-      if (!active) throw new KaraokeRefusal("Belum ada kelompok di jadwal tampil.");
+      if (!active) throw new KaraokeRefusal(turns.length ? "Panggil dulu kelompok yang tampil." : "Belum ada kelompok di jadwal tampil.");
       if (active.status === "selesai") throw new KaraokeRefusal("Kelompok ini sudah selesai dinilai. Siapkan kelompok berikutnya.");
       if (!active.groupId) throw new KaraokeRefusal("Atur kelompok yang tampil dulu.");
       if (!scored) throw new KaraokeRefusal("Putaran kedua tidak dinilai. Nyalakan saklarnya dulu kalau ingin dinilai.");
@@ -334,6 +397,8 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       if (live.voting) throw new KaraokeRefusal("Tutup penilaian dulu sebelum pindah kelompok.");
       const next = input.id ? turns.find(t => t.id === input.id && t.status !== "selesai") : upcomingTurn(turns, active?.id ?? null);
       if (!next) throw new KaraokeRefusal(input.id ? "Kelompok ini sudah tampil atau tidak ada di jadwal." : "Semua kelompok sudah tampil.");
+      const rounds = withRounds(turns);
+      if (next.status === "menunggu" && rounds.find(t => t.id === next.id)?.round === 1) return callUp(state, next.id, voted);
       return { turns, live: { ...live, screenMode: "tampil", activeId: next.id, voting: false } };
     }
     case "pause":
@@ -341,24 +406,34 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
     case "screen":
       if (input.mode === "vote" && !live.voting) throw new KaraokeRefusal("Layar Nilai hanya saat penilaian dibuka.");
       return { turns, live: { ...live, screenMode: input.mode } };
-    case "shuffle": {
-      if (isOrderLocked(state, context.voted ?? false)) throw new KaraokeRefusal(ORDER_LOCKED);
-      const rounds = withRounds(turns);
-      const slots = (first: boolean) => turns.filter((_, i) => (rounds[i].round === 1) === first);
-      const planned = slots(true).flatMap(t => context.groups.find(g => g.id === t.groupId) ?? []);
-      const pool = [...planned, ...context.groups.filter(g => !planned.includes(g))];
-      if (pool.length < 2) throw new KaraokeRefusal("Butuh paling sedikit dua kelompok.");
-      const random = context.random ?? Math.random;
-      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      const shuffled = slots(true);
-      // The second round follows the same new order.
-      const again = slots(false).map((slot, i): KaraokeTurn => ({ ...slot, status: "menunggu", groupId: pool[i % pool.length].id, group: pool[i % pool.length].name }));
-      pool.forEach((group, i) => {
-        const slot = shuffled[i] ?? { id: context.newId?.() ?? "", order: i + 1, time: nextTurnTime([...shuffled, ...again]), status: "menunggu" as const };
-        shuffled[i] = { ...slot, status: "menunggu", groupId: group.id, group: group.name };
-      });
-      return { turns: inOrder([...shuffled, ...again]), live: { ...live, screenMode: "jadwal", activeId: shuffled[0].id || null, voting: false } };
+    case "spin": {
+      const problem = wheelProblem(state);
+      if (problem) throw new KaraokeRefusal(problem);
+      return { turns, live: { ...live, screenMode: "jadwal", activeId: null, voting: false } };
     }
+    case "shuffle": {
+      if (context.told) throw new KaraokeRefusal("Urutan sudah diumumkan. Pindahkan kelompok satu per satu di Ubah.");
+      const made = [...turns];
+      // Nothing planned yet: a performance for every kelompok.
+      if (!made.length) for (const group of context.groups) made.push({ id: context.newId?.() ?? group.id, order: 0, time: nextTurnTime(made), status: "menunggu", groupId: group.id, group: group.name });
+      const places = movable(withRounds(made), live.activeId);
+      if (places.length < 2) throw new KaraokeRefusal("Butuh paling sedikit dua kelompok yang belum dipanggil.");
+      const order = [...places], random = context.random ?? Math.random;
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return { turns: inOrder(arrange(made, places, order)), live };
+    }
+    case "turn_move": {
+      const places = movable(withRounds(turns), live.activeId);
+      const from = places.findIndex(t => t.id === input.id), to = from + input.by;
+      if (from < 0) throw new KaraokeRefusal("Kelompok yang sudah dipanggil tidak bisa dipindah.");
+      if (!places[to]) return state;
+      const order = [...places];
+      [order[from], order[to]] = [order[to], order[from]];
+      return { turns: arrange(turns, places, order), live };
+    }
+    case "podium":
+      if (input.opened !== null && podiumProblem(state)) throw new KaraokeRefusal(podiumProblem(state)!);
+      return state;
     case "reset": {
       const rounds = withRounds(turns);
       return {
@@ -380,15 +455,10 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       if (live.voting && active && (withRounds(turns).find(t => t.id === active.id)?.round ?? 1) > 1) throw new KaraokeRefusal("Tutup penilaian dulu sebelum mengubah saklar.");
       return { turns, live: { ...live, secondScored: input.on } };
     }
-    case "turn_save": {
+    case "turn_add": {
       const group = context.groups.find(g => g.id === input.groupId);
       if (!group) throw new KaraokeRefusal("Kelompok tidak ditemukan.");
-      const values = { groupId: group.id, group: group.name, time: input.time.replace(":", ".") };
-      if (!input.id) return { turns: inOrder([...turns, { id: context.newId?.() ?? "", order: 0, status: "menunggu", ...values }]), live };
-      const old = turns.find(t => t.id === input.id);
-      if (!old) throw new KaraokeRefusal("Penampilan tidak ditemukan.");
-      if (old.status !== "menunggu") throw new KaraokeRefusal("Kelompok yang sudah dinilai tidak bisa diubah.");
-      return { turns: inOrder(turns.map(t => (t.id === old.id ? { ...t, ...values } : t))), live };
+      return { turns: inOrder([...turns, { id: context.newId?.() ?? "", order: 0, time: nextTurnTime(turns), status: "menunggu", groupId: group.id, group: group.name }]), live };
     }
     case "turn_delete": {
       const old = turns.find(t => t.id === input.id);
@@ -398,6 +468,37 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
     }
   }
 }
+
+/*
+ * The podium (owner, 29 Dec 2026): after the last performance the panitia tells the ranking on the stage screen, one press a
+ * place, from the last to the winner; then the whole podium stays. The ranking is kept from the moment it opens, and the
+ * server sends a screen only the places already told. Ranks and names, never a score.
+ */
+export type PodiumRow = { position: number; /** What is said: the same result shares it. */ rank: number; number: number; name: string; /** The result of all its votes, 0 to 100 with one decimal; null without a vote. */ percent: number | null };
+export type RankedGroup = { id: string; rank: number; percent?: number | null };
+/** "86,1%"; empty without a vote. */
+export const percentText = (percent: number | null): string => (percent === null ? "" : `${percent.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
+/** `rows`: only the places told, best first; `opened` one more than `count`: the whole podium. */
+export type Podium = { count: number; opened: number; rows: PodiumRow[]; /** The stage screen only: when this was pressed, so the server knows what the screen has read. */ at?: string; /** The panitia only: no stage screen has read the last press yet, so the phones wait too. */ screenLate?: boolean };
+export const isWholePodium = ({ count, opened }: Pick<Podium, "count" | "opened">): boolean => opened > count;
+export function podiumProblem({ turns, live }: State): string | null {
+  if (live.voting) return "Tutup penilaian dulu sebelum membuka podium.";
+  return turns.length && turns.every(turn => turn.status === "selesai") ? null : "Podium dibuka sesudah semua kelompok tampil.";
+}
+/** Every kelompok that sang, best first; the same points share a rank, then the kelompok's own order. */
+export function podiumRanking(groups: readonly { id: string; number: number }[], points: ReadonlyMap<string, number>): RankedGroup[] {
+  const sorted = [...groups].sort((a, b) => (points.get(b.id) ?? 0) - (points.get(a.id) ?? 0) || a.number - b.number);
+  return sorted.map(({ id }) => ({ id, rank: sorted.findIndex(other => (points.get(other.id) ?? 0) === (points.get(id) ?? 0)) + 1, percent: points.has(id) ? points.get(id)! / KARAOKE_POINTS_PER_SCORE : null }));
+}
+/** What a screen may show of it with `opened` places told; `all`: the panitia's own list. */
+export function podiumOf(ranking: readonly RankedGroup[], opened: number, groups: readonly { id: string; number?: number; name: string }[], all = false): Podium {
+  const rows = ranking.map(({ id, rank, percent }, i): PodiumRow => { const group = groups.find(item => item.id === id); return { position: i + 1, rank, number: group?.number ?? 0, name: group?.name ?? UNSET_GROUP, percent: percent ?? null }; });
+  return { count: rows.length, opened: Math.min(opened, rows.length + 1), rows: all ? rows : rows.filter(row => row.position > rows.length - opened) };
+}
+/** Phones tell a place this long after a stage screen has read it, so that screen is always first. */
+export const PODIUM_PHONE_MS = 5_000;
+/** A stage screen reads a press within a few seconds; past this the panitia is told to look at it. */
+export const PODIUM_SCREEN_LATE_MS = 7_000;
 
 /**
  * Why this person may not score this performance now (null: they may). The kelompok on stage never scores
@@ -471,16 +572,17 @@ export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: Karaok
   return result;
 }
 
-export const karaokeCriteriaView = ({ list, even }: KaraokeCriteriaSet): KaraokeView["criteria"] => list.map(({ id, label, weight }) => ({ id, label, weight: even ? null : weight }));
+export const karaokeCriteriaView = ({ list, even }: KaraokeCriteriaSet): KaraokeView["criteria"] => shares({ list, even }).map(({ id, label, weight }) => ({ id, label, weight }));
 
 /** Mode demo with nothing saved: the sample, the third kelompok being scored (31 of 50, BOD 1 of 2). */
 export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): KaraokeView {
   const groups = SAMPLE_GROUPS_V2.map(g => ({ id: g.id, name: g.name, number: g.number }));
   const idOf = (name: string) => groups.find(g => g.name.toLowerCase() === name.toLowerCase())?.id ?? null;
   const turns = inOrder(SAMPLE_KARAOKE_TURNS.map(t => ({ ...t, groupId: idOf(t.group) })));
+  const activeId = turns.find(t => t.status === "berlangsung")?.id ?? null;
   return {
-    demo: true, migrated: true, turns, groups, bodWeight: DEFAULT_BOD_WEIGHT, criteria: karaokeCriteriaView(KARAOKE_CRITERIA), secondCriteria: karaokeCriteriaView(KARAOKE_SECOND_CRITERIA), orderLocked: true, canReset: true,
-    live: { screenMode: "vote", activeId: turns.find(t => t.status === "berlangsung")?.id ?? null, voting: true },
+    demo: true, migrated: true, turns, order: "terbuka", groups, bodWeight: DEFAULT_BOD_WEIGHT, criteria: karaokeCriteriaView(KARAOKE_CRITERIA), secondCriteria: karaokeCriteriaView(KARAOKE_SECOND_CRITERIA), canReset: true,
+    live: { screenMode: "vote", activeId, voting: true },
     counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
     ...(me ? { me: { groupId: idOf(me.groupName), groupName: me.groupName, isBod: me.isBod, mine: null } } : {}),
   };

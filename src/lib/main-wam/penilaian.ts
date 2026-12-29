@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /*
- * How a jury and an audience judge, shared by Vote umum and Karaoke Battle (owner, 26 Dec 2026: the
+ * How a jury and an audience judge, shared by Vote umum and Karaoke Night (owner, 26 Dec 2026: the
  * percentages and what is judged can be changed). Two settings, each optional:
  *   criteria   what each choice is judged on, each with its share; evenly shared unless percentages are set
  *   bodWeight  the share of the BOD jury in the result, the rest is the participants'; null = every vote counts the same
@@ -23,6 +23,14 @@ export function evenWeights(count: number): number[] {
   const base = Math.floor(100 / count);
   return Array.from({ length: count }, (_, i) => base + (i < 100 - base * count ? 1 : 0));
 }
+
+/** Every criterion with its percentage, the even ones too, as whoever judges reads it (owner, 29 Dec 2026). */
+export const shares = <T extends Criterion>({ list, even }: { list: readonly T[]; even: boolean }): T[] => {
+  const weights = evenWeights(list.length);
+  return list.map((item, i) => (even ? { ...item, weight: weights[i] } : item));
+};
+/** "Teknik Vokal 70%" */
+export const shareText = ({ label, weight }: Pick<Criterion, "label" | "weight">): string => `${label} ${weight}%`;
 
 export const weightTotal = (list: readonly Pick<Criterion, "weight">[]) => list.reduce((sum, item) => sum + item.weight, 0);
 

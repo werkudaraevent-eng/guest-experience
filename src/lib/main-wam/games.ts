@@ -8,10 +8,13 @@ import { mainWamPath } from "@/lib/routes";
 
 export type SessionGame = { key: "guess-the-spot" | "night-bingo" | "karaoke" | "wahana" | "vote"; label: string; href: string };
 
+/** The karaoke evening (owner, 29 Dec 2026; "Karaoke Battle" before that, a name a saved description may still hold). "Werkudara Got Talent" alone names no game: the morning sport carries it too. */
+export const KARAOKE_NAME = "Werkudara Got Talent: Karaoke Night";
+
 const GAMES: readonly { key: SessionGame["key"]; label: string; title: readonly string[]; description: readonly string[] }[] = [
   { key: "guess-the-spot", label: "game di kereta", title: ["guess the spot", "guess the person"], description: ["guess the spot", "guess the person"] },
   { key: "night-bingo", label: "BNS DOSE Experience", title: ["bns dose", "night bingo", "batu night spectacular"], description: ["night bingo"] },
-  { key: "karaoke", label: "Karaoke Battle", title: ["karaoke"], description: ["karaoke battle"] },
+  { key: "karaoke", label: KARAOKE_NAME, title: ["karaoke"], description: ["karaoke night", "karaoke battle"] },
   { key: "wahana", label: "The Time Bank Race", title: ["time bank race", "time-bank race", "wahana", "jatim park"], description: ["wahana jatim park 1"] },
   { key: "vote", label: "Vote", title: ["vote"], description: [] },
 ];

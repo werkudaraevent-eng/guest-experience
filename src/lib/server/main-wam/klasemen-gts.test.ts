@@ -17,7 +17,7 @@ vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: GROUPS, migrated
 vi.mock("./misi/read", () => ({ allMissions: async () => ({ data: [] }) }));
 vi.mock("./people", () => ({ mainWamPeople: async () => new Map() }));
 
-const { groupStandings } = await import("./klasemen");
+const { groupStandings, liveStandings } = await import("./klasemen");
 /** The first `players` members each finish two levels: 110 + 90 = 200 points. */
 const attempts = (id: string, players: number) => Array.from({ length: players }, () => [{ group_id: id, points: 110 }, { group_id: id, points: 90 }]).flat();
 /** As PostgREST: at most 1,000 rows an answer. */
@@ -58,7 +58,7 @@ describe("Guess the Spot points in the Klasemen", () => {
   it("loses no Karaoke score past 1,000 votes", async () => {
     const vote = (team: string) => ({ battle_id: `tampil-${team}`, team_group_id: team, is_bod: false, vocal: 80, stage: 80, teamwork: 80 });
     votes = [...Array.from({ length: 1000 }, () => vote("sepuluh")), vote("sembilan")];
-    const scores = Object.fromEntries((await groupStandings()).map(item => [item.id, item.scores.karaoke]));
+    const scores = Object.fromEntries((await liveStandings()).map(item => [item.id, item.scores.karaoke]));
     expect(scores.sembilan).toBeGreaterThan(0);
     expect(scores.sembilan).toBe(scores.sepuluh);
   });

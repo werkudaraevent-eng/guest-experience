@@ -3,8 +3,9 @@
 import { useState, type CSSProperties } from "react";
 import { cx } from "@/components/main-wam/ui";
 import { SpinWheel, useWheel, wheelLine } from "@/components/main-wam/game/karaoke/SpinWheel";
-import { isScoredRound, placeText } from "@/lib/main-wam/karaoke";
-import { firstRoundOf, layarTurn, listedTurns, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
+import { isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
+import { LAYAR_TITLES, layarTurn, listedTurns, nextOnStage, nextText, type KaraokeLayar } from "@/lib/main-wam/layar";
+import { PodiumBody } from "./PodiumTv";
 import { Badge, TvFrame } from "./TvFrame";
 import { VoterFaces } from "./VoterFaces";
 import css from "./tv.module.css";
@@ -20,14 +21,14 @@ function gridOf(people: number): CSSProperties {
 
 const Team = ({ number, name }: { number: number | null; name: string }) => <><Badge group={number} size="s" />{name}</>;
 
-/** The order of the evening. */
+/** The order of the evening; only the numbers while the room does not know it. */
 function Schedule({ view }: { view: KaraokeLayar }) {
   return (
     <ul className={css.schedule}>
       {listedTurns(view).map(item => (
         <li key={item.id} className={cx(item.status === "selesai" && css.scheduleDone, item.status === "berlangsung" && css.scheduleNow)}>
-          <b>{item.time}</b>
-          <span className={css.scheduleTeam}><Team {...item.team} /></span>
+          <b>{item.place}</b>
+          <span className={css.scheduleTeam}>{item.team && <Team {...item.team} />}</span>
           <span>{item.status === "selesai" ? "Selesai" : item.status === "berlangsung" ? "Sedang tampil" : ""}</span>
         </li>
       ))}
@@ -35,16 +36,16 @@ function Schedule({ view }: { view: KaraokeLayar }) {
   );
 }
 
-/** Right after a shuffle: the wheel draws the places one by one, first on stage first, and the order fills up beside it. Then `after`. */
+/** The wheel tells the places one by one, first on stage first, and the order fills up beside it. Then `after`: the whole order. */
 function Wheel({ view, stale, after }: { view: KaraokeLayar; stale?: boolean; after: React.ReactNode }) {
-  const turns = firstRoundOf(view);
+  const turns = view.turns.flatMap(turn => (turn.round === 1 && turn.team ? [{ ...turn, team: turn.team }] : []));
   const order = turns.map(turn => turn.team);
   const [shuffledAt] = useState(() => Date.parse(view.shuffledAt ?? view.now));
   const state = useWheel(Date.parse(view.now) - shuffledAt, order.length);
   if (state.phase === "selesai") return after;
   const { title, text } = wheelLine(state, order);
   return (
-    <TvFrame game="Karaoke Battle" tag={{ text: "Mengacak urutan", live: true }} band={{ lead: "Urutan tampil", text: "Roda berputar untuk tiap giliran, mulai dari yang tampil pertama." }} stale={stale}>
+    <TvFrame game={LAYAR_TITLES.karaoke} tag={{ text: "Memutar roda", live: true }} band={{ lead: "Urutan tampil", text: "Roda berputar satu kali untuk tiap nomor, mulai dari yang tampil pertama." }} stale={stale}>
       <div className={css.wheelBoard}>
         <div className={css.wheel}><SpinWheel order={order} state={state} seed={shuffledAt} /></div>
         <div className={css.wheelSide}>
@@ -55,7 +56,7 @@ function Wheel({ view, stale, after }: { view: KaraokeLayar; stale?: boolean; af
           <ol className={css.wheelList}>
             {turns.map((turn, i) => (
               <li key={turn.id} className={cx(css.wheelRow, i < state.told && css.wheelTold)}>
-                <b>{turn.time}</b>
+                <b>{i + 1}</b>
                 {i < state.told && <span className={css.wheelTeam}><Team {...turn.team} /></span>}
               </li>
             ))}
@@ -66,17 +67,22 @@ function Wheel({ view, stale, after }: { view: KaraokeLayar; stale?: boolean; af
   );
 }
 
-/** Layar TV Karaoke Battle: follows "Tampilkan di layar" of the panitia (tim, jadwal, tampil, vote, selesai, jeda). One kelompok at a time; votes light a dot, their scores are never shown. */
+/** Layar TV Karaoke Night: follows "Tampilkan di layar" of the panitia (tim, jadwal, tampil, vote, selesai, jeda), or the podium while that is open. One kelompok at a time; votes show a face, their scores are never shown. */
 export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean }) {
-  const turn = layarTurn(view);
-  const next = nextTurn(view);
-  const nextText = next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil. Terima kasih.";
+  const active = layarTurn(view);
+  const turn = active?.team ? { ...active, team: active.team } : null;
+  const next = nextOnStage(view);
+  if (view.podium) return (
+    <TvFrame game={LAYAR_TITLES.karaoke} sub="Podium" band={isWholePodium(view.podium) ? { lead: "Selamat", text: "Terima kasih untuk semua kelompok yang sudah tampil." } : { lead: "Peringkat", text: `Dibuka satu per satu, dari peringkat ${view.podium.count} sampai juara 1.` }} stale={stale}>
+      <PodiumBody podium={view.podium} />
+    </TvFrame>
+  );
   const sub = turn && view.mode !== "tim" && view.mode !== "jadwal" ? placeText(view.turns, turn.id) : undefined;
   const listed = listedTurns(view)[0]?.round ?? 1;
   const scored = isScoredRound(turn?.round ?? 1, view.secondScored);
   const how = (round: number) => (isScoredRound(round, view.secondScored) ? HOW : FREE);
   const frame = (tag: { text: string; live?: boolean }, band: { lead: string; text: string; end?: string }, body: React.ReactNode) => (
-    <TvFrame game="Karaoke Battle" sub={sub} tag={tag} band={band} stale={stale}>{body}</TvFrame>
+    <TvFrame game={LAYAR_TITLES.karaoke} sub={sub} tag={tag} band={band} stale={stale}>{body}</TvFrame>
   );
   const plate = (label: string, foot: string) => turn && (
     <div className={css.stagePlate}>
@@ -90,12 +96,14 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
   );
 
   if (view.mode === "vote" && turn && view.voting) {
+    const criteria = view.criteria[Math.min(turn.round, view.criteria.length) - 1] ?? [];
     const voted = view.voters.length, people = Math.max(view.total, voted);
     return frame({ text: "Penilaian dibuka", live: true }, { lead: "Beri nilaimu", text: "Buka game Karaoke di aplikasi WAM." }, (
       <div className={css.voting}>
         <div className={css.votingWho}>
           <Badge group={turn.team.number} size="xl" />
           <h1 className={cx(css.plateName, turn.team.name.length > 9 && css.plateNameLong)}>{turn.team.name}</h1>
+          <ul className={cx(css.votingCriteria, criteria.length > 2 && css.votingCriteriaMany)} aria-label="Yang dinilai">{criteria.map(({ label, weight }) => <li key={label}><b>{weight}%</b>{label}</li>)}</ul>
         </div>
         <VoterFaces className={css.voters} style={gridOf(people)} voters={view.voters} total={people} />
         <p className={css.votingCount} aria-live="polite"><b>{voted}</b> dari {people} sudah menilai</p>
@@ -103,21 +111,22 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     ));
   }
   if (view.mode === "jadwal") {
-    const schedule = frame({ text: "Jadwal" }, how(listed), (
+    const list = frame({ text: "Urutan" }, view.order === "tertutup" ? { lead: "Sebentar lagi", text: "Roda diputar untuk mengumumkan urutan tampil." } : how(listed), (
       <div className={css.board}>
         <h1 className={css.titleM}>Urutan tampil{listed > 1 ? " putaran kedua" : ""}</h1>
+        {view.order === "tertutup" && <p className={css.plateSub}>Siapa tampil dulu? Sebentar lagi rodanya diputar.</p>}
         <Schedule view={view} />
       </div>
     ));
-    return view.shuffledAt ? <Wheel key={view.shuffledAt} view={view} stale={stale} after={schedule} /> : schedule;
+    return view.shuffledAt ? <Wheel key={view.shuffledAt} view={view} stale={stale} after={list} /> : list;
   }
   if (view.mode === "tampil" && turn) {
     return frame({ text: "Giliran tampil", live: true }, how(turn.round), (
-      <div className={cx(css.main, css.mainWide)}>{plate("Di panggung", next ? `Setelah ini ${next.team.name}` : "Penampilan terakhir malam ini")}</div>
+      <div className={cx(css.main, css.mainWide)}>{plate("Di panggung", next?.team ? `Setelah ini ${next.team.name}` : "Penampilan terakhir malam ini")}</div>
     ));
   }
   if (view.mode === "selesai" && turn) {
-    return frame({ text: "Sudah tampil" }, { lead: "Terima kasih", text: nextText }, (
+    return frame({ text: "Sudah tampil" }, { lead: "Terima kasih", text: nextText(view) }, (
       <div className={css.center}>
         <h1 className={css.title}>{turn.team.name}, terima kasih</h1>
         <p className={css.desc}>{scored ? "Semua nilai sudah tersimpan." : `Tepuk tangan untuk ${turn.team.name}!`}</p>
@@ -134,9 +143,9 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
       </div>
     ));
   }
-  return frame({ text: "Jeda" }, { lead: "Sebentar lagi", text: next ? nextText : "Siapkan aplikasi WAM di HP untuk menilai." }, (
+  return frame({ text: "Jeda" }, { lead: "Sebentar lagi", text: next ? nextText(view) : "Siapkan aplikasi WAM di HP untuk menilai." }, (
     <div className={css.center}>
-      <h1 className={css.title}>Karaoke Battle</h1>
+      <h1 className={css.title}>{LAYAR_TITLES.karaoke}</h1>
       <p className={css.desc}>Kita lanjut sebentar lagi.</p>
     </div>
   ));

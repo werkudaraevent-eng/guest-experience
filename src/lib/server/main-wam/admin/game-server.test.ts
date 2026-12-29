@@ -251,10 +251,15 @@ describe("saveGameAction", () => {
     await expect(saveGameAction(equal)).rejects.toMatchObject({ status: 503 });
   });
 
-  it("writes a karaoke performance: one kelompok, its time with a dot", async () => {
-    await saveGameAction({ action: "karaoke_save", time: "20:15", groupId: uuid(1), status: "menunggu" });
-    expect(writes("mw_karaoke_battles")[0].args[0]).toMatchObject({ scheduled_time: "20.15", group_a_id: uuid(1), group_b_id: null, sort: 1 });
-    expect(gameActionSchema.safeParse({ action: "karaoke_save", time: "20.15", groupId: "", status: "menunggu" }).success).toBe(false);
+  it("writes a karaoke performance: one kelompok, at the place asked for, the others move along", async () => {
+    const row = (n: number, time: string) => ({ id: uuid(n), sort: n, group_a_id: uuid(100 + n), group_b_id: null, scheduled_time: time, status: "menunggu" });
+    db.answer = call => ({ data: call.table === "mw_karaoke_battles" ? [row(1, "20.20"), row(2, "20.24"), row(3, "20.28")] : call.filters.some(([name]) => name === "maybeSingle") ? null : [], error: null });
+    await saveGameAction({ action: "karaoke_save", id: uuid(3), place: 1, groupId: uuid(103), status: "menunggu" });
+    expect(writes("mw_karaoke_battles").map(call => (call.args[0] as { scheduled_time: string }).scheduled_time)).toEqual(["20.20", "20.24", "20.28"]);
+    db.calls = [];
+    await saveGameAction({ action: "karaoke_save", place: 4, groupId: uuid(104), status: "menunggu" });
+    expect(writes("mw_karaoke_battles").map(call => call.args[0])).toEqual([expect.objectContaining({ scheduled_time: "20.32", group_a_id: uuid(104), group_b_id: null })]);
+    expect(gameActionSchema.safeParse({ action: "karaoke_save", place: 1, groupId: "", status: "menunggu" }).success).toBe(false);
   });
 
   it("saves where a BNS mission is played and what a ride is, and before their migration saves the rest", async () => {

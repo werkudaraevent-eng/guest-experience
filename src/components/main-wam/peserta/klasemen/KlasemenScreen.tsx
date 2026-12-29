@@ -33,7 +33,7 @@ export const membersByName = (members: readonly Member[]): Member[] =>
 /** The rapor's rows, in the order the games are played. */
 const SOURCES = [
   ["gts", "Game di kereta"],
-  ["karaoke", "Karaoke Battle"],
+  ["karaoke", "Werkudara Got Talent: Karaoke Night"],
   ["bingo", "BNS DOSE Experience"],
   ["wahana", "The Time Bank Race"],
   ["misi", "Misi"],
