@@ -20,4 +20,5 @@
 .card [data-swatch="2"] { --swatch: var(--mw-chart-emisi-2); }
 .card [data-swatch="3"] { --swatch: var(--mw-chart-emisi-3); }
 .card [data-swatch="4"] { --swatch: var(--mw-gold-ink); }
+.card [data-swatch="5"] { --swatch: var(--mw-text-2); }
 @media (max-width: 359.98px) { .body { gap: var(--mw-space-12); } .dial { width: 100px; height: 100px; } }

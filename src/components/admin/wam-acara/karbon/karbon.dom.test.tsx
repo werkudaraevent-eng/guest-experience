@@ -11,9 +11,10 @@ afterEach(cleanup);
 const full: CarbonAdminData = {
   moduleOn: true,
   demo: false,
-  total: { kg: 2000, tonnes: 2, parts: { perjalanan: 1000, hotel: 600, makan: 400 }, hotelFrom: "perkiraan" },
+  total: { kg: 2000, tonnes: 2, parts: { perjalanan: 1000, hotel: 600, makan: 400, sampah: 0 }, hotelFrom: "perkiraan" },
   basis: { people: 10, rooms: 5, nights: 3, roomNights: 15, portions: 40, trainLegs: 1, busLegs: 1 },
   bills: { listrikKwh: null, airM3: null, lpgKg: null, sampahKg: null },
+  extras: [],
   trips: [
     { id: "t1", title: "Kereta berangkat", kind: "kereta", direction: "berangkat", km: 300, buses: null, passengers: 2, passengersFrom: "kursi", kg: 9.84, missingKm: false },
     { id: "t2", title: "Bus ke hotel", kind: "bus", direction: "berangkat", km: 20, buses: 2, passengers: null, passengersFrom: null, kg: 35.6, missingKm: false },
@@ -52,6 +53,16 @@ describe("Jejak karbon page", () => {
     expect(screen.getByRole("link", { name: "Buka Info acara" }).getAttribute("href")).toBe(mainWamAdminPath.eventInfo);
     expect(screen.getByRole("link", { name: "Atur di Pengaturan" }).getAttribute("href")).toBe(mainWamAdminPath.settings);
     expect(screen.getByRole("link", { name: "Poin karbon di Misi" }).getAttribute("href")).toBe(mainWamAdminPath.missions);
+  });
+
+  it("lists what the panitia added, and Sampah as a part once there is some", () => {
+    const { unmount } = render(<KarbonAdmin data={full} />);
+    expect(screen.getByText("Belum ada catatan tambahan.")).toBeTruthy();
+    unmount();
+    render(<KarbonAdmin data={{ ...full, total: { ...full.total!, parts: { ...full.total!.parts, sampah: 20 } }, extras: [{ id: "a", input: { kind: "sampah", note: "Makan siang", kg: 40 } }, { id: "b", input: { kind: "perjalanan", note: "", vehicle: "mobil", km: 15, vehicles: 2, roundTrip: true } }] }} />);
+    expect(screen.getByRole("list", { name: "Jejak karbon acara" }).textContent).toContain("Sampah20 kg");
+    expect(screen.getByText("40 kg sampah")).toBeTruthy();
+    expect(screen.getByText("2 mobil, 15 km, pulang-pergi")).toBeTruthy();
   });
 
   it("shows counts only for participation", () => {

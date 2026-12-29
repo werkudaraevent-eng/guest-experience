@@ -6,6 +6,8 @@ import { AbsenManual } from "@/components/main-wam/panitia/AbsenManual";
 import { AnnounceForm, type AnnouncePreview } from "@/components/main-wam/panitia/AnnounceForm";
 import { GroupsPanitia } from "@/components/main-wam/panitia/Groups";
 import { Moderation } from "@/components/main-wam/panitia/Moderation";
+import { CarbonExtras } from "@/components/main-wam/panitia/CarbonExtras";
+import { NavigatorCarbonScreen } from "@/components/main-wam/navigator/karbon/NavigatorCarbonScreen";
 import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
@@ -18,7 +20,7 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +38,7 @@ type Screen = { path: string; peran: string; waktu?: string; body: ReactNode };
 
 /**
  * Area C (panitia) in the real frame, sample data, no sign-in, 404 in production:
- * ?layar=hub|beranda|k02|k05|k05t|k06|k08|k09 &varian=… (see each case). Buttons answer through a stand-in API.
+ * ?layar=hub|beranda|k02|k05|k05t|k06|k08|k09|karbon &varian=… (see each case). Buttons answer through a stand-in API.
  */
 export default async function DevMainWamPanitia({ searchParams }: { searchParams: Promise<{ layar?: string; varian?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -110,6 +112,12 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       return { path: mainWamPath.groupsManage, peran: "panitia", body: <PreviewApi groups={groups} failGroups={varian === "galat" ? "Server belum dapat menyimpan. Coba lagi sebentar." : undefined}>
         <GroupsPanitia {...board} groups={groups} />
       </PreviewApi> };
+    },
+    // Kelola, Jejak karbon: Tambahan acara above the list. ?varian=kosong, menunggu, or makan | perjalanan | sampah (the sheet open).
+    karbon: () => {
+      const kind = (["makan", "perjalanan", "sampah"] as const).find(value => value === varian);
+      const extras = { ...carbonExtraSample, ...(varian === "kosong" ? { rows: [] } : varian === "menunggu" ? { rows: [], storage: "waiting" as const } : {}) };
+      return { path: mainWamPath.carbonManage, peran: "panitia", body: <NavigatorCarbonScreen initial={carbonListSample} top={<CarbonExtras initial={extras} canEdit initialSheet={kind} />} /> };
     },
   };
   const screen = (screens[layar] ?? screens.hub)();

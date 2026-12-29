@@ -137,7 +137,7 @@ function OverallDetail({ overall }: { overall: Extract<CarbonPageView["overall"]
     <h3 className={css.sectionTitle}>{t("peserta.carbon.all.sources")}</h3>
     <ul className={css.sources}>
       {overall.sources.map(source => <li key={source.key}>
-        <span className={css.sourceTop}><SourceIcon of={source.key} small /><b>{source.title}</b><span>{source.amount} · {source.percent}%</span></span>
+        <span className={css.sourceTop}><SourceIcon of={source.key} small /><b>{source.title}</b><span>{source.amount} · {source.percent > 0 ? `${source.percent}%` : "<1%"}</span></span>
         <span className={css.sourceBar} aria-hidden><i className={swatchClass(source.swatch)} style={{ width: `${Math.max(source.percent, 2)}%` }} /></span>
         {source.note && <span className={css.sourceNote}>{source.note}</span>}
       </li>)}

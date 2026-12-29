@@ -4,12 +4,12 @@ import { wibTime } from "../rundown";
 
 /*
  * Jejak karbon for the person (E01, revisi 18 Nov): the total and per person, where it comes from
- * (Hotel, Perjalanan, Makan, each with its share and what was counted), and how it is counted.
- * Nobody fills a form: the numbers come from carbonForEvent (src/lib/server/main-wam/panitia/carbon.ts)
+ * (Hotel, Perjalanan, Makan, and Sampah once the panitia weighed some, each with its share and what was
+ * counted), and how it is counted. The participant fills none of it: the numbers come from carbonForEvent (src/lib/server/main-wam/panitia/carbon.ts)
  * and are only said here, so the page, the Beranda card and the previews agree. Pure.
  */
 
-export const CARBON_SOURCES = ["hotel", "perjalanan", "makan"] as const;
+export const CARBON_SOURCES = ["hotel", "perjalanan", "makan", "sampah"] as const;
 export type CarbonSource = (typeof CARBON_SOURCES)[number];
 
 /** Whole percentages of the parts that add up to exactly 100 (largest remainder); all 0 when there is nothing. */
@@ -40,11 +40,11 @@ export function carbonShort(kg: number, lang: Lang = "id"): string {
 /** Whole kilograms per person, null when nobody is counted. */
 export const perPersonKg = (kg: number, people: number): number | null => (people > 0 && kg > 0 ? Math.max(1, Math.round(kg / people)) : null);
 
-/** A source of a footprint: the event's three, and a person's devices. */
+/** A source of a footprint: the event's four, and a person's devices. */
 export type SourceKey = CarbonSource | "perangkat";
 
-/** Each source keeps one colour (--mw-chart-emisi-1…3, the gold accent for devices) whatever its rank, so a colour means the same thing in the bar, the words and the icons, for the person and the event. */
-export const SOURCE_SWATCH: Record<SourceKey, 1 | 2 | 3 | 4> = { hotel: 1, perjalanan: 2, makan: 3, perangkat: 4 };
+/** Each source keeps one colour (--mw-chart-emisi-1…3, the gold accent for devices, neutral for waste) whatever its rank, so a colour means the same thing in the bar, the words and the icons, for the person and the event. */
+export const SOURCE_SWATCH: Record<SourceKey, 1 | 2 | 3 | 4 | 5> = { hotel: 1, perjalanan: 2, makan: 3, perangkat: 4, sampah: 5 };
 
 export type CarbonSourceView = {
   key: SourceKey;
@@ -56,7 +56,7 @@ export type CarbonSourceView = {
   /** "60 kamar × 3 malam", "Kereta, shuttle", "1.440 porsi". */
   note: string;
   /** Its colour: SOURCE_SWATCH. */
-  swatch: 1 | 2 | 3 | 4;
+  swatch: 1 | 2 | 3 | 4 | 5;
 };
 
 export type CarbonView =
@@ -88,18 +88,19 @@ function noteOf(key: CarbonSource, result: CarbonResult, lang: Lang): string {
         ? t(lang, "peserta.carbon.note.hotel", { rooms: number(lang, basis.rooms), nights: number(lang, basis.nights) })
         : t(lang, "peserta.carbon.note.roomNights", { n: number(lang, basis.roomNights) });
     case "perjalanan": {
-      const kinds = [basis.trainLegs > 0 ? t(lang, "peserta.carbon.note.train") : "", basis.busLegs > 0 ? t(lang, "peserta.carbon.note.shuttle") : ""].filter(Boolean);
+      const kinds = [basis.trainLegs > 0 ? t(lang, "peserta.carbon.note.train") : "", basis.busLegs > 0 ? t(lang, "peserta.carbon.note.shuttle") : "", result.extra?.trips ? t(lang, "peserta.carbon.note.extraTrips") : ""].filter(Boolean);
       const line = kinds.join(", ");
       return line.charAt(0).toUpperCase() + line.slice(1);
     }
-    case "makan": return t(lang, "peserta.carbon.note.meals", { n: number(lang, basis.portions) });
+    case "makan": return t(lang, "peserta.carbon.note.meals", { n: number(lang, basis.portions + (result.extra?.portions ?? 0)) });
+    case "sampah": return t(lang, "peserta.carbon.note.waste", { n: number(lang, Math.round(result.extra?.wasteKg ?? 0)) });
   }
 }
 
 /** The page's view of an estimate (null or empty: "belum"). `now` is when it was counted. */
 export function carbonView(result: CarbonResult | null, now: Date, lang: Lang = "id"): CarbonView {
   if (!result || result.empty) return { kind: "belum" };
-  const parts: Record<CarbonSource, number> = { hotel: result.parts.hotel, perjalanan: result.parts.perjalanan, makan: result.parts.makan };
+  const parts: Record<CarbonSource, number> = { hotel: result.parts.hotel, perjalanan: result.parts.perjalanan, makan: result.parts.makan, sampah: result.parts.sampah };
   const present = CARBON_SOURCES.filter(key => parts[key] > 0).sort((a, b) => parts[b] - parts[a] || CARBON_SOURCES.indexOf(a) - CARBON_SOURCES.indexOf(b));
   const percents = splitPercent(present.map(key => parts[key]));
   const sources = present.map((key, index): CarbonSourceView => ({

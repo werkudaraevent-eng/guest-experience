@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Leaf, TrainFront, Users } from "lucide-react";
 import { StatCard, StatRow } from "@/components/console";
 import { CARBON_ADMIN_FACTORS, type CarbonAdminData, type CarbonAdminTrip } from "@/lib/main-wam/admin/karbon";
+import { extraKg, type CarbonExtraInput } from "@/lib/main-wam/panitia/carbon-extra";
 import { mainWamAdminPath } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 import own from "./karbon-admin.module.css";
@@ -17,6 +18,12 @@ import own from "./karbon-admin.module.css";
 const kg = (value: number) => Math.round(value).toLocaleString("id-ID");
 const number = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 const share = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
+
+const KIND: Record<CarbonExtraInput["kind"], string> = { makan: "Makan", perjalanan: "Perjalanan", sampah: "Sampah" };
+/** "120 porsi", "2 mobil, 15 km, pulang-pergi", "38,5 kg sampah". */
+const extraAmount = (input: CarbonExtraInput) => input.kind === "makan" ? `${number(input.portions)} porsi`
+  : input.kind === "sampah" ? `${number(input.kg)} kg sampah`
+    : `${input.vehicles} ${input.vehicle}, ${number(input.km)} km${input.roundTrip ? ", pulang-pergi" : ""}`;
 
 function Empty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return <div className={css.empty}>{icon}<strong>{title}</strong><span>{body}</span></div>;
@@ -66,6 +73,7 @@ export function KarbonAdmin({ data }: { data: CarbonAdminData }) {
         <StatCard label="Perjalanan" value={`${kg(total.parts.perjalanan)} kg`} note={`${share(total.parts.perjalanan, total.kg)}% dari total`} />
         <StatCard label="Hotel" value={`${kg(total.parts.hotel)} kg`} note={`${share(total.parts.hotel, total.kg)}% dari total, ${total.hotelFrom === "tagihan" ? "dari tagihan" : "perkiraan"}`} />
         <StatCard label="Makan" value={`${kg(total.parts.makan)} kg`} note={`${share(total.parts.makan, total.kg)}% dari total`} />
+        {total.parts.sampah > 0 && <StatCard label="Sampah" value={`${kg(total.parts.sampah)} kg`} note={`${share(total.parts.sampah, total.kg)}% dari total`} />}
       </StatRow>
       : <Empty icon={<Leaf size={26} aria-hidden />} title="Jejak karbon belum bisa dihitung" body="Angkanya muncul setelah peserta, kamar, perjalanan, atau jadwal makan terisi di Admin WAM." />}
 
@@ -100,6 +108,23 @@ export function KarbonAdmin({ data }: { data: CarbonAdminData }) {
           </table>
         </div>}
       {data.otherSteps > 0 && <p className={css.subText}>{data.otherSteps} langkah lain (kumpul, tiba, dan lainnya) tidak dihitung.</p>}
+    </section>
+
+    <section className={css.card} aria-labelledby="karbon-tambahan">
+      <h2 className={css.cardTitle} id="karbon-tambahan">Tambahan dari panitia</h2>
+      <p className={css.cardSub}>Makan, perjalanan, dan sampah di luar data acara. Diisi Panitia WAM di aplikasi: Monitoring, Jejak karbon. Dibagi rata ke semua peserta.</p>
+      {data.extras.length === 0
+        ? <p className={css.subText}>Belum ada catatan tambahan.</p>
+        : <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr><th>Catatan</th><th>Jumlah</th><th className={css.num}>kg CO₂e</th></tr></thead>
+            <tbody>{data.extras.map(({ id, input }) => <tr key={id}>
+              <td className={css.bold}>{input.note || KIND[input.kind]}</td>
+              <td className={own.wrapCell}>{extraAmount(input)}</td>
+              <td className={css.num}>{number(Math.round(extraKg(input) * 10) / 10)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
     </section>
 
     <section className={css.card} aria-labelledby="karbon-isian">

@@ -32,7 +32,7 @@ export function CarbonCard({ view, from }: { view: PersonalCarbonView; /** Where
           <span className={css.note}>{t("peserta.carbon.card.estimate")}</span>{" "}
           <ul className={css.sources}>
             {view.sources.map(source => <li key={source.key} className={css.source} data-swatch={source.swatch}>
-              <i aria-hidden /><span className={css.name}>{source.title}</span> <span className={css.percent}>{source.percent}%</span>
+              <i aria-hidden /><span className={css.name}>{source.title}</span> <span className={css.percent}>{source.percent > 0 ? `${source.percent}%` : "<1%"}</span>
             </li>)}
           </ul>
         </span>
