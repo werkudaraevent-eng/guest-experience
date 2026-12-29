@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, Camera, Equal, Images, Leaf, MapPin, MicVocal, Puzzle, RollerCoaster, Target, User, UserSearch, Users, Vote, type LucideIcon } from "lucide-react";
+import { ArrowDown, Camera, Equal, Images, Leaf, MapPin, Medal, MicVocal, Puzzle, RollerCoaster, Target, User, UserSearch, Users, Vote, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
@@ -24,7 +24,7 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
   const plus = (value: number) => `+${n(value)}`;
   const upTo = (max: number) => t("poin.tim.upTo", { max: n(max) });
   const range = ({ min, max }: PointRange) => (min === max ? n(max) : t("poin.tim.range", { min: n(min), max: n(max) }));
-  const { bingo, rides, karaoke, votes, missionTeam, missionOwn, train, momen, karbon } = sources;
+  const { bingo, rides, karaoke, votes, olympics, missionTeam, missionOwn, train, momen, karbon } = sources;
   const { members, played, points } = AVERAGE_EXAMPLE;
   const total = played * points;
   const average = total / members;
@@ -39,6 +39,7 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
       extra: karaoke.bodWeight === null ? undefined : <span className={css.share} aria-hidden><i style={{ flexGrow: karaoke.bodWeight }} /><i style={{ flexGrow: 100 - karaoke.bodWeight }} /></span>,
     }] : []),
     ...votes.map(vote => ({ icon: Vote, name: vote.title, note: t("poin.tim.vote"), value: upTo(vote.max) })),
+    ...(olympics ? [{ icon: Medal, name: "WAM Olympics", note: t("poin.tim.olympics", { one: n(olympics[0]), two: n(olympics[1]), three: n(olympics[2]) }), value: upTo(olympics[0]) }] : []),
     ...(missionTeam ? [{ icon: Target, name: t("poin.guide.misiKelompok"), note: t("poin.tim.missionTeam"), value: range(missionTeam) }] : []),
   ];
   const alone: Item[] = [

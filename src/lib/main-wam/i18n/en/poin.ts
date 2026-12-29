@@ -105,6 +105,7 @@ export const enPoin = {
   "poin.tim.karaoke": "From the average of all scores",
   "poin.tim.karaokeSides": "BOD score {bod}%, participant score {rest}%",
   "poin.tim.vote": "From the vote result",
+  "poin.tim.olympics": "Overall 1st, 2nd and 3rd across all sports: {one}, {two}, {three}",
   "poin.tim.missionTeam": "Each mission, one person sends it",
   "poin.tim.perPerson": "Each person",
   "poin.tim.missionOwn": "Each mission, each person",

@@ -112,6 +112,7 @@ export const idPoin = {
   "poin.tim.karaoke": "Dari rata-rata semua nilai",
   "poin.tim.karaokeSides": "Nilai BOD {bod}%, nilai peserta {rest}%",
   "poin.tim.vote": "Dari hasil vote",
+  "poin.tim.olympics": "Juara umum 1, 2, 3 dari semua cabang: {one}, {two}, {three}",
   "poin.tim.missionTeam": "Tiap misi, cukup satu orang mengirim",
   "poin.tim.perPerson": "Tiap orang",
   "poin.tim.missionOwn": "Tiap misi, tiap orang",

@@ -20,6 +20,8 @@ export type TeamPointSources = {
   karaoke: { max: number; bodWeight: number | null } | null;
   /** The votes that count in the Klasemen, by their title. */
   votes: { title: string; max: number }[];
+  /** WAM Olympics: the points of juara umum 1, 2 and 3; null when they could not be read or give nothing. */
+  olympics: readonly [number, number, number] | null;
   /** Misi kelompok and Misi mandiri; null while the module is off or there is none. */
   missionTeam: PointRange | null;
   missionOwn: PointRange | null;
