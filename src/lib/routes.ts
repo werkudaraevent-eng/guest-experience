@@ -1126,6 +1126,10 @@ export const mainWamAdminApi = {
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
   /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
   meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** PUT {meal, version, accept?} → {saved, board} or {saved: false, affected}: one meal's place, hours, questions and dishes. */
+  mealsMenu: `${MAIN_WAM_ADMIN_API}/makan/menu`,
+  /** POST form {file} → {image}: a photo for a dish. */
+  mealsPhoto: `${MAIN_WAM_ADMIN_API}/makan/foto`,
   /** GET: one row per peserta with their meals, as a .csv. */
   mealsExport: `${MAIN_WAM_ADMIN_API}/makan/unduh`,
   /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */
