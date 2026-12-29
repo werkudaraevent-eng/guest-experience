@@ -4,7 +4,7 @@ import { olympicsForAll } from "@/lib/server/main-wam/nilai";
 
 export const dynamic = "force-dynamic";
 
-/** GET: who won each sport of WAM Olympics, for everyone signed in; never the points or the count. */
+/** GET: the medal table of WAM Olympics and who won each sport, for everyone signed in; never the Klasemen points. */
 export async function GET() {
   return handle(async () => {
     await requireMainWamApi();

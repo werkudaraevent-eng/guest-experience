@@ -35,12 +35,16 @@ describe("juara umum", () => {
 });
 
 describe("Hasil WAM Olympics, for everyone", () => {
-  it("names who won each sport, and carries no points and no count", () => {
+  it("counts gold, silver and bronze per kelompok, names who won each sport, and carries no Klasemen points", () => {
     const results = olympicsResults(groups, board([A, B, null], [null, null, null]).sports);
-    expect(results).toEqual({ sports: [
+    expect(results.table.slice(0, 3)).toEqual([
+      { ...groups[0], won: [1, 0, 0], total: 3, place: 1 }, { ...groups[1], won: [0, 1, 0], total: 2, place: 2 }, { ...groups[2], won: [0, 0, 0], total: 0, place: null },
+    ]);
+    expect(results.table).toHaveLength(6);
+    expect(results.sports).toEqual([
       { id: "s0", name: "Cabang 0", winners: [groups[0], groups[1], null] },
       { id: "s1", name: "Cabang 1", winners: [null, null, null] },
-    ] });
+    ]);
   });
 
   it("is opened from the session the sports are played in", () => {

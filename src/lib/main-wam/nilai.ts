@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEDALS } from "./olympics-session";
 
 /*
  * Points the panitia give by hand (owner, 29 Dec 2026). WAM Olympics: juara 1, 2 and 3 of each sport, added up to
@@ -7,8 +8,7 @@ import { z } from "zod";
  * klasemen.ts. Pure.
  */
 
-/** What juara 1, 2 and 3 of a sport are worth in the count towards juara umum (never Klasemen points). */
-export const MEDALS = [3, 2, 1] as const;
+export { MEDALS };
 /** The most a kelompok gets here: as much as Karaoke or a judged vote, so one slip of the finger never decides the Klasemen. */
 export const MANUAL_MAX = 1000;
 export const SPORTS_MAX = 6;
@@ -38,9 +38,14 @@ export type OlympicsBoard = {
   locked: boolean;
 };
 
-/** What everyone may see (owner, 29 Dec 2026): who won each sport. No sum and no juara umum, which stay a surprise. */
-export type OlympicsResults = { sports: (Sport & { winners: Three<ScoreGroup | null> })[] };
+/** A line of the medal table: how many gold, silver and bronze, what they add up to (MEDALS) and the place that gives. */
+export type MedalRow = ScoreGroup & { won: Three<number>; total: number; place: number | null };
+/** What everyone may see (owner, 29 Dec 2026): the medal table and who won each sport. No Klasemen points, which are another number. */
+export type OlympicsResults = { table: MedalRow[]; sports: (Sport & { winners: Three<ScoreGroup | null> })[] };
 export const olympicsResults = (groups: ScoreGroup[], sports: OlympicsBoard["sports"]): OlympicsResults => ({
+  table: olympicsRows({ groups, sports, points: [0, 0, 0] }).map(({ id, number, name, medals, place }) => ({
+    id, number, name, place, total: medals, won: [0, 1, 2].map(at => sports.filter(({ winners }) => winners[at] === id).length) as Three<number>,
+  })),
   sports: sports.map(({ id, name, winners }) => ({ id, name, winners: winners.map(won => groups.find(group => group.id === won) ?? null) as Three<ScoreGroup | null> })),
 });
 

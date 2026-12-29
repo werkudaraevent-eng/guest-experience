@@ -49,7 +49,7 @@ export async function olympicsBoard(): Promise<OlympicsBoard> {
   return { groups, ...saved, manual: typed.some(row => row.reason === MANUAL_REASON.olympics), locked: !!lock };
 }
 
-/** Hasil WAM Olympics for everyone: only who won each sport, never the points or the count. */
+/** Hasil WAM Olympics for everyone: the medals and who won each sport, never the Klasemen points. */
 export async function olympicsForAll(): Promise<OlympicsResults> {
   const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
   return olympicsResults(groups, sports);
