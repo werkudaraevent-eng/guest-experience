@@ -136,7 +136,7 @@ async function wholeManifest(context: MainWamContext, head: MosaicHead, mark: st
   if (!placed.length) { const demo = await demoMosaic(empty); return demo ? { ...demo, version: head.version } : empty; }
   const marks = sheetMarks(placed.map(({ item }) => item), text => createHash("sha256").update(text).digest("hex").slice(0, 16));
   const sheets = Array.from({ length: Math.max(...marks.keys()) + 1 }, (_, sheet) => { const mark = marks.get(sheet); return mark ? mainWamApi.mosaicSheet(sheet, mark) : null; });
-  const tiles: MosaicTile[] = placed.map(({ item, cell }) => ({ cell, id: knownId(item), src: null, mine: item.owner_id === viewer.id, seq: item.seq, ...(item.source === "momen" ? {} : { other: true }) }));
+  const tiles: MosaicTile[] = placed.map(({ item, cell }) => ({ cell, id: knownId(item), src: null, mine: item.owner_id === viewer.id, seq: item.seq, lum: item.lum, ...(item.source === "momen" ? {} : { other: true }) }));
   return {
     ...empty, tiles, sheets, filled: tiles.length, people: new Set(placed.map(({ item }) => item.owner_id).filter(Boolean)).size, mine: tiles.filter(tile => tile.mine).length,
     complete: tiles.length >= MOSAIC_GOAL,

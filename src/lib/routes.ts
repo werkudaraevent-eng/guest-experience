@@ -806,6 +806,8 @@ export const mainWamApi = {
   mosaicPhoto: (id: string) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}`,
   /** GET: that photo's large file (a redirect); `download` = as a file to save. */
   mosaicPhotoFile: (id: string, download = false) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}/berkas${mwQuery({ unduh: download ? "1" : undefined })}`,
+  /** GET: a lighter copy of that photo, for the zoomed-in Mozaik. */
+  mosaicPhotoView: (id: string, size: "kecil" | "sedang") => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
 
   /* C · panitia and BOD */
   /** PATCH {action: "jam" | "tempat" | "batal" | "kembali", version, …}: Ubah jam (K03), pindah tempat, batal/kembalikan; panitia. `version` = updated_at (409 bila sudah berubah). */

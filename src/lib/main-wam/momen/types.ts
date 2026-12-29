@@ -85,6 +85,8 @@ export type MosaicTile = {
   cell: number; id: string; src: string | null; mine: boolean;
   /** Its number, when the pictures come in sheets (manifest.sheets): where its picture is. */
   seq?: number;
+  /** How light it is, 0 to 255 (missing: not known). */
+  lum?: number;
   /** Not a Momen photo (a game's, a photographer's): its details and file have their own address. */
   other?: boolean;
 };

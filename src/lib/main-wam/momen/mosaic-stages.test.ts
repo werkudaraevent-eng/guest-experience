@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boldCells, fillOrder, MOSAIC_GOAL, MOSAIC_STAGES, placeEntries, SHEET_COUNT, SHEET_TILES, sheetOf, sheetSpot, stageFor } from "./mosaic-stages";
+import { boldCells, cellsInView, fillOrder, lightFor, lightLeft, maxZoom, MOSAIC_GOAL, MOSAIC_STAGES, placeEntries, SHEET_COUNT, SHEET_TILES, sharpnessFor, sheetOf, sheetSpot, stageFor, zoomStep } from "./mosaic-stages";
 
 const letters = (cells: string) => cells.replace(/\./g, "").length;
 const entries = (count: number, lum = (seq: number) => (seq * 37) % 256) => Array.from({ length: count }, (_, seq) => ({ seq, lum: lum(seq) }));
@@ -46,9 +46,24 @@ describe("where a photo sits", () => {
 
   it("keeps a photo in its cell while others come and go", () => {
     const some = entries(100), first = placeEntries(some, grid, cells, "WAM 2026");
-    expect(placeEntries(entries(300), grid, cells, "WAM 2026").slice(0, 100)).toEqual(first);
+    expect(placeEntries(entries(need), grid, cells, "WAM 2026").slice(0, 100)).toEqual(first);
     const without = some.filter(entry => entry.seq !== 40);
     expect(placeEntries(without, grid, cells, "WAM 2026")).toEqual(first.filter((_, index) => index !== 40));
+  });
+
+  it("moves only a few photos when one more comes in after the letters are full", () => {
+    for (const count of [need, 400, 500]) {
+      const before = placeEntries(entries(count), grid, cells, "WAM 2026"), after = placeEntries(entries(count + 1), grid, cells, "WAM 2026");
+      expect(before.filter((cell, index) => cell !== after[index]).length).toBeLessThan(12);
+    }
+  });
+
+  it("makes the letters of the darkest photos as soon as there are more than the letters hold", () => {
+    const all = entries(400), placed = placeEntries(all, grid, cells, "WAM 2026");
+    expect(new Set(placed).size).toBe(400);
+    const lums = (letter: boolean) => all.filter((_, index) => (cells[placed[index]!] !== ".") === letter).map(entry => entry.lum);
+    expect(lums(true)).toHaveLength(need);
+    expect(Math.max(...lums(true))).toBeLessThanOrEqual(Math.min(...lums(false)));
   });
 
   it("gives a photo whose number is past the grid a free cell, never one twice", () => {
@@ -65,6 +80,28 @@ describe("where a photo sits", () => {
     const outside = all.filter((_, index) => cells[placed[index]!] === ".").map(entry => entry.lum);
     expect(inside).toHaveLength(need);
     expect(Math.max(...inside)).toBeLessThanOrEqual(Math.min(...outside));
+  });
+
+  it("helps the text with a little light only: none for a photo that fits, never more than the cap, gone once zoomed in", () => {
+    expect([lightFor(true, 30), lightFor(false, 230)]).toEqual([0, 0]);
+    expect([lightFor(true, 200), lightFor(false, 20)]).toEqual([0.25, 0.4]);
+    expect(lightFor(true, 60)).toBeCloseTo(1 - 55 / 60);
+    expect([lightLeft(6), lightLeft(32), lightLeft(60)]).toEqual([1, 0.5, 0]);
+  });
+
+  it("zooms by halves and doubles between the whole and about one photo", () => {
+    expect(maxZoom(56)).toBe(35);
+    expect([1, 2, 16, 32].map(zoom => zoomStep(zoom, 1, 35))).toEqual([2, 4, 35, 35]);
+    expect([35, 4, 2].map(zoom => zoomStep(zoom, -1, 35))).toEqual([17.5, 2, 1]);
+  });
+
+  it("asks for a sharp copy only when few enough photos are on the screen", () => {
+    expect(sharpnessFor(6, 3, 2016)).toBe("lembar");
+    expect(sharpnessFor(40, 3, 60)).toBe("kecil");
+    expect(sharpnessFor(90, 1, 250)).toBe("lembar");
+    expect(sharpnessFor(210, 3, 4)).toBe("besar");
+    expect(cellsInView({ left: 100, top: 0, width: 50, height: 30 }, { left: 0, top: 0, pitch: 10 }, 56, 36)).toEqual({ fromColumn: 10, toColumn: 15, fromRow: 0, toRow: 3 });
+    expect(cellsInView({ left: 0, top: 0, width: 9999, height: 9999 }, { left: 2, top: 2, pitch: 10 }, 56, 36)).toEqual({ fromColumn: 0, toColumn: 55, fromRow: 0, toRow: 35 });
   });
 
   it("finds its picture on the sheets", () => {

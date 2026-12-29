@@ -96,6 +96,12 @@ describe("the Mozaik of every photo", () => {
     expect(sent.slice(2).map(row => row.tile)).toEqual([null, null]);
   });
 
+  it("measures lightness as the eye does, not by one colour: red is dark, green is light", async () => {
+    const [red, green] = await Promise.all(["#ff0000", "#00ff00"].map(async colour => (await items.smallCopy(await picture(colour)))!.lum));
+    expect(red).toBeLessThan(70);
+    expect(green).toBeGreaterThan(165);
+  });
+
   it("puts nothing aside when the storage cannot be reached at all", async () => {
     pending = [{ source: "bebas", source_id: "s", owner_id: "ani", file_key: "hilang" }];
     expect(await items.takeIn(300)).toBe(0);
@@ -112,6 +118,21 @@ describe("the Mozaik of every photo", () => {
     expect(at(32, 32)[0]).toBeGreaterThan(200); expect(at(32, 32)[2]).toBeLessThan(60);
     expect(at(2 * 64 + 32, 64 + 32)[2]).toBeGreaterThan(200);
     expect(await items.mosaicSheet(7, "bbbbbbbb")).toBeNull();
+  });
+
+  it("gives the zoomed-in canvas a light copy: made here for a game's photo, the album's own small files for a photographer's", async () => {
+    files = { "main-wam/bingo/besar.jpg": new Uint8Array(await sharp({ create: { width: 1280, height: 1600, channels: 3, background: "#884422" } }).jpeg().toBuffer()) };
+    tables.mw_mosaic_items = [item(0), item(1, { source: "fotografer", owner_id: null })];
+    tables.mw_mosaic_sources = [{ source: "bingo", source_id: "asal-0" }, { source: "fotografer", source_id: "asal-1" }];
+    tables.mw_bingo_submissions = [{ id: "asal-0", file_key: "main-wam/bingo/besar.jpg", created_at: "2027-01-06T13:00:00Z", cell: null }];
+    tables.mw_photographer_photos = [{ id: "asal-1", file_key: "b", medium_key: "m", thumb_key: "t", created_at: "2027-01-06T13:00:00Z", album: null, by: { name: "Rina" } }];
+    const small = await items.mosaicPhotoView("item-0", "kecil");
+    expect("bytes" in small && await sharp(small.bytes).metadata()).toMatchObject({ width: 384, height: 480 });
+    expect(await items.mosaicPhotoView("item-0", "sedang")).toMatchObject({ address: "https://r2/main-wam/bingo/besar.jpg" });
+    expect(await items.mosaicPhotoView("item-1", "kecil")).toMatchObject({ address: "https://r2/t" });
+    expect(await items.mosaicPhotoView("item-1", "sedang")).toMatchObject({ address: "https://r2/m" });
+    tables.mw_mosaic_sources = [];
+    await expect(items.mosaicPhotoView("item-0", "kecil")).rejects.toMatchObject({ status: 404 });
   });
 
   it("opens a game's photo with who sent it and of what, and answers 404 once it may not be shown", async () => {

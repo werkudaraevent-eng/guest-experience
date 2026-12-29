@@ -16,7 +16,7 @@ let detailAnswer: PhotoDetail | Error = { id: "x", owner: { name: "Sari" }, mine
 const request = vi.fn(async (...args: unknown[]) => { void args; if (detailAnswer instanceof Error) throw detailAnswer; return { data: detailAnswer, message: "" }; });
 vi.mock("@/components/pra-wam/api", () => ({ praWamRequest: (...args: unknown[]) => request(...args), errorText: () => "Gagal." }));
 
-const { MosaicCanvas, TAP_WAIT_MS } = await import("./MosaicCanvas");
+const { gapAt, MosaicCanvas, TAP_WAIT_MS } = await import("./MosaicCanvas");
 const { Mosaic } = await import("./Mosaic");
 
 class TestPointerEvent extends MouseEvent {
@@ -41,7 +41,7 @@ const JPEG_NO_EXIF = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0
 const manifest = sampleMosaic();
 const withPhoto = (m: MosaicManifest) => m.tiles.filter(tile => m.cells[tile.cell] !== ".");
 /** The point (in the canvas box, zoom 1) where a cell is. */
-function centre(m: MosaicManifest, cell: number, gap = 1) {
+function centre(m: MosaicManifest, cell: number, gap = gapAt(1)) {
   const geometry = gridGeometry({ width: 340 - 4, height: 245 - 4 }, m.columns, m.rows, gap);
   return { x: geometry.left + 2 + (cell % m.columns) * (geometry.cell + gap) + geometry.cell / 2, y: geometry.top + 2 + Math.floor(cell / m.columns) * (geometry.cell + gap) + geometry.cell / 2 };
 }
@@ -92,7 +92,7 @@ describe("a tap on a Mozaik cell", () => {
     tapAt(centre(manifest, tile.cell));
     fireEvent.doubleClick(region());
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(onZoom).toHaveBeenCalledWith(2);
+    expect(onZoom).toHaveBeenCalledWith(4);
     expect(onOpen).not.toHaveBeenCalled();
   });
 

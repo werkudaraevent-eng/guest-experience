@@ -60,13 +60,14 @@ async function readItems(): Promise<MosaicItemRow[]> {
   return data ?? [];
 }
 
-/** The small copy of a picture and how light it is (0 to 255); null when the bytes are not a picture. */
+/** The small copy of a picture (its middle, as the canvas crops the sharp one that takes its place when zoomed in) and how light it is (0 to 255); null when the bytes are not a picture. */
 export async function smallCopy(bytes: Uint8Array): Promise<{ tile: string; lum: number } | null> {
   try {
     const sharp = (await import("sharp")).default;
-    const small = await sharp(Buffer.from(bytes)).rotate().resize(SHEET_TILE_PX, SHEET_TILE_PX, { fit: "cover", position: "attention" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
-    const grey = await sharp(small).greyscale().stats();
-    return { tile: small.toString("base64"), lum: Math.round(grey.channels[0].mean) };
+    const small = await sharp(Buffer.from(bytes)).rotate().resize(SHEET_TILE_PX, SHEET_TILE_PX, { fit: "cover" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+    // stats() looks at the picture given, not at what the pipeline makes of it: so the lightness is worked out from its colours.
+    const [red, green, blue] = (await sharp(small).stats()).channels.map(channel => channel.mean);
+    return { tile: small.toString("base64"), lum: Math.round(0.2126 * red + 0.7152 * (green ?? red) + 0.0722 * (blue ?? red)) };
   } catch { return null; }
 }
 
@@ -144,7 +145,7 @@ const FROM: Record<string, { table: string; columns: string; title: (row: Record
   bingo: { table: "mw_bingo_submissions", columns: "file_key,created_at,cell:mw_bingo_cells(title)", title: row => ((row.cell as Joined)?.title as string) ?? null },
   wahana: { table: "mw_wahana_submissions", columns: "file_key,created_at,ride:mw_wahana_rides(name)", title: row => ((row.ride as Joined)?.name as string) ?? null },
   bebas: { table: "mw_free_photos", columns: "file_key,created_at,ride_name", title: row => (row.ride_name as string) ?? null },
-  fotografer: { table: "mw_photographer_photos", columns: "file_key:big_key,created_at:taken_at,album:mw_photographer_albums(title),by:mw_photographers(name)", title: row => ((row.album as Joined)?.title as string) ?? null },
+  fotografer: { table: "mw_photographer_photos", columns: "file_key:big_key,medium_key,thumb_key,created_at:taken_at,album:mw_photographer_albums(title),by:mw_photographers(name)", title: row => ((row.album as Joined)?.title as string) ?? null },
 };
 const notFound = () => new ServiceError(404, "Foto tidak ditemukan.");
 
@@ -161,7 +162,7 @@ async function original(id: string) {
   ]);
   if (allowed.error || !allowed.data || row.error || !row.data) throw notFound();
   const found = row.data as unknown as Record<string, unknown>;
-  return { item, key: String(found.file_key), takenAt: String(found.created_at), title: from.title(found), by: ((found.by as Joined)?.name as string) ?? null };
+  return { item, found, key: String(found.file_key), takenAt: String(found.created_at), title: from.title(found), by: ((found.by as Joined)?.name as string) ?? null };
 }
 
 export async function mosaicPhotoDetail(viewer: MainWamViewer, id: string): Promise<PhotoDetail> {
@@ -175,4 +176,30 @@ export async function mosaicPhotoAddress(id: string, options: { download?: boole
   const address = await viewAddress(key, "besar", Date.now(), options.download ? photoFileName(takenAt, { fallback: id }) : undefined);
   if (!address) throw notFound();
   return { address, cacheSeconds: redirectSeconds("besar") };
+}
+
+/** The sizes the zoomed-in canvas shows: `kecil` for some dozens of photos on the screen, `sedang` when one nearly fills it. */
+export type MosaicViewSize = "kecil" | "sedang";
+/** The long side of a game photo's small view, as Momen keeps its own (480 px). */
+const SMALL_VIEW_PX = 480;
+
+/**
+ * A photo for the zoomed-in canvas. A photographer's has its own smaller files. A game's has only the large one (at most some
+ * 500 KB): `sedang` is that file, `kecil` is made from it here, so that a screen of forty stays light on mobile data.
+ */
+export async function mosaicPhotoView(id: string, size: MosaicViewSize): Promise<{ address: string; cacheSeconds: number } | { bytes: Buffer; cacheSeconds: number }> {
+  const { item, found, key } = await original(id);
+  const own = item.source === "fotografer" ? String(size === "kecil" ? found.thumb_key : found.medium_key) : size === "sedang" ? key : null;
+  const policy = size === "kecil" ? "kecil" : "besar";
+  const cacheSeconds = redirectSeconds(policy);
+  if (own) {
+    const address = await viewAddress(own, policy);
+    if (!address) throw notFound();
+    return { address, cacheSeconds };
+  }
+  const file = await readObject(key).catch(() => null);
+  if (!file) throw notFound();
+  const sharp = (await import("sharp")).default;
+  const bytes = await sharp(Buffer.from(file.bytes)).rotate().resize(SMALL_VIEW_PX, SMALL_VIEW_PX, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer().catch(() => { throw notFound(); });
+  return { bytes, cacheSeconds };
 }
