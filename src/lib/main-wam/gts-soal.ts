@@ -44,13 +44,13 @@ function startAt(place: { row: number; col: number }, size: number, each: number
   return start(place.row, place.col, rowStep);
 }
 
-/** Each level's question for one person; a level the bank has no question left for is left out. `taken`: the levels already started. */
+/** Each level's question for one person; a level the bank has no question left for is left out. `taken`: the levels already started. `skip`: questions this person never gets; they stay in the bank, so nobody else's questions move. */
 export function assignQuestions(input: {
-  sessionId: string; employeeId: string; seat: string; levels: readonly { level: number; grid: number }[]; pool: GtsPool; taken: ReadonlyMap<number, string>;
+  sessionId: string; employeeId: string; seat: string; levels: readonly { level: number; grid: number }[]; pool: GtsPool; taken: ReadonlyMap<number, string>; skip?: readonly string[];
 }): Map<number, string> {
   const { sessionId, levels, taken } = input;
   const out = new Map<number, string>();
-  const used = new Set(taken.values());
+  const used = new Set([...taken.values(), ...(input.skip ?? [])]);
   const own = hash(input.employeeId);
   const place = seatPlace(input.seat) ?? { row: own % 997, col: Math.floor(own / 997) % 4 };
   for (const hard of [false, true]) {

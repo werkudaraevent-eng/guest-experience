@@ -349,6 +349,58 @@ describe("soal acak per peserta", () => {
     expect([...seen].filter(easy).sort()).toEqual([1, 2]);
   });
 
+  describe("Guess the Person never asks someone for themselves", () => {
+    const SEATS = ["4A", "4B", "4C", "4D", "5A", "5B", "6A", "6C", ""];
+    const five = [1, 2, 3, 4, 5].map(n => ({ text: `Kebiasaan ${n}`, image_key: null }));
+    const colleague = (n: number, name = `Rekan ${n}`) => spotRow(n, { name, category: "teman", clues: five });
+    beforeEach(() => {
+      people.set(ME, { id: ME, name: "Sekar", fullName: "Sekar Contoh", department: "", photo: null, active: true });
+      people.set(OTHER, { id: OTHER, name: "Bima", fullName: "Bima Contoh", department: "", photo: null, active: true });
+      spots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => colleague(n));
+    });
+    afterEach(() => { people.delete(ME); people.delete(OTHER); });
+    const asked = async () => {
+      const { loadGts } = await import("./gts");
+      newRequest(false);
+      return (await loadGts(context(), NOW)).sessions[0].levels.map(level => level.question);
+    };
+
+    it.each(["Sekar Contoh", "sekar"])("written as %s in Admin: five others from every seat, none twice", async name => {
+      const before: (string | null | undefined)[][] = [];
+      for (const seat of SEATS) { seats.mine = seat && `Kursi ${seat}`; before.push(await asked()); }
+      expect(before.flat()).toContain("spot-3");
+      spots = spots.map(row => (row.id === "spot-3" ? colleague(3, name) : row));
+      for (const seat of SEATS) {
+        seats.mine = seat && `Kursi ${seat}`;
+        const mine = await asked();
+        expect(mine).not.toContain("spot-3");
+        expect(new Set(mine).size).toBe(5);
+      }
+    });
+
+    it("starts the same question the list showed, and keeps one that was already started", async () => {
+      const { playGts } = await import("./gts");
+      spots = spots.map(row => (row.id === "spot-3" ? colleague(3, "Sekar Contoh") : row));
+      const listed = await asked();
+      await playGts(context(), { action: "mulai", sessionId: SESSION, level: 1 }, NOW);
+      const saved = fake.queries.find(q => q.table === "mw_gts_attempts" && first(q) === "upsert")!;
+      expect(saved.calls[0][1]).toMatchObject({ spot_id: listed[0] });
+      tries = [{ id: ATTEMPT, session_id: SESSION, level: 1, created_at: ago(30), duration_sec: 0, guessed_spot: null, guess_correct: false, points: 0, spot_id: "spot-3", clues: 1 }];
+      expect((await asked())[0]).toBe("spot-3");
+    });
+
+    it("is one shorter for them when there is nobody else left, and the panitia see them done after those", async () => {
+      const { loadGtsControl } = await import("./gts");
+      bank = [];
+      spots = spots.map(row => (row.id === "spot-3" ? colleague(3, "Sekar Contoh") : row));
+      expect(await asked()).toHaveLength(4);
+      tries = [1, 2, 3, 4].flatMap(level => [ME, OTHER].map(employee_id => ({ session_id: SESSION, level, employee_id, group_id: GROUP, guessed_spot: "[]", points: 0 })));
+      newRequest(false);
+      const rows = (await loadGtsControl(NOW)).sessions[0].people;
+      expect(rows.map(row => [row.name, row.state, row.done, row.of]).sort()).toEqual([["Bima Contoh", "main", 4, 5], ["Sekar Contoh", "selesai", 4, 4]]);
+    });
+  });
+
   it("saves the question with the start, sends it back, and scores the guess against it", async () => {
     const { playGts } = await import("./gts");
     const [mine] = await photos();
