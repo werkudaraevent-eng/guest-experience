@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import type { Move } from "@/lib/main-wam/admin/group-moves";
@@ -27,6 +28,7 @@ export const errorText = (error: unknown) => (error instanceof PanitiaError ? er
 
 /** JSON in and out. A session that ended reloads the page, so the gate sends the person to sign in and back. */
 export async function panitiaRequest<T>(url: string, init: { method?: string; json?: unknown } = {}): Promise<T> {
+  noteChange(init.method);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -36,6 +38,7 @@ export async function panitiaRequest<T>(url: string, init: { method?: string; js
   } catch {
     throw new PanitiaError("Tidak ada koneksi. Coba lagi saat sinyal kembali.");
   }
+  noteChange(init.method);
   let result: { ok?: boolean; data?: T; message?: string; fieldErrors?: Record<string, string[]> };
   try { result = await response.json(); } catch { throw new PanitiaError("Server belum dapat memberikan jawaban. Coba lagi sebentar.", response.status); }
   if (response.status === 401 && typeof window !== "undefined") window.location.reload();

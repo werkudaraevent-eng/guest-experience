@@ -8,7 +8,7 @@ import { callName } from "@/lib/pra-wam/call-name";
 import { createPrivilegedClient } from "../supabase/admin";
 import { currentMember, type Member } from "../pra-wam/session";
 import { currentForm } from "../pra-wam/questionnaire";
-import { sharedRead } from "../shared-read";
+import { sharedRead, shortWord } from "../shared-read";
 import { demoPlaceFor, readDemoRole } from "./demo";
 import { mainWamPeople } from "./people";
 import { gateTesterIds, readMainWamSettings } from "./settings";
@@ -36,6 +36,10 @@ const groupsByPerson = sharedRead(async (): Promise<Map<string, ViewerGroup>> =>
   }
   return out;
 });
+/** Changes when a kelompok's name or its people do; the same read the screens draw it from. Throws on a failure. */
+export async function viewerGroupsWord(): Promise<string> {
+  return shortWord([...(await groupsByPerson())].map(([id, group]) => [id, group.number, group.name, group.coordinator]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+}
 /** Admin changed the kelompok or who is in them: this server shows it at once. */
 export const viewerGroupsChanged = () => groupsByPerson.clear();
 

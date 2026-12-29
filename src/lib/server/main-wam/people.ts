@@ -6,6 +6,7 @@ import type { MwPerson } from "@/lib/main-wam/types";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listPeople } from "../pra-wam/appraisal";
+import { sharedRead } from "../shared-read";
 import { demoOn } from "./demo";
 import { wamStaff } from "./staff";
 
@@ -32,8 +33,14 @@ async function photosUncached(): Promise<Map<string, string>> {
   return out;
 }
 
+/**
+ * The names and departments, one read for all who ask within a few seconds (shared-read.ts). The photos are read each time:
+ * whoever changes theirs must see it at once, whichever server answers.
+ */
+const sharedNames = sharedRead(() => listPeople());
+
 async function peopleUncached(): Promise<Map<string, MwPerson & { fullName: string; active: boolean }>> {
-  const [people, photos, demo] = await Promise.all([listPeople(), photosUncached(), demoOn()]);
+  const [people, photos, demo] = await Promise.all([sharedNames(), photosUncached(), demoOn()]);
   const map = new Map(people.map(person => [person.id, { id: person.id, name: person.name, fullName: person.fullName, department: person.department, active: person.active, photo: photos.get(person.id) ?? null }]));
   // Mode demo: the sample's made-up people can be looked up too (a sample group's members, a sample photo's owner); they never replace a real one.
   if (demo) for (const person of Object.values(samplePeople)) if (!map.has(person.id)) map.set(person.id, { ...person, active: true, photo: null });

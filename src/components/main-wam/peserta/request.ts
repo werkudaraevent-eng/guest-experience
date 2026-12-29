@@ -1,3 +1,4 @@
+import { noteChange } from "@/lib/main-wam/changes";
 import { activeLang, t, translateKnown } from "@/lib/main-wam/i18n";
 import { mainWamPath, praWamApi } from "@/lib/routes";
 
@@ -18,6 +19,7 @@ const SIGNING_IN = [praWamApi.login, praWamApi.password, praWamApi.forgot];
 
 export async function mwRequest<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<{ data: T; message: string }> {
   const { json, ...rest } = init;
+  noteChange(rest.method);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -28,6 +30,7 @@ export async function mwRequest<T>(url: string, init: RequestInit & { json?: unk
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     throw new MwRequestError(t(activeLang(), offline ? "err.offline" : "err.noConnection"), 0, undefined, true);
   }
+  noteChange(rest.method);
   let result: { ok?: boolean; data?: T; message?: string; fieldErrors?: Record<string, string[]> };
   try { result = await response.json(); } catch { throw new MwRequestError(t(activeLang(), "err.serverSilent"), response.status); }
   if (response.status === 401 && !SIGNING_IN.includes(url) && typeof window !== "undefined") {

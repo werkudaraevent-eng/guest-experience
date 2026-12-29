@@ -19,7 +19,7 @@ function from(table: string) {
   seen.push(call);
   const chain: Record<string | symbol, unknown> = new Proxy({}, {
     get(_t, prop) {
-      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : table === "mw_vote_sessions" ? vote : trips);
+      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : table === "mw_vote_sessions" ? vote : table === "mw_trips" ? trips : { data: null, count: null, error: null });
       return (...args: unknown[]) => { call.ops.push([String(prop), args]); return chain; };
     },
   });
@@ -74,7 +74,7 @@ describe("scheduleVersion", () => {
 
   it("a table that does not exist yet is just 'nothing'; any other failure is an error (the phone ignores it)", async () => {
     trips = { data: null, count: null, error: { message: "relation \"public.mw_trips\" does not exist", code: "42P01" } };
-    expect(await scheduleVersion()).toMatch(/\|-$/);
+    expect(await scheduleVersion()).toMatch(/^s40@[^|]*\|-\|/);
     sessions = { data: null, count: null, error: { message: "boom", code: "XX000" } };
     await expect(scheduleVersion()).rejects.toBeTruthy();
   });

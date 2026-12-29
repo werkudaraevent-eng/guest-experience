@@ -4,6 +4,7 @@
  * the texts the dictionary knows are said in the language on screen.
  */
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { activeLang, t, translateKnown } from "@/lib/main-wam/i18n";
 
 export class MisiError extends Error {
@@ -14,6 +15,7 @@ export class MisiError extends Error {
 }
 
 export async function misiRequest<T>(url: string, init: { method?: string; json?: unknown } = {}): Promise<{ data: T; message: string }> {
+  noteChange(init.method);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -23,6 +25,7 @@ export async function misiRequest<T>(url: string, init: { method?: string; json?
   } catch {
     throw new MisiError(t(activeLang(), "srv.noSignal"), 0, true);
   }
+  noteChange(init.method);
   let result: { ok?: unknown; data?: T; message?: unknown } = {};
   try { result = await response.json(); } catch { /* not JSON */ }
   const answered = !!result && typeof result === "object" && typeof result.ok === "boolean";

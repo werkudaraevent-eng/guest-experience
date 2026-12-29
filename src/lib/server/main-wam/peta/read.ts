@@ -3,7 +3,7 @@ import { cache } from "react";
 import { HOTEL_DEFAULT, type MapCenter } from "@/lib/main-wam/peta/geo";
 import { participantPlaces, type PlacedPlace } from "@/lib/main-wam/peta/places";
 import { resolvePeta, seedPlaces, type PetaData } from "@/lib/main-wam/peta/resolve";
-import { readCenterRow, readPlaceRows } from "./store";
+import { shownCenterRow, shownPlaceRows } from "./store";
 
 /*
  * What the participant's map reads (KONTRAK 47). The tables when they are there, the bundled places while they are not
@@ -13,7 +13,7 @@ import { readCenterRow, readPlaceRows } from "./store";
 
 export const loadPeta = cache(async (): Promise<PetaData> => {
   try {
-    const [places, center] = await Promise.all([readPlaceRows(), readCenterRow()]);
+    const [places, center] = await Promise.all([shownPlaceRows(), shownCenterRow()]);
     return resolvePeta({ placeRows: places.data, placesMigrated: places.migrated, centerRow: center.data, centerMigrated: center.migrated });
   } catch (error) {
     console.warn("main-wam peta: memakai tempat bawaan karena database tidak menjawab", error instanceof Error ? error.message : error);

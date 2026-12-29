@@ -3,14 +3,16 @@ import type { MainWamSettings } from "@/lib/main-wam/types";
 import { isSupabaseConfigured } from "../../config";
 import { databaseError } from "../../http";
 import { createPrivilegedClient } from "../../supabase/admin";
-import { sharedRead } from "../../shared-read";
+import { sharedRead, shortWord } from "../../shared-read";
 import { mwMissing } from "../errors";
-import { readMainWamSettings } from "../settings";
+import { missionSettings } from "../misi/read";
+import { settingsOrThrow } from "../settings";
+import { viewerGroupsWord } from "../viewer";
 
 /*
  * What an open app asks every half minute (GET mainWamApi.scheduleVersion): one short word that changes
  * whenever a published session or a travel step is saved (time, place, status, a new or removed one), so
- * the phone reloads its screen only when there is something new. Two small reads, no person's data.
+ * the phone reloads its screen only when there is something new. A few small reads, no person's data.
  * A draft does not count (the admin's draft is not the participant's news); publishing or taking one
  * back does (its status moves the row's version and the count of published ones). An open Vote umum is
  * part of the word too: Beranda then shows its card on every open phone while the few minutes last.
@@ -34,21 +36,27 @@ const voteWord = (read: { data: { id: string; closes_at: string | null }[] | nul
 };
 
 /**
- * Switches that change what is shown, not rows (the spill of Gelar Karya while closed, the room numbers once shared): the open
- * apps must reload for them. From the same settings the page is drawn with (they are kept a few seconds): a word newer than the
- * page beside it would tell the phone it already has what it does not show.
+ * What Admin and panitia set that is not a row of the schedule: the modules, the event's facts and contacts, the kelompok
+ * published, the spill of Gelar Karya, the room numbers. The phones keep Saya and what is under it for a few minutes, so they
+ * learn of a change here. From the same settings the page is drawn with (they are kept a few seconds): a word newer than the
+ * page beside it would tell the phone it already has what it does not show. Left out: what no participant's screen draws
+ * (the TV links change all evening, and each change would make every phone reload), and the dates of the event, which are empty
+ * when their own read fails. A failed read throws: a busy database must not look like a change and make every phone reload.
  */
-const switchWord = ({ moduleConfig }: MainWamSettings): string => `${moduleConfig.spill ? "|g" : ""}${moduleConfig.nomorKamar ? "|k" : ""}`;
+const settingsWord = ({ modules, event: { name, venue, hotel, address, checkInAt, checkOutAt }, contacts, groupsPublished, moduleConfig: { spill, nomorKamar, klasemenTampil, demo } }: MainWamSettings): string =>
+  shortWord([modules, name, venue, hotel, address, checkInAt, checkOutAt, contacts, groupsPublished, spill, nomorKamar, klasemenTampil, demo]);
 
 export async function scheduleVersion(now = new Date()): Promise<string> {
   if (!isSupabaseConfigured()) return "-";
-  const [sessions, trips, vote, settings] = await Promise.all([
+  const [sessions, trips, vote, settings, groups, { leaderboardOpen }] = await Promise.all([
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
     db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`).limit(1),
-    readMainWamSettings(),
+    settingsOrThrow(),
+    viewerGroupsWord(),
+    missionSettings(),
   ]);
-  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}${switchWord(settings)}`;
+  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}`;
 }
 
 /** The same word for every phone that asks within a few seconds (shared-read.ts); the frame, which a phone compares it with, reads it now. */

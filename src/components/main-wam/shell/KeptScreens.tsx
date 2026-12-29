@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Component, createContext, startTransition, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { changedSince } from "@/lib/main-wam/changes";
 import css from "./shell.module.css";
 
 /*
@@ -21,7 +22,12 @@ import css from "./shell.module.css";
 /** Older than this, a copy says too little to be worth showing: the skeleton stands in, as on a first visit. */
 export const KEEP_FOR_MS = 60 * 60_000;
 
-/** Back to a screen whose copy is at least this old: ask the server again. A quick look elsewhere costs nothing. */
+/**
+ * Back to a screen whose copy is at least this old: ask the server again. A quick look elsewhere costs nothing. A page whose
+ * content seldom changes says a longer time (`freshFor`, with the same `unstable_dynamicStaleTime`, in seconds, so a tap does
+ * not ask either). Whatever the time: once this phone has saved something, or the schedule's word moved (ScheduleWatch,
+ * router.refresh), every screen is asked again.
+ */
 export const BACK_REFRESH_AFTER_MS = 30_000;
 
 type Copy = { node: ReactNode; at: number };
@@ -49,6 +55,8 @@ class Copies {
     const copy = this.byAddress.get(address);
     return copy ? Date.now() - copy.at : Infinity;
   }
+  /** When the copy was drawn (0: none). */
+  savedAt(address: string): number { return this.byAddress.get(address)?.at ?? 0; }
   isSeen(node: ReactNode): boolean {
     return typeof node === "object" && node !== null && this.seen.has(node);
   }
@@ -139,14 +147,14 @@ function useKeptCopy(address: string): { kept: Kept | null; hosted: boolean } {
 const Place = () => <div className={css.keptPlace} aria-hidden />;
 
 /** Around what a page draws: kept for the next visit, and changed in place when the server answers. */
-export function KeepScreen({ children }: { children: ReactNode }) {
+export function KeepScreen({ children, freshFor = BACK_REFRESH_AFTER_MS }: { children: ReactNode; /** How long the copy stands without asking, in ms. */ freshFor?: number }) {
   const router = useRouter();
   const address = useOpenedAt();
   const { kept, hosted } = useKeptCopy(address);
   const copies = kept?.copies;
   const update = kept?.update;
-  // Back: Next gives the answer it already had, without asking the server. Ask when that was a while ago, so this screen is current too.
-  const [reused] = useState(() => !!copies?.isSeen(children) && copies.age(address) >= BACK_REFRESH_AFTER_MS);
+  // Back, or a tap within the page's `unstable_dynamicStaleTime`: Next gives the answer it already had, without asking the server. Ask when that was a while ago, so this screen is current too.
+  const [reused] = useState(() => !!copies?.isSeen(children) && (copies.age(address) >= freshFor || changedSince(copies.savedAt(address))));
   useEffect(() => { if (reused) router.refresh(); }, [reused, router]);
   useLayoutEffect(() => {
     if (!copies || !update) return;

@@ -1,3 +1,4 @@
+import { noteChange } from "@/lib/main-wam/changes";
 import { activeLang, t } from "@/lib/main-wam/i18n";
 import type { PhotoStart } from "@/lib/main-wam/momen/filters";
 import { afterFailure, nextDue, nextWake, outcomeOf, queueSummary, resetBackoff, type QueueItem } from "@/lib/main-wam/momen/queue";
@@ -18,11 +19,13 @@ export type Answer<T> = { status: number; data: T | null; message: string };
 /** JSON to a Momen API, without leaving the page on 401 (the queue keeps the photo instead). */
 export async function momenFetch<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<Answer<T>> {
   const { json, ...rest } = init;
+  noteChange(rest.method);
   try {
     const response = await fetch(url, {
       ...rest, credentials: "same-origin", cache: "no-store",
       ...(json !== undefined ? { body: JSON.stringify(json), headers: { "Content-Type": "application/json", ...rest.headers } } : {}),
     });
+    noteChange(rest.method);
     const body = await response.json().catch(() => null) as { ok?: boolean; data?: T; message?: string } | null;
     return { status: response.status, data: response.ok && body?.ok ? (body.data ?? null) : null, message: body?.message ?? "" };
   } catch {

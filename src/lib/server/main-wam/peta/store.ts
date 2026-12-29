@@ -1,6 +1,7 @@
 import "server-only";
 import { PETA_MIGRATION } from "@/lib/main-wam/peta/resolve";
 import { createPrivilegedClient } from "../../supabase/admin";
+import { sharedRead } from "../../shared-read";
 import { mwFail, mwMissing, type DbError } from "../errors";
 
 /*
@@ -30,6 +31,10 @@ export async function readCenterRow(): Promise<CenterRow> {
   return { data: (data as Raw | null) ?? null, migrated: true };
 }
 
+/** For showing (the map, Beranda, a photo's place): one read for all who ask within a few seconds. Admin reads the rows themselves. */
+export const shownPlaceRows = sharedRead(readPlaceRows);
+export const shownCenterRow = sharedRead(readCenterRow);
+
 export type PlaceWrite = {
   category?: string; name?: string; address?: string | null; lat?: number; lng?: number; phone?: string | null; hours?: string | null; note?: string | null;
   active?: boolean; sort?: number;
@@ -38,6 +43,7 @@ export type PlaceWrite = {
 export async function insertPlaceRow(row: PlaceWrite & { id: string; category: string; name: string; lat: number; lng: number; sort: number }, actor: string): Promise<Raw> {
   const { data, error } = await db().from("mw_map_places").insert({ ...row, source: "panitia", taken_on: new Date().toISOString().slice(0, 10), updated_by: actor.slice(0, 120) }).select(PLACE_COLUMNS).single();
   if (error) return fail(error);
+  shownPlaceRows.clear();
   return data as Raw;
 }
 
@@ -45,11 +51,13 @@ export async function insertPlaceRow(row: PlaceWrite & { id: string; category: s
 export async function updatePlaceRow(id: string, patch: PlaceWrite, actor: string): Promise<Raw | null> {
   const { data, error } = await db().from("mw_map_places").update({ ...patch, updated_at: new Date().toISOString(), updated_by: actor.slice(0, 120) }).eq("id", id).select(PLACE_COLUMNS).maybeSingle();
   if (error) return fail(error);
+  shownPlaceRows.clear();
   return (data as Raw | null) ?? null;
 }
 
 export async function upsertCenterRow(input: { name: string; lat: number; lng: number }, actor: string): Promise<Raw> {
   const { data, error } = await db().from("mw_map_center").upsert({ id: 1, ...input, updated_at: new Date().toISOString(), updated_by: actor.slice(0, 120) }, { onConflict: "id" }).select("id,name,lat,lng,updated_at").single();
   if (error) return fail(error);
+  shownCenterRow.clear();
   return data as Raw;
 }

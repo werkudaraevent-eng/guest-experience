@@ -74,6 +74,38 @@ it("never tells a phone it has the new screen while the page beside it is still 
   expect((await read.sessionById(KARYA))?.description).not.toBe("Tiap kelompok memaparkan karya.");
 });
 
+describe("what the phones keep for a few minutes (Saya and below) also moves the word", () => {
+  let row: Record<string, unknown>, members: string[], open: boolean, down: string;
+  const word = async () => { newRequest(); return scheduleVersion(); };
+  beforeEach(() => {
+    row = { mode: "semua", module_config: {}, modules: {}, groups_published_at: "2026-12-01T00:00:00Z" }; members = ["p1"]; open = false; down = "";
+    fake.answer = q => {
+      if (q.table === down) return { data: null, error: { code: "XX000", message: "timeout" } };
+      if (q.table === "mw_settings") return { data: [row] };
+      if (q.table === "mw_groups") return { data: [{ id: "g1", number: 1, name: "Satu", mw_group_members: members.map(employee_id => ({ employee_id, coordinator: false })) }] };
+      if (q.table === "mw_mission_settings") return { data: [{ leaderboard_open: open }] };
+      return { data: [] };
+    };
+  });
+
+  it("a module, the room numbers, a kelompok's people and the ranking do; the TV links and a second look do not", async () => {
+    const words = [await word()];
+    expect(await word()).toBe(words[0]);
+    row = { ...row, module_config: { layar: { versi: 4 } } };
+    expect(await word()).toBe(words[0]);
+    row = { ...row, modules: { mozaik: true } }; words.push(await word());
+    row = { ...row, module_config: { nomorKamar: true } }; words.push(await word());
+    members = ["p1", "p2"]; words.push(await word());
+    open = true; words.push(await word());
+    expect(new Set(words).size).toBe(words.length);
+  });
+
+  it.each(["mw_settings", "mw_groups", "mw_mission_settings"])("a failed read of %s is an error, never a change that makes every phone reload", async table => {
+    down = table;
+    await expect(word()).rejects.toBeTruthy();
+  });
+});
+
 it("nothing new reads the rundown past the spill: a file that needs session texts goes through read.ts", () => {
   const files = execFileSync("grep", ["-rlE", "from\\(\"mw_sessions\"\\)", "src", "--include=*.ts", "--include=*.tsx"], { encoding: "utf8" })
     .trim().split("\n").filter(file => !file.includes(".test.")).map(file => file.replace("src/lib/server/main-wam/", "")).sort();
