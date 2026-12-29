@@ -25,7 +25,7 @@ import { checkUploaded, keepUploaded, photoIdFor, removePhotoFiles, removeUpload
  *      photo's own keys, keeps the photo and removes the uploads; others see it 5 seconds later (Batalkan).
  * Every step can run again: a photo sent twice (a retry, a queue after a lost answer) is kept once.
  * Two optional extras ride along (KONTRAK §13): the friends tagged and, when the person switched "Tandai lokasi" on,
- * a coarse position. An Instan (instan.ts) carries none of it: one every five minutes, no session, status, tags, points or missions. After the answer, misi/deteksi.ts keeps them and recognises the missions the photo meets.
+ * a coarse position. An Instan (instan.ts) carries none of it: one per pause, no session, status, tags, points or missions. After the answer, misi/deteksi.ts keeps them and recognises the missions the photo meets.
  */
 
 const db = () => createPrivilegedClient();
@@ -55,7 +55,7 @@ export async function startUpload(context: MainWamContext, input: PhotoStart, no
   const id = photoIdFor(context.viewer.id, input.clientId);
   const kept = await photoRecord(id);
   if (kept) return { kind: "selesai", id: kept.id, visibleAt: kept.visibleAt };
-  if (input.instan) await requireInstanGap(context.viewer.id, now);
+  if (input.instan) await requireInstanGap(context, now);
   await personLimit("mw-foto-unggah", context.viewer.id, PHOTOS_PER_10_MINUTES * 2);
   const recent = await sentRecently(context.viewer.id, now);
   if (recent.tenMinutes >= PHOTOS_PER_10_MINUTES) throw new ServiceError(429, `Paling banyak ${PHOTOS_PER_10_MINUTES} foto per 10 menit. Foto ini menunggu dan terkirim sendiri nanti.`);
@@ -74,7 +74,7 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   const kept = await photoRecord(id);
   if (kept) return { id: kept.id, visibleAt: kept.visibleAt };
   const instan = input.instan ?? false;
-  if (instan) await requireInstanGap(context.viewer.id, now);
+  if (instan) await requireInstanGap(context, now);
   const sessionId = instan ? null : await keptSession(input.sessionId);
   // A repeat that lost the race (an answer lost, the queue sent it again): the first one kept the
   // photo and removed the uploads, so this one finds them gone. Its answer is the kept photo.

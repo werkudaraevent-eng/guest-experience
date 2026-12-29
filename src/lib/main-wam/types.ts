@@ -48,6 +48,8 @@ export type ModuleConfig = {
   spill?: SpillSettings;
   /** Nomor kamar dibagikan ke peserta (Admin → Kamar, saat check-in); left out until then: they see who they share with, no number. */
   nomorKamar?: boolean;
+  /** Jeda unggah Instan, in minutes (Admin → Misi → Pengaturan); left out while it is the default (INSTAN_GAP_MINUTES). */
+  instanJeda?: number;
   /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
   kursiTamu?: Record<string, TripGuest[]>;
 };

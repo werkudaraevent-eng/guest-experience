@@ -127,7 +127,7 @@ export function scheduleMomenPoints(employeeId: string, photo: MomenPointPost): 
   try { after(() => awardMomenPost(employeeId, photo)); } catch { /* not inside a request */ }
 }
 
-/** An Instan was kept: its small points, up to the day's cap (WIB). Its pause of five minutes is the upload's (momen/instan.ts). */
+/** An Instan was kept: its small points, up to the day's cap (WIB). Its pause is the upload's (momen/instan.ts). */
 export async function awardInstan(employeeId: string, photoId: string, now = new Date()): Promise<void> {
   const { rules, instan } = await readPointRules();
   if (!instan || instanEarns(rules) <= 0) return;
