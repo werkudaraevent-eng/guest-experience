@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gtsOptions, gtsPoints, gtsSessionOpen } from "@/lib/main-wam/gts";
 import { defaultSettings } from "@/lib/main-wam/settings";
 import type { MainWamViewer } from "@/lib/main-wam/types";
@@ -465,6 +465,50 @@ describe("controlGts", () => {
     const view = await loadGtsControl(NOW);
     expect(view.sessions[0].groups).toEqual([{ id: GROUP, number: 3, name: "NEBULA", members: 2, players: 2, levelsDone: 2, points: 61 }]);
     expect(view.sessions[0].levels[0]).toMatchObject({ spot: "Taman Kenanga", hasPhoto: true });
+  });
+
+  describe("who has not played, is playing, and is done", () => {
+    const at = (level: number, employee_id: string, guessed_spot: string | null) => ({ session_id: SESSION, level, employee_id, group_id: GROUP, guessed_spot, points: 0 });
+    let rows: Record<string, unknown>[];
+    let seatRows: Record<string, unknown>[] | null;
+    beforeEach(() => {
+      people.set(ME, { id: ME, name: "Sekar", fullName: "Sekar Contoh", department: "", photo: null, active: true });
+      people.set(OTHER, { id: OTHER, name: "Bima", fullName: "Bima Contoh", department: "", photo: null, active: true });
+      rows = [];
+      seatRows = [{ trip_id: "kereta", employee_id: ME, seat: "Gerbong EKS-4 · Kursi 12C" }, { trip_id: "kereta", employee_id: OTHER, seat: "Gerbong EKS-4 · Kursi 2A" }];
+      const slots = [1, 2].map(level => ({ ...slot, level, spot_id: `spot-${level}` }));
+      const photos = [1, 2].map(level => ({ ...spot, id: `spot-${level}`, active: true }));
+      fake.answer = q => {
+        if (q.table === "mw_gts_attempts") return { data: rows };
+        if (q.table === "mw_gts_slots") return { data: slots };
+        if (q.table === "mw_gts_spots") return { data: photos };
+        if (q.table === "mw_trip_seats") return seatRows ? { data: seatRows } : { data: null, error: { code: "57014", message: "timeout" } };
+        return answer(q);
+      };
+    });
+    afterEach(() => { people.delete(ME); people.delete(OTHER); });
+    const players = async () => (await (await import("./gts")).loadGtsControl(NOW)).sessions[0].people;
+
+    it("lists every member in seat order, and someone who only started counts as playing", async () => {
+      rows = [at(1, ME, null)];
+      expect(await players()).toEqual([
+        { id: OTHER, name: "Bima Contoh", group: "NEBULA", seat: "EKS-4 · 2A", state: "belum", done: 0, of: 2 },
+        { id: ME, name: "Sekar Contoh", group: "NEBULA", seat: "EKS-4 · 12C", state: "main", done: 0, of: 2 },
+      ]);
+    });
+
+    it("is done only after every photo there is to play", async () => {
+      rows = [at(1, ME, "Taman Kenanga"), at(2, ME, "Danau Sunyi"), at(1, OTHER, "Danau Sunyi")];
+      expect((await players()).map(item => [item.name, item.state, item.done])).toEqual([["Bima Contoh", "main", 1], ["Sekar Contoh", "selesai", 2]]);
+    });
+
+    it("puts someone without a seat on the train there last, and says nothing of seats it could not read", async () => {
+      seatRows = [{ trip_id: "kereta", employee_id: ME, seat: "Gerbong EKS-4 · Kursi 12C" }];
+      expect((await players()).map(item => item.seat)).toEqual(["EKS-4 · 12C", ""]);
+      newRequest(false);
+      seatRows = null;
+      expect((await players()).map(item => item.seat)).toEqual([null, null]);
+    });
   });
 
   it("counts every attempt past the database's 1,000 rows", async () => {

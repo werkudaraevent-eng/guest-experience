@@ -92,7 +92,11 @@ export type GtsGroupProgress = { id: string; number: number; name: string; membe
 export type GtsControlLevel = { level: number; label: string; grid: number; spot: string | null; hasPhoto: boolean; person?: boolean };
 /** A question in play: its answer, and whether the easy or the hard boards draw it. */
 export type GtsControlQuestion = { id: string; name: string; hard: boolean; hasPhoto: boolean };
-export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; /** When it closes by itself; null while it is not open. */ closesAt: string | null; /** When it opens by itself; null: the panitia open it. */ autoOpenAt: string | null; levels: GtsControlLevel[]; questions: GtsControlQuestion[]; groups: GtsGroupProgress[] };
+/** Belum: nothing started. Main: started, not through every level. Selesai: every level there is to play. */
+export type GtsPlayState = "belum" | "main" | "selesai";
+/** One member of a kelompok in one game, for the panitia only. `seat`: "EKS-4 · 12C"; empty: no seat on the train there; null: not known. */
+export type GtsPlayer = { id: string; name: string; group: string; seat: string | null; state: GtsPlayState; done: number; of: number };
+export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; /** When it closes by itself; null while it is not open. */ closesAt: string | null; /** When it opens by itself; null: the panitia open it. */ autoOpenAt: string | null; levels: GtsControlLevel[]; questions: GtsControlQuestion[]; groups: GtsGroupProgress[]; /** In seat order. */ people: GtsPlayer[] };
 /** `closing`: when a game opened now would close by itself. */
 export type GtsControlView = { sample: boolean; migrated: boolean; closing: Closing; sessions: GtsControlSession[] };
 
@@ -211,6 +215,7 @@ export function sampleGtsControlView(): GtsControlView {
       levels: session.levels.map(level => ({ level: level.level, label: level.label, grid: level.grid, spot: level.answer, hasPhoto: false, person: session.person })),
       questions: session.levels.map(level => ({ id: `${session.id}-${level.level}`, name: level.answer, hard: isHard(level.grid), hasPhoto: true })),
       groups: SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.length, players: 0, levelsDone: 0, points: 0 })),
+      people: [],
     })),
   };
 }

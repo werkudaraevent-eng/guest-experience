@@ -11,6 +11,7 @@ import { clock } from "@/lib/main-wam/panitia/format";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
+import { GtsPlayers } from "./GtsPlayers";
 
 type Shown = "belum" | "dibuka" | "selesai";
 const people = (s: GtsControlSession) => s.levels.some(l => l.person);
@@ -103,6 +104,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
                 <Button variant="danger-outline" icon={<Lock />} disabled={working} onClick={() => setAsking({ session: s, action: "tutup" })}>Tutup game</Button>
               </div> : ready && <Button block variant={st === "belum" ? "primary" : "secondary"} icon={<Play />} disabled={working} onClick={() => setAsking({ session: s, action: "buka" })}>{st === "belum" ? "Buka game" : "Buka lagi"}</Button>}
             </div>
+            {st !== "belum" && s.people.length > 0 && <GtsPlayers people={s.people} open={s.open} />}
             {st !== "belum" && s.groups.length > 0 && <Fold title="Yang sudah main per kelompok">
               <Pairs rows={s.groups.map(g => ({ key: g.id, name: g.name, value: `${g.players} dari ${g.members} orang` }))} />
             </Fold>}

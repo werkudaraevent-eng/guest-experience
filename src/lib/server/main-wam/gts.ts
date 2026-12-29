@@ -16,6 +16,7 @@ import {
   type GtsAttemptView,
   type GtsControlInput,
   type GtsControlView,
+  type GtsPlayer,
   type GtsPlayInput,
   type GtsQuestion,
   type GtsView,
@@ -445,6 +446,25 @@ export async function openingNow(now: Date, fresh: boolean): Promise<{ values: R
   const closing = await closingNow(now);
   return { closing, values: { status: "dibuka", opens_at: now.toISOString(), closes_at: closing.at, ...(fresh ? { auto_open_at: null } : {}) } };
 }
+/** Everyone's seat on the train there; null when it could not be read, so nobody is said to have none. */
+async function trainSeats(): Promise<Map<string, string> | null> {
+  const trips = await listTrips("berangkat");
+  const trains = trips.data.filter(trip => trip.kind === "kereta").map(trip => trip.id);
+  if (!trains.length) return null;
+  const { data, error } = await db().from("mw_trip_seats").select("trip_id,employee_id,seat").in("trip_id", trains).limit(5000);
+  const seats = new Map(((data ?? []) as Row[]).filter(row => seatPlace(str(row.seat))).map(row => [str(row.employee_id), str(row.seat)]));
+  return error || !seats.size ? null : seats;
+}
+
+/** "Gerbong EKS-4 · Kursi 12C" as "EKS-4 · 12C". */
+const shortSeat = (seat: string) => seat.replace(/gerbong\s*/i, "").replace(/kursi\s*/i, "").trim();
+
+/** Coach, row, then across, so the panitia can walk it; no seat comes last. */
+function bySeat(a: GtsPlayer, b: GtsPlayer): number {
+  if (!a.seat || !b.seat) return Number(!a.seat) - Number(!b.seat) || a.name.localeCompare(b.name, "id");
+  return a.seat.localeCompare(b.seat, "id", { numeric: true });
+}
+
 /* ── Panitia ──────────────────────────────────────────────────────────────────────────────────── */
 
 /** Every session with its slots and each kelompok's progress. Mode demo with no session saved: the sample. */
@@ -456,7 +476,9 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
   if (!sessions.length) return { sample: false, migrated: true, closing, sessions: [] };
 
   const ids = sessions.map(row => str(row.id));
-  const [bank, attemptsR, groupsRead] = await Promise.all([
+  const [seats, people, bank, attemptsR, groupsRead] = await Promise.all([
+    trainSeats(),
+    mainWamPeople(),
     readBank(ids),
     readAllPages<Row>((from, to) => db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).order("id").range(from, to)),
     listGroupsReal(),
@@ -477,9 +499,21 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
         ...slots.flatMap(slot => (slot.spotId ? [{ id: slot.spotId, hard: isHard(slot.grid) }] : [])),
         ...(bank.extras.get(id) ?? []).filter(item => spots.get(item.spotId)?.active).map(item => ({ id: item.spotId, hard: item.hard })),
       ];
+      const game = gameOf(bank, id);
+      // A bank with fewer photos than levels ends earlier.
+      const playable = questionsFor(id, "", "", game, [], spots).size;
+      const players = groups.flatMap(group => group.members.map(({ employeeId }): GtsPlayer => {
+        const theirs = own.filter(item => str(item.employee_id) === employeeId);
+        const done = theirs.filter(item => item.guessed_spot != null).length;
+        const person = people.get(employeeId);
+        return {
+          id: employeeId, name: person?.fullName || person?.name || "Tanpa nama", group: group.name, seat: seats && shortSeat(seats.get(employeeId) ?? ""),
+          state: !theirs.length ? "belum" : done > 0 && done >= playable ? "selesai" : "main", done, of: Math.max(playable, done),
+        };
+      }));
       return {
         id,
-        title: gtsGameName(str(row.title), gameOf(bank, id).person),
+        title: gtsGameName(str(row.title), game.person),
         status: (str(row.status) || "belum") as GameStatus,
         open: sessionOpen(row, now),
         // A closing time already past while still open means "until it is closed by hand".
@@ -500,6 +534,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
             points: teamAverage(theirs.reduce((sum, item) => sum + num(item.points), 0), group.members.length),
           };
         }),
+        people: players.sort(bySeat),
       };
     }),
   };
