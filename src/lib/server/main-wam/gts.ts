@@ -131,7 +131,11 @@ function gameOf(bank: Bank, sessionId: string): { levels: Slot[]; person: boolea
   const pool: GtsPool = { easy: [], hard: [] };
   // Clues have no easy and hard boards: everyone draws from all the colleagues.
   const add = (id: string, hard: boolean) => pool[hard && !person ? "hard" : "easy"].push(id);
-  for (const slot of own) if (slot.spotId && usable(bank.spots.get(slot.spotId))) add(slot.spotId, isHard(slot.grid));
+  for (const slot of own) {
+    const spot = bank.spots.get(slot.spotId ?? "");
+    // A colleague taken out of the game ("Tidak dimainkan") leaves the slot to the others.
+    if (usable(spot) && (spot.active || !spot.person)) add(slot.spotId!, isHard(slot.grid));
+  }
   for (const { spotId, hard } of bank.extras.get(sessionId) ?? []) {
     const spot = bank.spots.get(spotId);
     if (usable(spot) && spot.active) add(spotId, hard);

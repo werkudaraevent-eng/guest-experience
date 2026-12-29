@@ -268,10 +268,10 @@ describe("Guess the Person: a colleague from five clues", () => {
     await expect(playGts(context(), { ...input, action: "clue", clue: 1 }, NOW)).rejects.toMatchObject({ status: 422 });
   });
 
-  it("leaves out a colleague without all five clues or without a face, and never asks for one", async () => {
+  it("leaves out a colleague without all five clues, without a face or taken out of the game, and never asks for one", async () => {
     const { loadGts, playGts } = await import("./gts");
     attempt = null;
-    for (const broken of [{ clues: clues.slice(0, 4) }, { clues: undefined }, { image_key: null }]) {
+    for (const broken of [{ clues: clues.slice(0, 4) }, { clues: undefined }, { image_key: null }, { active: false }]) {
       newRequest(false);
       const before = spot;
       spot = { ...spot, ...broken };
