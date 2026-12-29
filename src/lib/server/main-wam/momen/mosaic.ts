@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { cellOrder, letterCells, maskCells, mosaicText } from "@/lib/main-wam/momen/mosaic";
+import { cellOrder, maskCells, mosaicText } from "@/lib/main-wam/momen/mosaic";
+import { boldCells, MOSAIC_GOAL, placeEntries, stageFor, type MosaicGrid } from "@/lib/main-wam/momen/mosaic-stages";
+import { mainWamApi } from "@/lib/routes";
 import type { MosaicManifest, MosaicTile } from "@/lib/main-wam/momen/types";
 import type { MainWamSettings } from "@/lib/main-wam/types";
 import { databaseError } from "../../http";
@@ -10,6 +12,7 @@ import { createPrivilegedClient } from "../../supabase/admin";
 import { demoMosaic } from "../demo-momen";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
+import { itemsMark, mosaicItems, scheduleIntake, sheetMarks, syncItems, type MosaicItemRow } from "./mosaic-items";
 import { viewAddress, viewWindow } from "./storage";
 
 /*
@@ -19,6 +22,10 @@ import { viewAddress, viewWindow } from "./storage";
  * is built (mosaicHead), so an unchanged mosaic costs two small queries and a 304. Before it answers
  * it places new photos (for everyone, shown, at least 5 minutes old) into empty cells, in a fixed
  * seeded order (mw_mosaic_place), so a placed photo never moves.
+ *
+ * Since migration 202612290070 (owner, 29 Dec 2026) the photos come from everywhere in the event (mosaic-items.ts), the grid
+ * grows in three stages up to 2,016 photos (mosaic-stages.ts) and the small pictures travel in sheets. Before it runs, all of
+ * the above still holds, on the grid of the settings.
  */
 
 const db = () => createPrivilegedClient();
@@ -26,15 +33,15 @@ const db = () => createPrivilegedClient();
 export const MOSAIC_MIN_AGE_SECONDS = 5 * 60;
 /** Placing is cheap but needs a lock: at most once every 20 seconds per server. */
 const PLACE_EVERY_MS = 20_000;
-let lastPlaced = 0;
+let lastPlaced = 0, lastSynced = 0;
 
 /** The cells of the theme's picture ("Huruf Mozaik"), or of the event's name; cached per picture and grid. */
 const masks = new Map<string, string>();
-export async function mosaicCells(settings: MainWamSettings): Promise<string> {
-  const { columns, rows } = settings.moduleConfig.mozaik;
+export async function mosaicCells(settings: MainWamSettings, grid: MosaicGrid = settings.moduleConfig.mozaik): Promise<string> {
+  const { columns, rows } = grid;
   const image = settings.theme.images.mosaic;
   const text = mosaicText(settings.event.name);
-  if (!image) return letterCells(columns, rows, text);
+  if (!image) return boldCells(grid, text);
   const cacheKey = `${image.key}:${image.version}:${columns}x${rows}`;
   const cached = masks.get(cacheKey);
   if (cached) return cached;
@@ -57,7 +64,7 @@ export async function mosaicCells(settings: MainWamSettings): Promise<string> {
       if (inside.some(Boolean)) cells = maskCells(inside);
     }
   } catch { cells = null; }
-  const result = cells ?? letterCells(columns, rows, text);
+  const result = cells ?? boldCells(grid, text);
   masks.set(cacheKey, result);
   return result;
 }
@@ -81,7 +88,8 @@ export function mosaicVersionOf(input: { cells: string; tiles: string; viewerId:
   return createHash("sha256").update(`${viewWindow("ubin", input.now).signedAt}|${input.cells}|${input.tiles}|${input.viewerId}`).digest("hex").slice(0, 24);
 }
 
-export type MosaicHead = { version: string; migrated: boolean };
+/** `items`: the fingerprint of mw_mosaic_items, when the photos come from there (migration 202612290070). */
+export type MosaicHead = { version: string; migrated: boolean; items?: string };
 const NOT_MIGRATED: MosaicHead = { version: "kosong", migrated: false };
 
 /**
@@ -92,6 +100,13 @@ const NOT_MIGRATED: MosaicHead = { version: "kosong", migrated: false };
 export async function mosaicHead(context: MainWamContext, now = new Date()): Promise<MosaicHead> {
   const { settings, viewer } = context;
   const { columns, rows } = settings.moduleConfig.mozaik;
+  let mark = await itemsMark();
+  if (mark !== null && Date.now() - lastSynced > PLACE_EVERY_MS) {
+    lastSynced = Date.now();
+    if ((await syncItems(MOSAIC_MIN_AGE_SECONDS)).waiting) scheduleIntake(MOSAIC_MIN_AGE_SECONDS);
+    mark = await itemsMark();
+  }
+  if (mark !== null) return { version: mosaicVersionOf({ cells: `semua:${cellsSource(settings)}`, tiles: mark, viewerId: viewer.id, now: now.getTime() }), migrated: true, items: mark };
   if (Date.now() - lastPlaced > PLACE_EVERY_MS) {
     const { error } = await db().rpc("mw_mosaic_place", { p_order: cellOrder(columns, rows, mosaicText(settings.event.name)), p_min_age_seconds: MOSAIC_MIN_AGE_SECONDS });
     if (error) { if (mwMissing(error)) return NOT_MIGRATED; databaseError({ message: error.message ?? "", code: error.code }); }
@@ -100,6 +115,32 @@ export async function mosaicHead(context: MainWamContext, now = new Date()): Pro
   const { data, error } = await db().rpc("mw_mosaic_version", { p_total: columns * rows });
   if (error) { if (mwMissing(error)) return NOT_MIGRATED; databaseError({ message: error.message ?? "", code: error.code }); }
   return { version: mosaicVersionOf({ cells: cellsSource(settings), tiles: String(data ?? ""), viewerId: viewer.id, now: now.getTime() }), migrated: true };
+}
+
+/** The photos of mw_mosaic_items in their cells, on the grid of their stage. */
+async function wholeMosaic(settings: MainWamSettings, mark: string) {
+  const items = await mosaicItems(mark);
+  const grid = stageFor(items.length);
+  const cells = await mosaicCells(settings, grid);
+  const at = placeEntries(items, grid, cells, mosaicText(settings.event.name));
+  const placed = items.flatMap((item, index) => (at[index] === null ? [] : [{ item, cell: at[index]! }]));
+  return { grid, cells, placed };
+}
+/** The id the app knows a photo by: a Momen photo's own, otherwise the item's. */
+const knownId = (item: MosaicItemRow) => (item.source === "momen" ? item.source_id : item.id);
+
+async function wholeManifest(context: MainWamContext, head: MosaicHead, mark: string, now: Date): Promise<MosaicManifest> {
+  const { settings, viewer } = context;
+  const { grid, cells, placed } = await wholeMosaic(settings, mark);
+  const empty: MosaicManifest = { version: head.version, ...grid, cells, tiles: [], filled: 0, total: MOSAIC_GOAL, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: true };
+  if (!placed.length) { const demo = await demoMosaic(empty); return demo ? { ...demo, version: head.version } : empty; }
+  const marks = sheetMarks(placed.map(({ item }) => item), text => createHash("sha256").update(text).digest("hex").slice(0, 16));
+  const sheets = Array.from({ length: Math.max(...marks.keys()) + 1 }, (_, sheet) => { const mark = marks.get(sheet); return mark ? mainWamApi.mosaicSheet(sheet, mark) : null; });
+  const tiles: MosaicTile[] = placed.map(({ item, cell }) => ({ cell, id: knownId(item), src: null, mine: item.owner_id === viewer.id, seq: item.seq, ...(item.source === "momen" ? {} : { other: true }) }));
+  return {
+    ...empty, tiles, sheets, filled: tiles.length, people: new Set(placed.map(({ item }) => item.owner_id).filter(Boolean)).size, mine: tiles.filter(tile => tile.mine).length,
+    complete: tiles.length >= MOSAIC_GOAL,
+  };
 }
 
 /**
@@ -112,6 +153,7 @@ export async function mosaicManifest(context: MainWamContext, now = new Date(), 
   const { columns, rows } = settings.moduleConfig.mozaik;
   const total = columns * rows;
   const head = given ?? await mosaicHead(context, now);
+  if (head.items !== undefined) return wholeManifest(context, head, head.items, now);
   const cells = await mosaicCells(settings);
   const empty: MosaicManifest = { version: NOT_MIGRATED.version, columns, rows, cells, tiles: [], filled: 0, total, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: false };
   if (!head.migrated) return (await demoMosaic(empty)) ?? empty;
@@ -150,6 +192,11 @@ export async function mosaicSummary(context: MainWamContext, now = new Date()): 
   const { columns, rows } = settings.moduleConfig.mozaik;
   const total = columns * rows;
   const head = await mosaicHead(context, now);
+  if (head.items !== undefined) {
+    const { grid, cells, placed } = await wholeMosaic(settings, head.items);
+    if (!placed.length) { const demo = await demoMosaic({ version: head.version, ...grid, cells, tiles: [], filled: 0, total: MOSAIC_GOAL, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: true }); if (demo) return summaryOf(demo); }
+    return { ...grid, cells, filled: placed.length, total: MOSAIC_GOAL, mine: placed.filter(({ item }) => item.owner_id === viewer.id).length, migrated: true, filledCells: placed.map(({ cell }) => cell) };
+  }
   const cells = await mosaicCells(settings);
   const empty: MosaicManifest = { version: NOT_MIGRATED.version, columns, rows, cells, tiles: [], filled: 0, total, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: false };
   const demoOr = async (migrated: boolean) => ({ ...summaryOf((await demoMosaic(empty)) ?? empty), ...(migrated ? { migrated } : {}) });

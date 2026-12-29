@@ -4,17 +4,18 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { Minus } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { IconButton } from "@/components/main-wam/ui";
-import { cellBounds, cellLabel, gridGeometry, paletteIndex } from "@/lib/main-wam/momen/mosaic";
+import { cellBounds, cellLabel, gridGeometry } from "@/lib/main-wam/momen/mosaic";
 import { moveCell, tapCell } from "@/lib/main-wam/momen/mosaic-pick";
+import { SHEET_TILE_PX, sheetOf, sheetSpot } from "@/lib/main-wam/momen/mosaic-stages";
 import type { MosaicManifest, MosaicTile } from "@/lib/main-wam/momen/types";
 import css from "./mosaic.module.css";
 
 /*
  * The Mozaik drawn on one <canvas> (RISET §9: never hundreds of animated elements): cells square,
- * the grid fills a box of the grid's own shape. Empty cells are faint squares (a letter's in its palette colour,
- * the rest a faint grid), so "WAM 2026" reads even with no photo at all; a filled cell shows its 160 px tile, inside the
- * letters under the palette colour and outside them faded. Tiles are cached per photo, so
- * a refresh draws only what changed. Zoom with two fingers, a double tap or + / −, pan by scrolling.
+ * the grid fills a box of the grid's own shape. Every photo is shown as it is, with no colour over it (owner, 29 Dec 2026):
+ * inside the letters in its own colours, outside them in black and white and dimmed, which is what makes "WAM 2026" read.
+ * Empty cells are faint squares, a letter's in one soft colour, so the text reads even with no photo at all. The small
+ * pictures come in sheets of 100 (or one by one before migration 202612290070) and are kept, so a refresh draws only what changed. Zoom with two fingers, a double tap or + / −, pan by scrolling.
  * "Tandai fotoku": one's own cells ringed in gold (numbered when zoomed).
  * A tap (a press that stays put and lets go quickly, one finger; not a pan, a pinch or a double tap) on a cell with a photo calls
  * `onOpen` (the viewer); the arrow keys move a ring over the cells with a photo and Enter opens it.
@@ -22,8 +23,10 @@ import css from "./mosaic.module.css";
 
 export const MOSAIC_ZOOMS = [1, 2, 3] as const;
 const PAD = 2;
+/** How much of the page's own colour lies over a black and white photo outside the letters. */
+const VEIL = 0.55;
 
-type Colors = { focus: string; outline: string; gold: string; goldSoft: string; primary: string; palette: string[]; paletteSoft: string[]; ph: string[] };
+type Colors = { focus: string; outline: string; gold: string; goldSoft: string; letter: string; loading: string; surface: string };
 
 function rgba(color: string, alpha: number): string {
   const value = color.trim();
@@ -42,12 +45,10 @@ function readColors(element: HTMLElement): Colors {
   // The tokens are always set under the theme root; "transparent" only keeps a bare test element from throwing.
   const token = (name: string) => style.getPropertyValue(name).trim() || "transparent";
   const gold = token("--mw-gold");
-  const palette = [1, 2, 3, 4, 5, 6, 7, 8].map(n => token(`--mw-mosaic-${n}`));
+  const letter = token("--mw-mosaic-1");
   return {
-    focus: token("--mw-focus"), outline: rgba(token("--mw-outline-2"), 0.55), gold, goldSoft: rgba(gold, 0.35), primary: token("--mw-primary"),
-    palette, paletteSoft: palette.map(color => rgba(color, 0.55)),
-    // The placeholder tokens are gradients: a cell takes their first colour.
-    ph: [1, 2, 3, 4, 5, 6].map(n => /#[0-9a-f]{3,8}|rgba?\([^)]*\)/i.exec(token(`--mw-ph-${n}`))?.[0] ?? "transparent"),
+    focus: token("--mw-focus"), outline: rgba(token("--mw-outline-2"), 0.55), gold, goldSoft: rgba(gold, 0.35),
+    letter: rgba(letter, 0.2), loading: rgba(letter, 0.4), surface: token("--mw-surface"),
   };
 }
 
@@ -99,17 +100,29 @@ export function MosaicCanvas({ manifest, mark, zoom, onZoom, focus, label, onOpe
     return () => observer.disconnect();
   }, []);
 
-  // Tiles: one image per photo, kept; a new one asks for a redraw when it has loaded.
+  // The pictures: one image per sheet (or per photo), kept; a new one asks for a redraw when it has loaded.
   useEffect(() => {
-    for (const tile of manifest.tiles) {
-      if (!tile.src || images.current.has(tile.src)) continue;
+    for (const src of [...(manifest.sheets ?? []), ...manifest.tiles.map(tile => tile.src)]) {
+      if (!src || images.current.has(src)) continue;
       const image = new Image();
       image.decoding = "async";
       image.onload = () => setLoaded(count => count + 1);
-      image.src = tile.src;
-      images.current.set(tile.src, image);
+      image.src = src;
+      images.current.set(src, image);
     }
-  }, [manifest.tiles]);
+  }, [manifest.sheets, manifest.tiles]);
+  /** Where a photo's small picture is: its own file, or its place on its sheet; null until that has loaded. */
+  const pictureOf = useCallback((tile: MosaicTile) => {
+    const own = tile.src ? images.current.get(tile.src) : undefined;
+    if (own?.complete && own.naturalWidth) {
+      const side = Math.min(own.naturalWidth, own.naturalHeight);
+      return { image: own, x: (own.naturalWidth - side) / 2, y: (own.naturalHeight - side) / 2, side };
+    }
+    const sheet = tile.seq === undefined ? null : manifest.sheets?.[sheetOf(tile.seq)];
+    const image = sheet ? images.current.get(sheet) : undefined;
+    // While a sheet that gained a photo is on its way, the photo waits: its cell is drawn as loading.
+    return image?.complete && image.naturalWidth && tile.seq !== undefined ? { image, ...sheetSpot(tile.seq), side: SHEET_TILE_PX } : null;
+  }, [manifest.sheets]);
 
   const width = size.width * zoom, height = size.height * zoom;
   // A margin of 2 around the grid inside the box .
@@ -137,39 +150,32 @@ export function MosaicCanvas({ manifest, mark, zoom, onZoom, focus, label, onOpe
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
       const side = geometry.cell;
+      const around: { x: number; y: number }[] = [];
       for (let cell = 0; cell < manifest.columns * manifest.rows; cell++) {
         const { x, y } = cellAt(cell);
         const letter = manifest.cells[cell] && manifest.cells[cell] !== ".";
         const tile = tiles.get(cell);
-        const colour = paletteIndex(cell);
-        if (!letter) {
-          // Outside the letters: a very faint neutral grid, photo or not (a photo only whispers), so the letters stand out.
-          context.globalAlpha = 0.3; context.fillStyle = colors.outline; context.fillRect(x, y, side, side);
-          const faint = tile?.src ? images.current.get(tile.src) : undefined;
-          if (faint?.complete && faint.naturalWidth) {
-            const crop = Math.min(faint.naturalWidth, faint.naturalHeight);
-            context.globalAlpha = 0.05;
-            context.drawImage(faint, (faint.naturalWidth - crop) / 2, (faint.naturalHeight - crop) / 2, crop, crop, x, y, side, side);
-          }
-          continue;
-        }
-        if (!tile) {
-          // A letter cell with no photo yet: its palette colour, light (the letters read even with the mosaic empty).
-          context.globalAlpha = 1; context.fillStyle = colors.paletteSoft[colour]; context.fillRect(x, y, side, side);
-          continue;
-        }
-        // A letter cell with its photo: full strength, tinted with the palette colour.
-        const image = tile.src ? images.current.get(tile.src) : undefined;
-        const ready = !!(image?.complete && image.naturalWidth);
+        const picture = tile ? pictureOf(tile) : null;
         context.globalAlpha = 1;
-        if (ready && image) {
-          const crop = Math.min(image.naturalWidth, image.naturalHeight);
-          context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop, x, y, side, side);
-          context.globalAlpha = 0.85; context.fillStyle = colors.palette[colour]; context.fillRect(x, y, side, side);
-        } else {
-          context.fillStyle = colors.palette[colour];
-          context.fillRect(x, y, side, side);
+        if (picture) {
+          context.drawImage(picture.image, picture.x, picture.y, picture.side, picture.side, x, y, side, side);
+          if (!letter) around.push({ x, y });
+          continue;
         }
+        // No photo (yet): a letter's cell in one soft colour, stronger while its photo loads; around them a very faint grid.
+        context.globalAlpha = letter ? 1 : 0.3;
+        context.fillStyle = letter ? (tile ? colors.loading : colors.letter) : colors.outline;
+        context.fillRect(x, y, side, side);
+      }
+      if (around.length) {
+        // The photos around the letters lose their colour ("saturation" with grey: Safari has no context.filter), then dim.
+        for (const [mode, fill, alpha] of [["saturation", "#808080", 1], ["source-over", colors.surface, VEIL]] as const) {
+          context.globalCompositeOperation = mode; context.globalAlpha = alpha; context.fillStyle = fill;
+          context.beginPath();
+          for (const { x, y } of around) context.rect(x, y, side, side);
+          context.fill();
+        }
+        context.globalCompositeOperation = "source-over";
       }
       context.globalAlpha = 1;
       if (active !== null) {
@@ -203,7 +209,7 @@ export function MosaicCanvas({ manifest, mark, zoom, onZoom, focus, label, onOpe
   }, [zoom, focus, mark, mine, manifest.columns, cellAt, geometry.cell]);
 
   useEffect(() => () => window.clearTimeout(waiting.current), []);
-  const cellsWithPhoto = useMemo(() => manifest.tiles.filter(tile => manifest.cells[tile.cell] && manifest.cells[tile.cell] !== ".").map(tile => tile.cell), [manifest.tiles, manifest.cells]);
+  const cellsWithPhoto = useMemo(() => manifest.tiles.map(tile => tile.cell), [manifest.tiles]);
 
   // Focus stays on the canvas, so closing the viewer brings it back here.
   function open(tile: MosaicTile) {

@@ -800,6 +800,12 @@ export const mainWamApi = {
   photoReport: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/laporan`,
   /** GET: the mosaic's tiles and progress. */
   mosaic: `${MAIN_WAM_API}/mozaik`,
+  /** GET: one sheet of 100 small pictures; `mark` names what it holds. */
+  mosaicSheet: (sheet: number, mark: string) => `${MAIN_WAM_API}/mozaik/lembar/${sheet}${mwQuery({ v: mark })}`,
+  /** GET: who, what and when of a Mozaik photo that is not a Momen photo (a game's, a photographer's). */
+  mosaicPhoto: (id: string) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}`,
+  /** GET: that photo's large file (a redirect); `download` = as a file to save. */
+  mosaicPhotoFile: (id: string, download = false) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}/berkas${mwQuery({ unduh: download ? "1" : undefined })}`,
 
   /* C · panitia and BOD */
   /** PATCH {action: "jam" | "tempat" | "batal" | "kembali", version, …}: Ubah jam (K03), pindah tempat, batal/kembalikan; panitia. `version` = updated_at (409 bila sudah berubah). */

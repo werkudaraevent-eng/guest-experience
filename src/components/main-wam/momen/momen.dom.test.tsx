@@ -533,7 +533,7 @@ describe("the Mozaik", () => {
   it("marks one's own photos with numbers and where they are", () => {
     render(<ToastProvider><Mosaic initial={sampleMosaic()} mark={false} title="Mozaik WAM 2026" demo /></ToastProvider>);
     expect(screen.getByText("4 fotomu ada di mozaik")).toBeTruthy();
-    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Mozaik WAM 2026, 936 dari 1.800 foto");
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Mozaik WAM 2026, 1.048 dari 2.016 foto");
     fireEvent.click(screen.getByRole("switch"));
     expect(screen.getByRole("list", { name: "Fotomu di mozaik" }).querySelectorAll("li")).toHaveLength(4);
     // "Lihat foto" opens the viewer in place (no address to a gallery or the stack).
@@ -572,6 +572,32 @@ describe("the Mozaik canvas draws the prototype's grid", () => {
     expect(fills.filter(fill => fill.alpha === 1)).toHaveLength(letters);
     expect(fills.filter(fill => fill.alpha < 1)).toHaveLength(manifest.columns * manifest.rows - letters);
     expect(strokes).toHaveLength(0);
+  });
+
+  it("draws every photo from its sheet as it is: only the ones outside the letters lose their colour and dim", async () => {
+    sized();
+    const drawn: unknown[][] = [], painted: { mode: unknown; alpha: unknown; cells: number }[] = [];
+    let cells = 0;
+    const context = new Proxy({ globalAlpha: 1, globalCompositeOperation: "source-over" } as Record<string, unknown>, {
+      get: (target, key: string) => key === "drawImage" ? (...args: unknown[]) => drawn.push([target.globalAlpha, target.globalCompositeOperation, ...args])
+        : key === "beginPath" ? () => { cells = 0; } : key === "rect" ? () => { cells++; }
+        : key === "fill" ? () => painted.push({ mode: target.globalCompositeOperation, alpha: target.globalAlpha, cells }) : key in target ? target[key] : () => undefined,
+      set: (target, key: string, value) => { target[key] = value; return true; },
+    });
+    HTMLCanvasElement.prototype.getContext = (() => context) as never;
+    vi.stubGlobal("Image", class { complete = true; naturalWidth = 640; naturalHeight = 640; src = ""; decoding = ""; onload = null; });
+    const sample = sampleMosaic(0.45, 0);
+    const manifest = { ...sample, tiles: sample.tiles.map((tile, seq) => ({ ...tile, src: null, seq })), sheets: Array.from({ length: 10 }, (_, sheet) => `/lembar/${sheet}`) };
+    const outside = manifest.tiles.filter(tile => manifest.cells[tile.cell] === ".").length;
+    render(<MosaicCanvas manifest={manifest} mark={false} zoom={1} onZoom={() => undefined} focus={null} label="Mozaik" />);
+    await waitFor(() => expect(painted).toHaveLength(2));
+    vi.unstubAllGlobals();
+    expect(outside).toBeGreaterThan(0);
+    expect(drawn).toHaveLength(manifest.tiles.length);
+    expect(drawn.every(([alpha, mode]) => alpha === 1 && mode === "source-over")).toBe(true);
+    // Photo 137 is on sheet 1, fourth row, eighth place.
+    expect(drawn.filter(call => (call[2] as { src: string }).src === "/lembar/1" && call[3] === 7 * 64 && call[4] === 3 * 64 && call[5] === 64)).toHaveLength(1);
+    expect(painted).toEqual([{ mode: "saturation", alpha: 1, cells: outside }, { mode: "source-over", alpha: 0.55, cells: outside }]);
   });
 
   it("Tandai fotoku rings each of one's own cells and does not dim the rest", async () => {

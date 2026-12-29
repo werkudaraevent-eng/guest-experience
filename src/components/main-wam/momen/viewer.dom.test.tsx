@@ -96,15 +96,26 @@ describe("a tap on a Mozaik cell", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it("does nothing on a cell without a photo, on the faint grid outside the letters, or a mouse click beside a cell", () => {
+  it("does nothing on a cell without a photo, in the letters or around them", () => {
     vi.useFakeTimers();
-    const { onOpen } = canvas();
-    const empty = [...manifest.cells].findIndex((char, cell) => char !== "." && !manifest.tiles.some(item => item.cell === cell));
-    const outside = [...manifest.cells].findIndex(char => char === ".");
-    tapAt(centre(manifest, empty), { pointerType: "mouse" });
-    tapAt(centre(manifest, outside), { pointerType: "mouse" });
+    // A mosaic that has just begun: only some of the letters' cells hold a photo.
+    const begun = sampleMosaic(0.05);
+    const { onOpen } = canvas(undefined, undefined, begun);
+    const empty = [...begun.cells].findIndex((char, cell) => char !== "." && !begun.tiles.some(item => item.cell === cell));
+    const outside = [...begun.cells].findIndex(char => char === ".");
+    tapAt(centre(begun, empty), { pointerType: "mouse" });
+    tapAt(centre(begun, outside), { pointerType: "mouse" });
     act(() => { vi.advanceTimersByTime(1000); });
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("opens a photo outside the letters too: it is dimmed there, not hidden", () => {
+    vi.useFakeTimers();
+    const { onOpen } = canvas();
+    const around = manifest.tiles.find(item => manifest.cells[item.cell] === ".")!;
+    tapAt(centre(manifest, around.cell), { pointerType: "mouse" });
+    act(() => { vi.advanceTimersByTime(TAP_WAIT_MS + 5); });
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: around.id }));
   });
 
   it("with a finger forgives a few pixels: a tap in the gap next to a photo opens the nearest one", () => {
@@ -126,7 +137,7 @@ describe("a tap on a Mozaik cell", () => {
     fireEvent.keyDown(region(), { key: "Enter" });
     expect(onOpen).toHaveBeenCalledTimes(1);
     const opened = onOpen.mock.calls[0][0];
-    expect(manifest.cells[opened.cell]).not.toBe(".");
+    expect(manifest.tiles.some(item => item.id === opened.id)).toBe(true);
     fireEvent.keyDown(region(), { key: "Escape" });
     expect(live()).toBe("");
   });
@@ -201,6 +212,22 @@ describe("the viewer in the Mozaik", () => {
     const saved = await new Promise<Uint8Array>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer)); reader.readAsArrayBuffer(blobs[0]); });
     expect(readExifTime(saved)).toEqual({ text: "2027:01:05 10:00:00", offset: "+07:00" });
     click.mockRestore();
+  });
+
+  it("a game's or a photographer's photo asks its own address, and one's own is not deleted from here", async () => {
+    const real = { ...manifest, tiles: manifest.tiles.map((item, seq) => ({ ...item, src: null, seq, other: true, mine: true })), sheets: [] };
+    const tile = withPhoto(real)[10];
+    detailAnswer = { id: tile.id, owner: { name: "Rani" }, mine: true, sessionTitle: "Rumah Hantu", takenAt: "2027-01-06T13:00:00Z" };
+    vi.useFakeTimers();
+    mosaic(real, false);
+    tapAt(centre(real, tile.cell));
+    act(() => { vi.advanceTimersByTime(TAP_WAIT_MS + 5); });
+    vi.useRealTimers();
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.querySelector("img")!.getAttribute("src")).toBe(mainWamApi.mosaicPhotoFile(tile.id));
+    await waitFor(() => expect(sheet.textContent).toContain("Rumah Hantu"));
+    expect(request).toHaveBeenCalledWith(mainWamApi.mosaicPhoto(tile.id));
+    expect(within(sheet).queryByRole("button", { name: "Hapus foto" })).toBeNull();
   });
 
   it("falls back to the file route's own download link when the photo's bytes cannot be read here (no storage CORS, no connection)", async () => {
