@@ -4,8 +4,9 @@ import { gtsGameName, gtsShownLevels } from "@/lib/main-wam/gts";
 import { KARAOKE_POINTS_PER_SCORE, karaokeBodWeight } from "@/lib/main-wam/karaoke";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { bingoSource, rangeOf, trainMax, type TeamPointSources } from "@/lib/main-wam/poin-kelompok";
-import type { ModuleSwitches } from "@/lib/main-wam/types";
-import { VOTE_POINTS_MAX } from "@/lib/main-wam/vote";
+import { spillHidesVote } from "@/lib/main-wam/spill";
+import type { ModuleSwitches, SpillSettings } from "@/lib/main-wam/types";
+import { effectiveStatus, VOTE_POINTS_MAX } from "@/lib/main-wam/vote";
 import { createPrivilegedClient } from "../supabase/admin";
 import { readKaraokeState } from "./karaoke";
 import { allMissions } from "./misi/read";
@@ -39,7 +40,9 @@ async function trainGames(): Promise<TeamPointSources["train"]> {
   });
 }
 
-export async function teamPointSources(modules: ModuleSwitches): Promise<TeamPointSources> {
+/** `spill`: while it is closed, the Workshop's vote is left out here as it is in Vote (spill.ts). */
+export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSettings): Promise<TeamPointSources> {
+  const now = new Date();
   const [cells, rides, karaoke, votes, missions, { rules }, train] = await Promise.all([
     rows(db().from("mw_bingo_cells").select("points").limit(16)),
     rows(db().from("mw_wahana_rides").select("points").eq("active", true).limit(500)),
@@ -54,7 +57,7 @@ export async function teamPointSources(modules: ModuleSwitches): Promise<TeamPoi
     bingo: bingoSource(cells.map(row => num(row.points)), BINGO_LINES.length),
     rides: rangeOf(rides.map(row => num(row.points))),
     karaoke: karaoke?.include_standings === false ? null : { max: 100 * KARAOKE_POINTS_PER_SCORE, bodWeight: karaokeBodWeight(karaoke?.bod_weight_pct) },
-    votes: votes.filter(session => session.settings.standings).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
+    votes: votes.filter(session => session.settings.standings && !spillHidesVote({ title: session.title, status: effectiveStatus(session, now) }, spill)).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
     missionTeam: missionPoints(true),
     missionOwn: missionPoints(false),
     train,

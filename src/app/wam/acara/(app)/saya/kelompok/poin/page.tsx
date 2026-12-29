@@ -10,5 +10,5 @@ export const metadata = { title: "Poin kelompok · WAM", robots: { index: false 
 /** Poin kelompok (owner, 29 Dec 2026): how the team's points are counted, with the numbers Admin set. The gate first. */
 export default async function TeamPointsPage() {
   const { settings } = await requireMainWamPage(mainWamPath.teamPoints);
-  return <KeepScreen><TeamPointsScreen sources={await teamPointSources(settings.modules)} /></KeepScreen>;
+  return <KeepScreen><TeamPointsScreen sources={await teamPointSources(settings.modules, settings.moduleConfig.spill)} /></KeepScreen>;
 }

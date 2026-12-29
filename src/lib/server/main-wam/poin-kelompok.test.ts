@@ -10,7 +10,9 @@ vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper"))
 vi.mock("./demo", () => ({ demoOn: async () => false }));
 const mission = (scope: string, points: number, active = true) => ({ scope, points, active });
 vi.mock("./misi/read", () => ({ allMissions: async () => ({ data: [mission("kelompok", 40), mission("kelompok", 200), mission("mandiri", 60), mission("mandiri", 900, false)] }) }));
-vi.mock("./vote", () => ({ readSessions: async () => ({ sessions: [{ title: "Dihitung", settings: { standings: true } }, { title: "Tidak dihitung", settings: { standings: false } }] }) }));
+const vote = (title: string, standings: boolean) => ({ title, status: "menunggu", opensAt: null, closesAt: null, settings: { standings } });
+let votes = [vote("Dihitung", true), vote("Tidak dihitung", false)];
+vi.mock("./vote", () => ({ readSessions: async () => ({ sessions: votes }) }));
 
 const { teamPointSources } = await import("./poin-kelompok");
 const modules = { ...DEFAULT_MODULES, misi: true, karbon: true };
@@ -47,4 +49,10 @@ it("reads the points of each source", async () => {
 it("leaves out Karaoke outside the Klasemen, and the missions and Jejak karbon while their module is off", async () => {
   karaoke = { include_standings: false, bod_weight_pct: 60 };
   expect(await teamPointSources({ ...modules, misi: false, karbon: false })).toMatchObject({ karaoke: null, missionTeam: null, missionOwn: null, karbon: 0 });
+});
+
+it("does not name the Workshop's vote while the spill is closed", async () => {
+  votes = [vote("Dihitung", true), vote("Contoh Workshop", true)];
+  expect((await teamPointSources(modules, { texts: {} })).votes).toEqual([{ title: "Dihitung", max: 1000 }]);
+  expect((await teamPointSources(modules, undefined)).votes).toHaveLength(2);
 });
