@@ -1,11 +1,12 @@
 import { CARBON_FACTORS as PRA_FACTORS } from "@/lib/pra-wam/carbon";
 import type { CarbonInputs, MwSession, MwTrip } from "../types";
+import type { CarbonExtraTotals } from "./carbon-extra";
 
 /*
  * Jejak karbon of the event, for Jejak karbon's page (ANALISA_FITUR_16NOV §3, SPEC K09 and
  * Penpot "00b Detail emisi & contoh"). Nobody fills a form for it: it is counted from what Admin WAM
- * already holds (people, HR's room pairing, the trips, the rundown's meals) and, after the event,
- * the hotel's bills. Pure: the server gathers the data (src/lib/server/main-wam/panitia/carbon.ts).
+ * already holds (people, HR's room pairing, the trips, the rundown's meals), what the panitia wrote
+ * down on top of it (carbon-extra.ts, 29 Dec 2026) and, after the event, the hotel's bills. Pure: the server gathers the data (src/lib/server/main-wam/panitia/carbon.ts).
  *
  * Factors (kg CO₂e, all "perlu dicek" in the design):
  *   kereta 0,0164 per penumpang-km · bus 0,89 per bus-km · makan 1,9 per porsi
@@ -42,9 +43,11 @@ export type CarbonData = {
   portions: number;
   /** The hotel's bills (Admin WAM → Info acara, after the event). */
   bills: Pick<CarbonInputs, "listrikKwh" | "airM3" | "lpgKg" | "sampahKg">;
+  /** What the panitia added: extra meals, extra trips, waste. */
+  extra?: CarbonExtraTotals;
 };
 
-/** What was counted, in the words of the page: "60 kamar × 3 malam", "1.440 porsi", the kinds of trip. */
+/** What was counted, in the words of the page: "60 kamar × 3 malam", "1.440 porsi" (the rundown's), the kinds of trip. */
 export type CarbonBasis = { people: number; rooms: number; nights: number; roomNights: number; portions: number; trainLegs: number; busLegs: number };
 
 export type CarbonResult = {
@@ -52,7 +55,10 @@ export type CarbonResult = {
   kg: number;
   /** Tonnes rounded to one decimal (13.6). */
   tonnes: number;
-  parts: { perjalanan: number; hotel: number; makan: number };
+  /** Extra meals and trips are in makan and perjalanan; sampah is the waste the panitia weighed (the hotel's own is in its bills). */
+  parts: { perjalanan: number; hotel: number; makan: number; sampah: number };
+  /** What the panitia added, already in `parts`; null: nothing added. */
+  extra: CarbonExtraTotals | null;
   /** The hotel part from the four bills, or the estimate per kamar-malam. */
   hotelFrom: "tagihan" | "perkiraan";
   /** Nothing to count yet (no people, rooms, trips or meals). */
@@ -68,15 +74,19 @@ export function carbonEstimate(data: CarbonData): CarbonResult {
   const f = CARBON_FACTORS;
   const kereta = data.trainLegs.reduce((sum, leg) => sum + positive(leg.km) * positive(leg.passengers) * f.keretaPerPenumpangKm, 0);
   const bus = data.busLegs.reduce((sum, leg) => sum + positive(leg.km) * positive(leg.buses) * f.busPerBusKm, 0);
-  const makan = positive(data.portions) * f.makanPerPorsi;
+  const extra = data.extra && data.extra.kg.makan + data.extra.kg.perjalanan + data.extra.kg.sampah > 0 ? data.extra : null;
+  const makan = positive(data.portions) * f.makanPerPorsi + (extra?.kg.makan ?? 0);
+  const perjalanan = kereta + bus + (extra?.kg.perjalanan ?? 0);
+  const sampah = extra?.kg.sampah ?? 0;
   const fromBills = billsComplete(data.bills);
   const hotel = fromBills
     ? positive(data.bills.listrikKwh) * f.listrikPerKwh + positive(data.bills.airM3) * f.airPerM3 + positive(data.bills.lpgKg) * f.lpgPerKg + positive(data.bills.sampahKg) * f.sampahPerKg
     : positive(data.roomNights) * f.hotelPerKamarMalam;
-  const kg = kereta + bus + makan + hotel;
+  const kg = perjalanan + makan + hotel + sampah;
   return {
     kg, tonnes: Math.round(kg / 100) / 10,
-    parts: { perjalanan: kereta + bus, hotel, makan },
+    parts: { perjalanan, hotel, makan, sampah },
+    extra,
     hotelFrom: fromBills ? "tagihan" : "perkiraan",
     empty: kg <= 0,
     basis: {
@@ -107,6 +117,7 @@ export function carbonDataFrom(input: {
   seats: ReadonlyMap<string, number>;
   sessions: Pick<MwSession, "kind" | "status">[];
   bills: CarbonData["bills"];
+  extra?: CarbonExtraTotals;
 }): CarbonData {
   const meals = input.sessions.filter(session => session.kind === "makan" && session.status === "terbit").length;
   return {
@@ -120,5 +131,6 @@ export function carbonDataFrom(input: {
       .map(trip => ({ km: positive(trip.distanceKm), buses: positive(trip.vehicles) || 1 })),
     portions: meals * input.people,
     bills: input.bills,
+    extra: input.extra,
   };
 }

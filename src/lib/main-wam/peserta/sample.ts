@@ -1,4 +1,5 @@
 import { carbonEstimate, type CarbonData, type CarbonResult } from "../panitia/carbon";
+import { extraTotals } from "../panitia/carbon-extra";
 import type { CarbonTravel } from "@/lib/pra-wam/carbon";
 import { personalCarbonEstimate, type CarbonPageModel, type PersonalCarbonData, type PersonalCarbonResult } from "./carbon-saya";
 
@@ -20,6 +21,11 @@ export const sampleCarbonData: CarbonData = {
   portions: 1440,
   bills: noBills,
 };
+
+/** What the panitia of the example added: 120 meals, two cars there and back, 38,5 kg of waste (the same entries as the panitia preview). */
+export const sampleExtras = extraTotals([
+  { kind: "makan", note: "", portions: 120 }, { kind: "perjalanan", note: "Belanja logistik", vehicle: "mobil", km: 15, vehicles: 2, roundTrip: true }, { kind: "sampah", note: "", kg: 38.5 },
+]);
 
 /** The estimate of the design's example; `over` changes what was counted (a smaller event, bills in). */
 export const sampleCarbon = (over: Partial<CarbonData> = {}): CarbonResult => carbonEstimate({ ...sampleCarbonData, ...over });

@@ -1,3 +1,5 @@
+import type { CarbonExtraBoard } from "@/lib/main-wam/panitia/carbon-extra";
+import type { NavigatorCarbonList } from "@/lib/main-wam/navigator-karbon";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
@@ -187,3 +189,17 @@ export function groupsBoardSample(variant: "isi" | "kosong" | "belum" = "isi"): 
   if (variant === "belum") return { groups: [], people: [], migrated: false };
   return { groups: variant === "kosong" ? [] : sampleKelompok(), people, migrated: true };
 }
+
+/* Kelola, Jejak karbon: made-up entries and people. */
+export const carbonExtraSample: CarbonExtraBoard = {
+  storage: "ok", people: 120,
+  rows: [
+    { id: "a", input: { kind: "sampah", note: "Sampah makan siang", kg: 38.5 }, byName: "Dimas", at: "2027-01-06T13:40:00+07:00" },
+    { id: "b", input: { kind: "perjalanan", note: "Mobil belanja logistik", vehicle: "mobil", km: 15, vehicles: 2, roundTrip: true }, byName: "Rani", at: "2027-01-06T09:05:00+07:00" },
+    { id: "c", input: { kind: "makan", note: "", portions: 120 }, byName: "Dimas", at: "2027-01-05T15:30:00+07:00" },
+  ],
+};
+export const carbonListSample: NavigatorCarbonList = {
+  people: [{ id: "p1", name: "Sari Contoh", department: "Finance", photo: null }, { id: "p2", name: "Bagas Contoh", department: "Creative", photo: null }],
+  filled: 118, total: 120, open: true, storage: "ok",
+};

@@ -20,7 +20,7 @@ export const enKarbonPanduan: Record<keyof typeof idKarbonPanduan, string> = {
   "karbonGuide.isi.simpan.title": "Tap {save}",
   "karbonGuide.isi.simpan.text": "The number on top changes as you fill things in, but it is only kept after you tap {save}.",
   "karbonGuide.isi.panitia.title": "The rest comes from the committee",
-  "karbonGuide.isi.panitia.text": "{room}, {trip} and {meals} come from the room pairing, the tickets and the rundown. If something is wrong, tell us through Help.",
+  "karbonGuide.isi.panitia.text": "{room}, {trip} and {meals} come from the room pairing, the tickets and the rundown. Extra meals, trips and waste during the event are recorded by the committee and shared evenly by all participants. If something is wrong, tell us through Help.",
   "karbonGuide.isi.help": "Open Help",
 
   "karbonGuide.hitung.title": "How your number is counted",

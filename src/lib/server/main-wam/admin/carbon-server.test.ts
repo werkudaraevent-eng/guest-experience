@@ -41,7 +41,7 @@ vi.mock("../panitia/carbon", () => ({
   gatherCarbon: async () => {
     if (state.gatherFail) throw new Error("down");
     return {
-      people: 10, nights: 3, trips: state.trips, seats: state.seats, sessions: [],
+      people: 10, nights: 3, trips: state.trips, seats: state.seats, sessions: [], extras: [{ id: "a", input: { kind: "sampah", note: "", kg: 10 }, by: A, at: "2027-01-05T10:00:00Z" }],
       result: { kg: 2000, tonnes: 2, parts: { perjalanan: 1000, hotel: 600, makan: 400 }, hotelFrom: "perkiraan", empty: false, basis: { people: 10, rooms: 5, nights: 3, roomNights: 15, portions: 40, trainLegs: 1, busLegs: 1 } },
     };
   },

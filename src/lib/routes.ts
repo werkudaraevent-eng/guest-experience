@@ -818,6 +818,8 @@ export const mainWamApi = {
   choiceRemind: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/ingatkan`,
   /** GET: who picked what as a CSV file (panitia). */
   choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
+  /** POST {input}, PUT {id, input}, DELETE {id}: the panitia's extra meals, trips and waste for Jejak karbon; each answers with the list. */
+  carbonExtras: `${MAIN_WAM_API}/kelola/karbon`,
   /** GET: reported and hidden photos and comments (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
   /** GET ?sebelum=<cursor>: photos the team sent to Galeri (a Navigator's own; Panitia WAM: everyone's). */

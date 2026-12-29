@@ -97,6 +97,8 @@
 
 /* The fourth part (a person's devices) is the gold accent: the three greens are taken. */
 .seg4 { background: var(--mw-gold-ink); }
+/* The fifth (waste) is neutral, as its icon is without a colour of its own. */
+.seg5 { background: var(--mw-text-2); }
 
 /* The tap chips of Navigator WAM's form (NavigatorCarbonScreen) */
 .quickRow { display: flex; flex-wrap: wrap; gap: var(--mw-space-4); }
@@ -110,6 +112,10 @@
   background: var(--mw-primary-container); border-color: var(--mw-gold); color: var(--mw-brand-deep);
 }
 .quickChip:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
+
+/* The info line of NavigatorCarbonScreen */
+.auto { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.auto > svg { flex: none; width: 20px; height: 20px; }
 
 /* The form's notes and the "Berangkat sendiri" sheet */
 .formNote { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }

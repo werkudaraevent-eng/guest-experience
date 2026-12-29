@@ -24,7 +24,7 @@ export const idKarbonPanduan = {
   "karbonGuide.isi.simpan.title": "Ketuk {save}",
   "karbonGuide.isi.simpan.text": "Angka di atas ikut berubah saat kamu mengisi, tetapi baru tersimpan setelah kamu ketuk {save}.",
   "karbonGuide.isi.panitia.title": "Sisanya dari panitia",
-  "karbonGuide.isi.panitia.text": "{room}, {trip}, dan {meals} terisi dari pembagian kamar, tiket, dan rundown. Kalau ada yang keliru, kabari lewat Bantuan.",
+  "karbonGuide.isi.panitia.text": "{room}, {trip}, dan {meals} terisi dari pembagian kamar, tiket, dan rundown. Makan, perjalanan, dan sampah tambahan selama acara dicatat panitia dan dibagi rata ke semua peserta. Kalau ada yang keliru, kabari lewat Bantuan.",
   "karbonGuide.isi.help": "Buka Bantuan",
 
   "karbonGuide.hitung.title": "Cara angkamu dihitung",

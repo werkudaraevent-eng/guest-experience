@@ -40,6 +40,19 @@ function stubSave(response: { ok: boolean; status?: number; body: unknown }) {
 }
 
 describe("Jejak karbon: kalkulator", () => {
+  it("what the panitia added is one row under Dari data acara, only once there is something, and in the figure", () => {
+    const { unmount } = render(<CarbonScreen model={model()} />);
+    expect(screen.queryByText("Tambahan acara")).toBeNull();
+    const before = Number.parseInt(total()!, 10);
+    unmount();
+    render(<CarbonScreen model={model({ data: { extra: { makan: 5, perjalanan: 3, sampah: 2 } } })} />);
+    const row = screen.getByText("Tambahan acara").closest("div, button, li")!;
+    expect(row.textContent).toContain("10 kg");
+    expect(Number.parseInt(total()!, 10)).toBe(before + 10);
+    expect(within(screen.getByRole("article")).getByText(/^Sampah/)).toBeTruthy();
+  });
+
+
   it("the points note sits under Kamu isi with Admin's number; none without it or once answers are closed", () => {
     const { unmount } = render(<CarbonScreen model={model()} karbonPoints={30} />);
     const note = document.querySelector("[data-point-hint='karbon']")!;

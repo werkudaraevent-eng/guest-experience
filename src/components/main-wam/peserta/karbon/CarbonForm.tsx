@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { Bike, Car, Check, CupSoda, Laptop, Lock, Minus, Plus, Route, Smartphone, TrainFront, type LucideIcon } from "lucide-react";
+import { Bike, Car, Check, ClipboardList, CupSoda, Laptop, Lock, Minus, Plus, Route, Smartphone, TrainFront, type LucideIcon } from "lucide-react";
 import { CARBON_EXTRA_LIMIT, CARBON_OWN_MAX_KM, draftProblems, kgText, stepExtra, tripKinds, tripNote, type CarbonDraft, type ExtraKey, type PersonalCarbonResult } from "@/lib/main-wam/peserta/carbon-saya";
 import { OWN_MODES, ownTripValid, type OwnMode, type OwnTrip } from "@/lib/pra-wam/carbon";
 import { number } from "@/lib/main-wam/i18n";
@@ -106,7 +106,7 @@ export function CarbonForm({ result, draft, onDraft, open: editable, storage, sa
   </form>;
 }
 
-/** "Dari data acara": what the committee filled in, one row each with what was counted and its kilograms. The group's trip is not here once the person travels on their own. */
+/** "Dari data acara": what the committee filled in, one row each with what was counted and its kilograms. The group's trip is not here once the person travels on their own; what the panitia added during the event is one row, only once there is something. */
 export function CarbonData({ result }: { result: PersonalCarbonResult }) {
   const t = useT();
   const { lang } = useLang();
@@ -123,6 +123,7 @@ export function CarbonData({ result }: { result: PersonalCarbonResult }) {
       <ListRow leading={<SourceIcon of="hotel" />} title={t("peserta.carbon.form.room")} sub={room} value={kg(result.tiles.kamar, assumed.hotel)} />
       {!basis.own && <ListRow leading={<SourceIcon of="perjalanan" />} title={t("peserta.carbon.form.trip")} sub={tripNote(result, lang)} value={kg(result.tiles.perjalanan, assumed.perjalanan)} />}
       <ListRow leading={<SourceIcon of="makan" />} title={t("peserta.carbon.form.meals")} sub={t("peserta.carbon.note.meals", { n: number(lang, basis.meals) })} value={kg(result.tiles.makan)} />
+      {result.tiles.tambahan > 0 && <ListRow leading={<SourceIcon of="sampah" icon={ClipboardList} />} title={t("peserta.carbon.form.extra")} sub={t("peserta.carbon.form.extraSub")} value={kg(result.tiles.tambahan)} />}
     </List>
   </section>;
 }
