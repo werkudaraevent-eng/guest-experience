@@ -22,7 +22,7 @@ vi.mock("./common", () => ({ db: () => ({ from: (table: string) => ({
 }) }) }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map([["p-dimas", { name: "Dimas" }]]) }));
 vi.mock("../read", () => ({ shownSessions: async () => { state.reads += 1; return { data: [], migrated: true }; } }));
-vi.mock("../bingo-jam", () => ({ gameHours: async () => null }));
+vi.mock("../bingo-jam", () => ({ gameHours: async () => null, bingoHours: async () => ({ startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T21:00:00+07:00", gate: null }) }));
 vi.mock("./moderation", () => ({ waitingCounts: async () => ({ photos: 1, comments: 2 }) }));
 vi.mock("../foto-bebas", () => ({ freeWaiting: async () => ({ bns: 0, jtp1: 2 }) }));
 vi.mock("../layar", () => ({ layarView: async () => ({ startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T21:00:00+07:00", waiting: 0, done: 0, total: 0, riding: [] }) }));

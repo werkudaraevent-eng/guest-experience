@@ -21,7 +21,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
-  spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 },
+  spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 }, bingoHours: { startsAt: "2027-01-06T16:40:00+07:00", endsAt: "2027-01-06T19:40:00+07:00" },
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
   turns: [], karaoke: { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA }, votes: [], flexible: true, bank: true, totalVoters: 0, wlm: [], layar: [], ...over,
 });
@@ -351,6 +351,20 @@ describe("Game dan WLM with real data", () => {
     expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "spot_delete", id: uuid(10) });
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("dihapus"));
   });
+});
+
+it("closes the BNS game after a question, and opens it again at once", async () => {
+  const hours = { startsAt: "2020-01-06T16:40:00+07:00", endsAt: "2099-01-06T19:40:00+07:00" };
+  const fetch = answer({ ok: true, data: empty({ bingoHours: { ...hours, gate: { state: "tutup", at: "2027-01-06T18:00:00+07:00" } } }), message: "ok" });
+  render(<GameAdmin initial={empty({ bingoHours: hours })} />);
+  fireEvent.click(screen.getByRole("tab", { name: "BNS DOSE Experience" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tutup game" }));
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Tutup game" }));
+  expect(await screen.findByText(/^Ditutup panitia/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Buka lagi" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(fetch.mock.calls.map(call => JSON.parse(String((call as [string, RequestInit])[1].body)))).toEqual([{ action: "bingo_gate", state: "tutup" }, { action: "bingo_gate", state: "buka" }]);
 });
 
 describe("Game dan WLM in the dev preview", () => {

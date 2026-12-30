@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
+import { BINGO_SCHEDULE, type BingoHours } from "../bingo";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
 import { DEFAULT_BOD_WEIGHT } from "../penilaian";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
@@ -59,6 +60,8 @@ export type GameAdminData = {
   rides: GameRide[];
   bingo: GameBingoCell[];
   bingoSettings: GameBingoSettings;
+  /** When the BNS game is played, with the last Buka or Tutup while it counts. */
+  bingoHours: BingoHours;
   groups: GameGroup[];
   turns: GameTurn[];
   karaoke: GameKaraokeState;
@@ -151,6 +154,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     points: z.number().int().min(1).max(10_000),
   }),
   z.object({ action: z.literal("bingo_cell_clear"), row: z.number().int().min(0).max(BINGO_SIZE - 1), col: z.number().int().min(0).max(BINGO_SIZE - 1) }),
+  z.object({ action: z.literal("bingo_gate"), state: z.enum(["buka", "tutup"]) }),
   z.object({
     action: z.literal("bingo_settings"),
     aiPass: z.number().int().min(50).max(100),
@@ -203,7 +207,7 @@ export function sampleGameAdminData(): GameAdminData {
       id: cell.id, row: cell.row, col: cell.col, category: cell.category as BingoCategory, title: cell.title,
       description: `Bukti foto kategori ${cell.category} di area Batu Night Spectacular.`, points: cell.points, placeName: "", about: "", imageUrl: null,
     })),
-    bingoSettings: BINGO_DEFAULTS,
+    bingoSettings: BINGO_DEFAULTS, bingoHours: { startsAt: BINGO_SCHEDULE.start, endsAt: BINGO_SCHEDULE.end },
     groups,
     turns: SAMPLE_KARAOKE_TURNS.map(turn => ({ id: turn.id, time: turn.time, groupId: groupId(turn.group), status: turn.status })),
     karaoke: KARAOKE_DEFAULTS,

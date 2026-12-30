@@ -1,4 +1,5 @@
 import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
+import type { BingoGate } from "./bingo";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
 import { KARAOKE_NAME } from "./games";
 import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus, type Favorit, type OrderState, type Podium } from "./karaoke";
@@ -91,11 +92,15 @@ export type BingoLayar = Base & {
   phase: LayarPhase;
   startsAt: string;
   endsAt: string;
+  /** The panitia's Buka or Tutup while it counts (bingo.ts); reopened, there is no end to count down to. */
+  gate?: BingoGate | null;
   venue: string;
   /** Squares sah, once per kelompok and square. */
   done: number;
   total: number;
   waiting: number;
+  /** Names of the kelompok whose board is full; for the panitia's board, not drawn on the TV. */
+  finished?: string[];
   photos: LayarPhoto[];
 };
 

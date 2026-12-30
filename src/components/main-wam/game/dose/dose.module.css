@@ -9,10 +9,6 @@
 .legend li { display: flex; flex-direction: column; gap: 3px; font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .legend .tag { font-size: 12px; }
 
-.time { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mw-space-12); padding-block: var(--mw-space-12); border-block: 1px solid var(--mw-outline); font: var(--mw-type-body); color: var(--mw-text-2); }
-.time b { font: var(--mw-type-stat-m); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
-.time .hot { color: var(--mw-error); }
-
 .place { margin: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); }
 .place img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); }
 .place figcaption { display: flex; flex-direction: column; font: var(--mw-type-body); color: var(--mw-text-1); }

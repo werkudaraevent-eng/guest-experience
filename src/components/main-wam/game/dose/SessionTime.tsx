@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { cx } from "@/components/main-wam/ui";
 import { countdownText, wibClock } from "@/lib/main-wam/layar";
-import css from "./dose.module.css";
+import mood from "./mood.module.css";
 
 export type SessionPhase = "belum" | "jalan" | "selesai";
 type Hours = { startsAt: string; endsAt: string };
@@ -26,11 +26,11 @@ export function useSessionClock(hours: Hours | null): { phase: SessionPhase; lef
 
 /** The countdown runs only while the session does. Before it: when it starts. After it: that time is up. */
 export function SessionTime({ hours, clock }: { hours: Hours; clock: { phase: SessionPhase; left: number } | null }) {
-  const phase = clock?.phase;
+  const phase = clock?.phase, words = phase === "selesai";
   return (
-    <p className={css.time}>
+    <p className={mood.clock}>
       <span>{phase === "belum" ? "Mulai pukul" : phase === "selesai" ? `Selesai pukul ${wibClock(hours.endsAt)}` : `Sisa waktu sampai ${wibClock(hours.endsAt)}`}</span>
-      <b className={cx(phase === "jalan" && clock!.left <= 300 && css.hot)} role="timer">
+      <b className={cx(words && mood.words, phase === "jalan" && clock!.left <= 300 && mood.last)} role="timer">
         {phase === "belum" ? wibClock(hours.startsAt) : phase === "selesai" ? "Waktu habis" : clock ? countdownText(clock.left) : "\u00a0"}
       </b>
     </p>

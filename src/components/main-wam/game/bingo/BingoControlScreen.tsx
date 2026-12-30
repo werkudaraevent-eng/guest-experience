@@ -6,30 +6,26 @@ import { ReasonSheet, ReviewCard, ReviewPhoto } from "@/components/main-wam/pani
 import cards from "@/components/main-wam/panitia/review.module.css";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, ConfirmDialog, EmptyState, Segmented, useToast } from "@/components/main-wam/ui";
-import { bingoTimeLeft, type BingoHours, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
-import { clock, dayClock } from "@/lib/main-wam/panitia/format";
+import { Banner, Button, ConfirmDialog, EmptyState, GroupBadge, Pill, Segmented, useToast } from "@/components/main-wam/ui";
+import { BINGO_CLOSE_ASK, bingoDoorText, bingoGateInForce, bingoPhase, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
+import { clock } from "@/lib/main-wam/panitia/format";
 import { mainWamApi } from "@/lib/routes";
 import { FreeReviewCards, useFreeQueue } from "../foto-bebas/FreeReview";
 import type { FreeQueue } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
+import wcss from "../wahana/wahana.module.css";
 
 type Action = "sah" | "ulangi" | "batal";
 type Tab = "cek" | "disetujui";
 
-function timeText(hours: BingoHours, now: number): string {
-  const left = bingoTimeLeft(hours, now);
-  if (left.kind === "belum") return `Mulai sendiri ${dayClock(hours.startsAt, new Date(now))}`;
-  return left.kind === "jalan" ? `Berjalan sampai jam ${clock(hours.endsAt)}, sisa ${left.minutes} menit` : "Waktu bermain sudah habis";
-}
-
-/** Kendali BNS DOSE Experience: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
+/** Kendali BNS Bingo Thriller: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
 export function BingoControlScreen({ initial, free: initialFree = null }: { initial: BingoReview; free?: FreeQueue | null }) {
   const free = useFreeQueue(initialFree);
   const [tab, setTab] = useState<Tab>("cek");
   const [review, setReview] = useState<BingoReview>(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<BingoReviewItem | null>(null);
+  const [closing, setClosing] = useState(false);
   const [undoing, setUndoing] = useState<BingoReviewItem | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const toast = useToast();
@@ -76,13 +72,52 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
     }
   }
 
+  async function door(action: "buka" | "tutup") {
+    setClosing(false);
+    if (demo) { setReview(prev => ({ ...prev, hours: { ...prev.hours, gate: bingoGateInForce({ state: action, at: new Date().toISOString() }, prev.hours) } })); return; }
+    setBusy(`pintu:${action}`);
+    try {
+      const { data, message } = await mwRequest<BingoReview>(mainWamApi.bingoReview, { method: "POST", json: { action } });
+      setReview(data);
+      setNow(Date.now());
+      toast.show({ text: message, tone: "success" });
+    } catch (error) {
+      toast.show({ text: failText(error), tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const phase = bingoPhase(review.hours, now);
   const sending = rejecting && busy?.startsWith(`${rejecting.id}:ulangi:`) ? busy.slice(`${rejecting.id}:ulangi:`.length) : null;
   return <>
     <ScreenContent>
       {demo && <Banner tone="warning">Mode demo, data contoh. Keputusan tidak disimpan.</Banner>}
-      {review.mode === "menunggu" && <Banner tone="warning">BNS DOSE Experience menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
-      <p className={css.body} suppressHydrationWarning>{timeText(review.hours, now)}. {review.sahCells} kotak sudah disetujui.</p>
-      <Segmented<Tab> label="Foto BNS DOSE Experience" value={tab} onChange={setTab}
+      {review.mode === "menunggu" && <Banner tone="warning">BNS Bingo Thriller menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+      {review.mode !== "menunggu" && <section className={css.card} aria-labelledby="bns-pintu">
+        <div className={css.row}>
+          <h2 id="bns-pintu" className={css.heading}>Game BNS</h2>
+          <span suppressHydrationWarning><Pill tone={phase === "jalan" ? "success" : "neutral"}>{phase === "jalan" ? "Terbuka" : phase === "belum" ? "Belum mulai" : "Tertutup"}</Pill></span>
+        </div>
+        <p className={css.body} suppressHydrationWarning>{bingoDoorText(review.hours, now)}. {review.sahCells} kotak sudah disetujui.</p>
+        {phase !== "jalan"
+          ? <Button block loading={busy === "pintu:buka"} disabled={!!busy && busy !== "pintu:buka"} onClick={() => void door("buka")}>{phase === "belum" ? "Buka sekarang" : "Buka lagi"}</Button>
+          : <Button block variant="secondary" loading={busy === "pintu:tutup"} disabled={!!busy && busy !== "pintu:tutup"} onClick={() => setClosing(true)}>Tutup game</Button>}
+      </section>}
+      {!!review.teams?.length && <section className={css.card} aria-labelledby="bns-kelompok">
+        <div className={css.row}>
+          <h2 id="bns-kelompok" className={css.heading}>Kelompok</h2>
+          <Pill tone="neutral">{review.teams.filter(team => team.finishedAt !== null).length} dari {review.teams.length} selesai</Pill>
+        </div>
+        <ul className={wcss.sent}>
+          {review.teams.map(team => <li key={team.number} className={css.row}>
+            <GroupBadge number={team.number} label={`Kelompok ${team.number} ${team.name}`} size="s" />
+            <span className={css.rideText}><span className={css.rideName}>{team.name}</span></span>
+            {team.finishedAt !== null ? <Pill tone="success">Selesai{team.finishedAt && ` ${clock(team.finishedAt)}`}</Pill> : <Pill tone="neutral">{team.done} dari {team.total}</Pill>}
+          </li>)}
+        </ul>
+      </section>}
+      <Segmented<Tab> label="Foto BNS Bingo Thriller" value={tab} onChange={setTab}
         options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
 
       {tab === "cek" ? <div className={cards.list}>
@@ -104,6 +139,7 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
     </ScreenContent>
     <ReasonSheet open={!!rejecting} subject={rejecting ? `${rejecting.group}, ${rejecting.cell}` : undefined} reasons={review.reasons} busy={!!busy} sending={sending}
       onClose={() => setRejecting(null)} onPick={reason => { if (rejecting) void decide(rejecting, "ulangi", reason); }} />
+    <ConfirmDialog open={closing} {...BINGO_CLOSE_ASK} onCancel={() => setClosing(false)} onConfirm={() => void door("tutup")} />
     <ConfirmDialog open={!!undoing} title="Batalkan persetujuan foto ini?" body={`Kotak "${undoing?.cell ?? ""}" milik ${undoing?.group ?? ""} hilang dari papannya, dan fotonya kembali ke Perlu dicek.`} confirmLabel="Batalkan persetujuan" cancelLabel="Tidak jadi"
       onCancel={() => setUndoing(null)} onConfirm={() => { if (undoing) void decide(undoing, "batal"); }} />
   </>;

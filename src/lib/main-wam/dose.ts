@@ -19,5 +19,14 @@ const of = (key: DoseKey) => DOSE.find(dose => dose.key === key)!;
 const BY_CATEGORY: Record<BingoCategory, DoseKey> = { Arcade: "dopamine", Chill: "oxytocin", Landmark: "serotonin", Rides: "endorphin" };
 const BY_TIER: Record<WahanaTierName, DoseKey> = { Adrenalin: "dopamine", Seru: "oxytocin", Santai: "serotonin", Ekstrem: "endorphin" };
 
+/** BNS Bingo Thriller has its own words for them (the event's deck, slide 45). */
+const THRILLER: Record<DoseKey, string> = { dopamine: "Ekstrem dan cepat", oxytocin: "Teriak bareng tim", serotonin: "Pemandangan malam", endorphin: "Uji nyali dan gravitasi" };
+
+/** The feelings a screen's missions or rides hold, in the order of DOSE. */
+export const dosesIn = (keys: Iterable<DoseKey>, thriller = false): Dose[] => {
+  const held = new Set(keys);
+  return DOSE.filter(dose => held.has(dose.key)).map(dose => (thriller ? { ...dose, feel: THRILLER[dose.key] } : dose));
+};
+
 export const doseOfCategory = (category: BingoCategory): Dose => of(BY_CATEGORY[category]);
 export const doseOfTier = (tier: WahanaTierName): Dose => of(BY_TIER[tier]);

@@ -144,12 +144,15 @@
 @media (max-width: 389px) { .bingoCell { padding-inline: 4px; } .bingoTitle { font-size: 11.5px; } }
 .bingoPts { display: flex; align-items: center; gap: 3px; font: 600 11px/1.2 var(--mw-font-sans); color: var(--mw-primary-strong); font-variant-numeric: tabular-nums; }
 .bingoPts svg { flex: none; width: 13px; height: 13px; stroke-width: 2.5; }
-.bingoSah { background: var(--mw-success-container); border-color: var(--mw-success); }
+.bingoSah { color: var(--mw-on-success-container); background: var(--mw-success-container); border-color: var(--mw-success); }
 .bingoSah .bingoPts { color: var(--mw-on-success-container); }
-.bingoDitinjau { background: var(--mw-warning-container); border-color: var(--mw-warning); }
+.bingoDitinjau { color: var(--mw-on-warning-container); background: var(--mw-warning-container); border-color: var(--mw-warning); }
 .bingoDitinjau .bingoPts { color: var(--mw-on-warning-container); }
-.bingoUlangi { background: var(--mw-error-container); border-color: var(--mw-error); }
+.bingoUlangi { color: var(--mw-on-error-container); background: var(--mw-error-container); border-color: var(--mw-error); }
 .bingoUlangi .bingoPts { color: var(--mw-on-error-container); }
+/* On the night board an open square is dark; a sent photo lights it up. */
+.bingoNight { background: var(--mw-night-surface); border-color: var(--mw-night-line); color: var(--mw-stage-on); }
+.bingoNight .bingoPts { color: var(--mw-night-accent); }
 /* Bagian garis jadi: merah penuh, seperti papan mini di desain halaman 22 */
 .bingoLine { background: var(--mw-primary); border-color: var(--mw-primary); color: var(--mw-on-primary); }
 .bingoLine .bingoPts { color: var(--mw-on-primary); }

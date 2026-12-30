@@ -44,7 +44,7 @@ function myGroupId(context: MainWamContext): string {
 }
 
 const hoursOf = (venue: FreeVenue) => (venue === "bns" ? bingoHours() : gameHours("wahana"));
-const openOf = async (context: MainWamContext, venue: FreeVenue) => freeWindow(await hoursOf(venue), context.settings.mode === "uji");
+const openOf = async (context: MainWamContext, venue: FreeVenue) => freeWindow(venue, await hoursOf(venue), context.settings.mode === "uji");
 const readGroup = (venue: FreeVenue, groupId: string) =>
   db().from("mw_free_photos").select(COLUMNS).eq("venue", venue).eq("group_id", groupId).order("created_at", { ascending: false }).limit(200);
 
@@ -90,19 +90,20 @@ function tokenMatches(token: string, parts: Omit<Parameters<typeof signature>[0]
 }
 
 /** Refuses outside the hours, for a ride on the app's list, one already sent, and past the limit. */
-async function refuse(context: MainWamContext, venue: FreeVenue, groupId: string, name: string, now: number): Promise<void> {
+async function refuse(context: MainWamContext, venue: FreeVenue, groupId: string, name: string, now: number, step: "mulai" | "kirim"): Promise<void> {
   const [open, listed, sent] = await Promise.all([openOf(context, venue), listedNames(venue), readGroup(venue, groupId)]);
   const rows = must<Row>(sent);
-  const shut = freeClosed(open, now);
+  // A photo that was on its way when the time ran out still counts: its token was signed in time (15 minutes at most).
+  const shut = step === "mulai" ? freeClosed(open, now) : null;
   if (shut) throw new ServiceError(409, CLOSED[shut]);
-  const block = freeBlock(name, listed, rows.map(row => ({ rideKey: row.ride_key, status: row.status })));
+  const block = freeBlock(venue, name, listed, rows.map(row => ({ rideKey: row.ride_key, status: row.status })));
   if (block) throw new ServiceError(409, block);
 }
 
 export async function startFreePhoto(context: MainWamContext, venue: FreeVenue, input: FreePhotoStart, now = Date.now()): Promise<{ key: string; uploadUrl: string; token: string }> {
   const groupId = myGroupId(context);
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
-  await refuse(context, venue, groupId, input.name, now);
+  await refuse(context, venue, groupId, input.name, now, "mulai");
   const key = freePhotoKey(venue, groupId, randomUUID());
   const expires = Math.floor(now / 1000) + TOKEN_SECONDS;
   return { key, uploadUrl: await presignUpload(key, "image/jpeg", input.size), token: `${expires}.${signature({ venue, groupId, ride: rideKey(input.name), key, size: input.size, expires })}` };
@@ -114,7 +115,7 @@ export async function confirmFreePhoto(context: MainWamContext, venue: FreeVenue
   const ride = rideKey(input.name);
   if (!isFreePhotoKeyOf(input.key, venue, groupId) || !tokenMatches(input.token, { venue, groupId, ride, key: input.key, size: input.size }, now)) throw unknownUpload();
   try {
-    await refuse(context, venue, groupId, input.name, now);
+    await refuse(context, venue, groupId, input.name, now, "kirim");
     const kind = await verifyUpload(input.key, input.size, ["jpeg", "png", "webp", "heic"]);
     if (kind !== "jpeg") throw new ServiceError(422, "Isi berkas bukan foto JPEG. Ambil ulang fotonya.");
   } catch (error) { await discard(input.key); throw error; }

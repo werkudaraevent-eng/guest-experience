@@ -18,7 +18,7 @@ vi.mock("@/components/main-wam/peserta/request", async original => ({
   ...(await original<object>()),
   mwRequest: async (url: string, init: { json?: { name?: string } } = {}) => {
     calls.sent.push([url, init.json]);
-    return { data: url.endsWith("/kirim") ? { ...LIVE, photos: [photo(init.json!.name!, "ditinjau")] } : url.includes("/kelola/") ? { venue: "bns", items: [] } : {}, message: "Foto disetujui." };
+    return { data: url.endsWith("/kirim") ? { ...LIVE, photos: [photo(init.json!.name!, "ditinjau")] } : url.endsWith("/kelola/bingo") ? { mode: "nyata", hours: HOURS, items: [], reasons: [], sahCells: 0, groups: 1 } : url.includes("/kelola/") ? { venue: "bns", items: [] } : {}, message: "Foto disetujui." };
   },
 }));
 const photo = (name: string, status: FreePhoto["status"], note = ""): FreePhoto => ({ id: name, name, sender: "Arunika", status, note, at: "2027-01-06T18:20:00+07:00" });
@@ -38,10 +38,10 @@ afterEach(() => { cleanup(); calls.sent = []; });
 describe("on the BNS board", () => {
   it("reads as before without the feature, on a 3x3 board", () => {
     show(null);
-    expect(screen.getByRole("group", { name: "Papan BNS DOSE Experience 3 kali 3" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Papan BNS Bingo Thriller 3 kali 3" })).toBeTruthy();
     expect(document.body.textContent).toContain("1/9");
     expect(document.body.textContent).toContain("Poin hanya dari 9 misi di papan ini.");
-    expect(screen.queryByText("Wahana di luar daftar")).toBeNull();
+    expect(screen.queryByText("Wahana lain di BNS")).toBeNull();
   });
 
   it("adds its points to the team's total and tells why a photo was rejected", async () => {
@@ -55,7 +55,7 @@ describe("on the BNS board", () => {
 
   it("asks for the ride's name, then sends it with the photo", async () => {
     show(LIVE);
-    fireEvent.click(screen.getByRole("button", { name: "Kirim foto wahana lain" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tidak ada di daftar? Tulis namanya" }));
     URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => undefined;
     fireEvent.change(document.querySelector("dialog input[type=file], [role=dialog] input[type=file]")!, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
     fireEvent.click(await screen.findByRole("button", { name: "Kirim foto" }));
@@ -67,13 +67,29 @@ describe("on the BNS board", () => {
     expect(calls.sent.map(([, body]) => body)).toEqual([{ name: "Kora Kora", size: 1 }, { name: "Kora Kora", key: "k", token: "t", size: 1 }]);
   });
 
+  it("lists the rides outside the board with their points, and sends one under its own name", async () => {
+    show({ ...LIVE, photos: [photo("rodeo", "ditinjau")] });
+    fireEvent.click(screen.getByRole("button", { name: /^Lihat semua/ }));
+    const names = [...screen.getByRole("list", { name: "Wahana yang bisa difoto" }).querySelectorAll("button")].map(button => button.textContent);
+    expect(names.every(text => text!.endsWith("+50"))).toBe(true);
+    expect(names.some(text => /^(Rodeo|Gokart|Mini Bumper Car)/.test(text!))).toBe(false);
+    expect(document.body.textContent).toContain("Tidak dihitung: Gokart (berbayar); Mini Bumper Car (khusus anak).");
+    fireEvent.click(screen.getByRole("button", { name: /^Mega Disco/ }));
+    expect(screen.queryByLabelText("Nama wahana atau game")).toBeNull();
+    URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => undefined;
+    fireEvent.change(document.querySelector("dialog input[type=file]")!, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim foto" }));
+    await waitFor(() => expect(calls.sent.map(([, body]) => body)).toEqual([{ name: "Mega Disco", size: 1 }, { name: "Mega Disco", key: "k", token: "t", size: 1 }]));
+  });
+
   it("takes no more after five, nor outside the hours", async () => {
     show({ ...LIVE, photos: Array.from({ length: FREE_MAX }, (_, i) => photo(`Wahana ${i}`, "sah")) });
-    expect(screen.queryByRole("button", { name: "Kirim foto wahana lain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tulis namanya/ })).toBeNull();
+    expect((screen.getByRole("button", { name: /Mega Disco/ }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     show({ ...LIVE, open: { startsAt: "2099-01-06T16:40:00+07:00", endsAt: "2099-01-06T20:40:00+07:00" } });
     expect(await screen.findByText(/^Dibuka /)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Kirim foto wahana lain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tulis namanya/ })).toBeNull();
   });
 });
 
@@ -84,4 +100,14 @@ it("puts them in the panitia's one queue, counted together", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Setujui/ }));
   await waitFor(() => expect(screen.getByText("Perlu dicek (0)")).toBeTruthy());
   expect(calls.sent[0][1]).toEqual({ id: "f1", status: "sah" });
+});
+
+it("lets the panitia close the game there, after a question", async () => {
+  calls.sent = [];
+  render(<ToastProvider><BingoControlScreen initial={{ mode: "nyata", hours: { startsAt: "2020-01-06T16:40:00+07:00", endsAt: "2099-01-06T19:40:00+07:00" }, items: [], reasons: [], sahCells: 0, groups: 1, teams: [{ number: 1, name: "OPUS", done: 9, total: 9, finishedAt: "2027-01-06T18:52:00+07:00" }] }} /></ToastProvider>);
+  expect(screen.getByText("Selesai 18.52")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Tutup game" }));
+  expect(calls.sent).toEqual([]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Tutup game" }).at(-1)!);
+  await waitFor(() => expect(calls.sent[0]?.[1]).toEqual({ action: "tutup" }));
 });

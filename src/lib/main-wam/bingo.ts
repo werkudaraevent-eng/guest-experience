@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clock, dayClock } from "./panitia/format";
 
 /*
  * Night Bingo (BNS, Malam Hari 2): a board of photo missions per kelompok, 4x4 or 3x3 by the squares saved (bingoSize). Pure rules here, shared by the
@@ -45,6 +46,8 @@ export type BingoBoard = {
   /** The viewer may send photos (a member of a saved kelompok, storage ready). */
   canSubmit: boolean;
   hours: BingoHours;
+  /** Mode uji: photos are taken after the hours too, so the panitia can try it. */
+  trial?: boolean;
 };
 
 /** One photo in the panitia's queue. */
@@ -72,7 +75,10 @@ export type BingoReview = {
   /** For the TV preview: squares sah (once per kelompok and square) and kelompok playing. */
   sahCells: number;
   groups: number;
+  /** Every kelompok by number: its squares sah, and since when its board is full. */
+  teams?: BingoTeam[];
 };
+export type BingoTeam = { number: number; name: string; done: number; total: number; finishedAt: string | null };
 
 export const BINGO_DEFAULT_SETTINGS = { aiPass: 85, aiReview: 50, maxRetries: 5 } as const;
 
@@ -86,7 +92,9 @@ export const BINGO_DEFAULT_REASONS = [
 ] as const;
 
 /** When Night Bingo is played: its session in the rundown (bingoHours on the server), or BINGO_SCHEDULE without one. */
-export type BingoHours = { startsAt: string; endsAt: string };
+/** The last press of Buka or Tutup (panitia or Admin) that still counts next to the hours. */
+export type BingoGate = { state: "buka" | "tutup"; at: string };
+export type BingoHours = { startsAt: string; endsAt: string; gate?: BingoGate | null };
 
 /** Night Bingo: Rabu 6 Jan 2027 at Batu Night Spectacular. The hours only stand in when the rundown has no Night Bingo. */
 export const BINGO_SCHEDULE = {
@@ -104,6 +112,56 @@ export function bingoTimeLeft(hours: BingoHours, now: number = Date.now()): { ki
   if (now >= end) return { kind: "selesai" };
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
 }
+
+export const isBingoGate = (value: unknown): value is BingoGate => {
+  const { state, at } = (value ?? {}) as { state?: unknown; at?: unknown };
+  return (state === "buka" || state === "tutup") && typeof at === "string" && Number.isFinite(Date.parse(at));
+};
+/** How long a Buka before the session keeps the game open: enough for that day, never until the event days later. */
+const EARLY_OPEN_MS = 12 * 3_600_000;
+
+/**
+ * Which press still counts next to the hours. Before the session Buka opens the game early and Tutup takes that back; it
+ * still starts and closes by itself. During it Tutup closes until Buka. After the end Buka keeps it open until Tutup.
+ */
+export function bingoGateInForce(gate: BingoGate | null, hours: { startsAt: string; endsAt: string }, now: number = Date.now()): BingoGate | null {
+  if (!gate) return null;
+  const at = Date.parse(gate.at), start = Date.parse(hours.startsAt);
+  if (gate.state === "buka") return at >= Date.parse(hours.endsAt) || (now < start && now - at < EARLY_OPEN_MS) ? gate : null;
+  return at < start && now >= start ? null : gate;
+}
+
+/** Before, during or after the game, with the panitia's press ahead of the hours. */
+export const bingoPhase = (hours: BingoHours, now: number = Date.now()): "belum" | "jalan" | "selesai" =>
+  hours.gate ? (hours.gate.state === "buka" ? "jalan" : "selesai") : bingoTimeLeft(hours, now).kind;
+
+/** Why no new photo is taken now, or null (owner, 30 Dec 2026): not before the game and not after it; those sent are still checked. Mode uji ignores the hours, not the button. */
+export function bingoClosed(hours: BingoHours, trial: boolean, now: number = Date.now()): "belum" | "selesai" | null {
+  const phase = bingoPhase(hours, now);
+  return phase === "jalan" || (trial && !hours.gate) ? null : phase;
+}
+
+/** The hours to show: until the moment it was closed; null while it is open without an end. */
+export function bingoShownHours(hours: BingoHours): { startsAt: string; endsAt: string } | null {
+  const { startsAt, endsAt, gate } = hours;
+  if (!gate) return { startsAt, endsAt };
+  return gate.state === "buka" ? null : { startsAt: Date.parse(gate.at) < Date.parse(startsAt) ? gate.at : startsAt, endsAt: gate.at };
+}
+
+/** One sentence for whoever holds the button. */
+export function bingoDoorText(hours: BingoHours, now: number = Date.now()): string {
+  const left = bingoTimeLeft(hours, now), start = `Mulai sendiri ${dayClock(hours.startsAt, new Date(now))}`;
+  if (hours.gate) {
+    const early = left.kind === "belum";
+    if (hours.gate.state === "tutup") return `Ditutup panitia ${dayClock(hours.gate.at, new Date(now))}${early ? `. ${start}` : ""}`;
+    return early ? `Dibuka lebih awal. Tutup sendiri ${dayClock(hours.endsAt, new Date(now))}` : "Dibuka lagi. Tidak tutup sendiri, jadi tekan Tutup game kalau sudah selesai";
+  }
+  if (left.kind === "belum") return start;
+  return left.kind === "jalan" ? `Tutup sendiri jam ${clock(hours.endsAt)}, sisa ${left.minutes} menit` : `Tutup sendiri jam ${clock(hours.endsAt)}, waktunya sudah habis`;
+}
+/** The question before Tutup, the same wherever the button is. */
+export const BINGO_CLOSE_ASK = { title: "Tutup game BNS sekarang?", body: "Peserta tidak bisa mengirim foto baru. Foto yang sudah dikirim tetap bisa diperiksa, dan game bisa dibuka lagi.", confirmLabel: "Tutup game" };
+export const bingoGateSchema = z.object({ action: z.enum(["buka", "tutup"]) });
 
 /** Bonus points, on the board and in the Klasemen: every straight line, and all squares (owner, 26 Dec 2026). */
 export const BINGO_LINE_POINTS = 100;
@@ -142,6 +200,21 @@ export const bingoFull = (cells: readonly Square[]): boolean => cells.length ===
 export function bingoTotal(cells: readonly (Square & Pick<BingoBoardCell, "points">)[]): number {
   const squares = cells.reduce((sum, cell) => sum + (cell.status === "sah" ? cell.points : 0), 0);
   return squares + countBingoLines(cells) * BINGO_LINE_POINTS + (bingoFull(cells) ? BINGO_FULL_POINTS : 0);
+}
+
+/** How far each kelompok is. `finishedAt`: when the last of its squares was first approved. */
+export function bingoTeams(cells: readonly { id: string }[], groups: readonly { id: string; number: number; name: string }[], subs: readonly { cell_id: string; group_id: string; status: string; reviewed_at?: string | null; created_at?: string | null }[]): BingoTeam[] {
+  const known = new Set(cells.map(cell => cell.id));
+  return groups.map(group => {
+    const since = new Map<string, string>();
+    for (const sub of subs) {
+      if (sub.group_id !== group.id || sub.status !== "sah" || !known.has(sub.cell_id)) continue;
+      const at = sub.reviewed_at ?? sub.created_at ?? "", before = since.get(sub.cell_id);
+      if (before === undefined || at < before) since.set(sub.cell_id, at);
+    }
+    const full = cells.length > 0 && since.size === cells.length;
+    return { number: group.number, name: group.name, done: since.size, total: cells.length, finishedAt: full ? [...since.values()].sort().at(-1)! : null };
+  }).sort((a, b) => a.number - b.number);
 }
 
 /** The full board's mark among the lines a phone has already celebrated. */

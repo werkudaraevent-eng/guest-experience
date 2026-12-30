@@ -82,6 +82,13 @@
   --mw-dose-endorphin: #6A3FA3;
 
   /* 1.2e Layar besar gelap / Vote live */
+  --mw-night-bg: #0B1022;
+  --mw-night-surface: #1A2342;
+  --mw-night-line: #38446E;
+  --mw-night-on-2: #C6CEE6;
+  --mw-night-accent: #FF7A7F;
+  --mw-action-line: #4A342C;
+  --mw-action-accent: #FF8A4C;
   --mw-stage-bg: #1B1210;
   --mw-stage-surface: #2B1E1B;
   --mw-stage-on: #FFFFFF;
@@ -390,6 +397,13 @@
   --mw-dose-oxytocin: #B0306A;
   --mw-dose-serotonin: #1F5FA8;
   --mw-dose-endorphin: #6A3FA3;
+  --mw-night-bg: #0B1022;
+  --mw-night-surface: #1A2342;
+  --mw-night-line: #38446E;
+  --mw-night-on-2: #C6CEE6;
+  --mw-night-accent: #FF7A7F;
+  --mw-action-line: #4A342C;
+  --mw-action-accent: #FF8A4C;
   --mw-stage-bg: #1B1210;
   --mw-stage-surface: #2B1E1B;
   --mw-stage-on: #FFFFFF;
@@ -563,6 +577,13 @@
     --mw-dose-oxytocin: #B0306A;
     --mw-dose-serotonin: #1F5FA8;
     --mw-dose-endorphin: #6A3FA3;
+    --mw-night-bg: #0B1022;
+    --mw-night-surface: #1A2342;
+    --mw-night-line: #38446E;
+    --mw-night-on-2: #C6CEE6;
+    --mw-night-accent: #FF7A7F;
+    --mw-action-line: #4A342C;
+    --mw-action-accent: #FF8A4C;
     --mw-stage-bg: #1B1210;
     --mw-stage-surface: #2B1E1B;
     --mw-stage-on: #FFFFFF;

@@ -14,7 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { bingoSize } from "@/lib/main-wam/bingo";
+import { BINGO_CLOSE_ASK, bingoDoorText, bingoPhase, bingoSize } from "@/lib/main-wam/bingo";
 import { cluesReady, playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
@@ -206,6 +206,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
   /** Every delete asks first, naming the item, in the danger colour. */
   async function remove(title: string, body: string, confirmLabel: string, action: GameAction, done: string) {
     if (await confirm({ title, body: `${body} Tidak bisa dibatalkan.`, confirmLabel, danger: true })) await send(action, done);
+  }
+
+  async function closeBingo() {
+    if (await confirm(BINGO_CLOSE_ASK)) await send({ action: "bingo_gate", state: "tutup" }, "Game BNS ditutup.");
   }
 
   async function replaceLinks() {
@@ -541,6 +545,15 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
       {tab === "bingo" && (
         <section className={css.wrap}>
+          <div className={css.card}>
+            <h2 className={css.cardTitle}>Buka dan tutup game <span className={bingoPhase(data.bingoHours) === "jalan" ? css.pillOk : css.pillNeutral} suppressHydrationWarning>{{ belum: "Belum mulai", jalan: "Terbuka", selesai: "Tertutup" }[bingoPhase(data.bingoHours)]}</span></h2>
+            <p className={css.cardSub} suppressHydrationWarning>{bingoDoorText(data.bingoHours)}. Jamnya mengikuti sesi BNS di Agenda. Panitia punya tombol yang sama di aplikasi.</p>
+            <div>
+              {bingoPhase(data.bingoHours) !== "jalan"
+                ? <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => void send({ action: "bingo_gate", state: "buka" }, "Game BNS dibuka.")}>{bingoPhase(data.bingoHours) === "belum" ? "Buka sekarang" : "Buka lagi"}</button>
+                : <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void closeBingo()}>Tutup game</button>}
+            </div>
+          </div>
           <div className={css.card}>
             <h2 className={css.cardTitle}>BNS Bingo Thriller · Batu Night Spectacular</h2>
             <p className={css.cardSub}>Papan 4×4 (16 misi). Aturan prompt AI diatur di menu Verifikasi AI.</p>

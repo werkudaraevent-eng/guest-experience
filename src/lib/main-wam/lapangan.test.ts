@@ -147,9 +147,9 @@ describe("Karaoke Night", () => {
 describe("Night Bingo, Wahana and what waits", () => {
   const hours = { startsAt: at("09:00").toISOString(), endsAt: at("12:30").toISOString() };
 
-  it("open and close by the rundown, so they carry no button, only the photos to look at", () => {
-    const bingo = bingoItem({ ...hours, waiting: 2, done: 5, total: 30 } as unknown as BingoLayar, at("10:00"));
-    expect(bingo).toMatchObject({ state: "terbuka", front: true, actions: [], link: "Cek 2 foto", status: "Berjalan sampai jam 12.30." });
+  it("open and close by the rundown; only BNS has a button, to close it sooner", () => {
+    const bingo = bingoItem({ ...hours, waiting: 2, done: 5, total: 30, finished: ["OPUS", "HAIKU"] } as unknown as BingoLayar, at("10:00"));
+    expect(bingo).toMatchObject({ state: "terbuka", front: true, actions: [{ label: "Tutup game", kind: "lain" }], link: "Cek 2 foto", status: "Tutup sendiri jam 12.30, sisa 150 menit. Sudah selesai: OPUS, HAIKU." });
     const wahana = { waiting: 0, done: 3, riding: [{ people: 4 }] } as unknown as WahanaLayar;
     expect(wahanaItem(wahana, hours, at("10:00")).status).toBe("Berjalan sampai jam 12.30. 3 foto disetujui, 4 orang sedang naik.");
     expect(wahanaItem(wahana, null, at("10:00"))).toMatchObject({ state: "belum", front: false, status: "Jamnya belum ada di rundown." });

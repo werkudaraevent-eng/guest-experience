@@ -24,3 +24,8 @@
 .sent > li { padding-block: var(--mw-space-12); border-top: 1px solid var(--mw-outline); }
 .sent > li > :last-child { flex: none; }
 .sent > li:last-child { padding-bottom: 0; }
+/* Wahana lain: satu baris satu wahana, ketuk untuk mengirim fotonya. */
+.other { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mw-text-1); text-align: left; cursor: pointer; }
+.other:disabled { cursor: default; }
+.worth { flex: none; font: var(--mw-type-label); color: var(--mw-primary-strong); font-variant-numeric: tabular-nums; }
+.other:disabled .worth { color: var(--mw-text-2); }

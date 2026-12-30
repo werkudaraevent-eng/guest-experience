@@ -31,6 +31,7 @@ vi.mock("@/lib/server/main-wam/bingo", () => ({
   reviewBingoSubmission: async (_context: unknown, id: string, input: { action: string }) => { state.calls.push(`${input.action}:${id.slice(0, 4)}`); return { id, status: input.action }; },
   bingoPhotoAddress: async () => "https://r2.example/view",
 }));
+vi.mock("@/lib/server/main-wam/bingo-buka", () => ({ setBingoGate: async (action: string, by: string) => { state.calls.push(`${action}:${by.slice(0, 4)}`); } }));
 
 const SUB = "33333333-3333-4333-8333-333333333333";
 const CELL = "44444444-4444-4444-8444-444444444444";
@@ -75,6 +76,7 @@ describe("the panitia's Bingo review API", () => {
     for (const roles of [[], ["peserta"], ["bod"]]) {
       state.roles = roles;
       expect((await queue.GET()).status).toBe(404);
+      expect((await queue.POST(req({ action: "tutup" }))).status).toBe(404);
       expect((await decide.POST(req({ action: "sah" }), params(SUB))).status).toBe(404);
       expect((await photo.GET(req(), params(SUB))).status).toBe(404);
     }
@@ -96,5 +98,15 @@ describe("the panitia's Bingo review API", () => {
     expect((await decide.POST(req({ action: "sah" }, "https://lain.test"), params(SUB))).status).toBe(403);
     expect((await decide.POST(req({ action: "sah" }), params("nb-1"))).status).toBe(404);
     expect(state.calls).toEqual([]);
+  });
+
+  it("lets the panitia open and close the game, from this site only", async () => {
+    state.roles = ["panitia"];
+    expect((await queue.POST(req({ action: "tutup" }))).status).toBe(200);
+    expect((await queue.POST(req({ action: "buka" }))).status).toBe(200);
+    expect(state.calls).toEqual(["tutup:2222", "review", "buka:2222", "review"]);
+    expect((await queue.POST(req({ action: "hapus" }))).status).toBe(422);
+    expect((await queue.POST(req({ action: "tutup" }, "https://lain.test"))).status).toBe(403);
+    expect(state.calls).toHaveLength(4);
   });
 });

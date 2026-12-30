@@ -7,6 +7,7 @@ import { activeTurn, favoritProblem, isScored, stepOf, upcomingTurn, type Karaok
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
+import { BINGO_CLOSE_ASK, bingoDoorText } from "./bingo";
 import type { MwSession } from "./types";
 
 /*
@@ -24,6 +25,7 @@ export type FieldState = "terbuka" | "belum" | "selesai";
 export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
+  | { game: "night-bingo"; json: { action: "buka" | "tutup" } }
   | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "buka" | "tutup" | "umumkan" } };
 export type FieldAction = {
   label: string;
@@ -230,10 +232,20 @@ const byHours = (hours: { startsAt: string; endsAt: string } | null, now: Date):
 const photoLink = (waiting: number) => (waiting ? `Cek ${waiting} foto` : "Lihat detail");
 
 export function bingoItem(view: BingoLayar, now: Date): FieldItem {
-  const { state, status } = byHours(view, now);
+  const hours = byHours(view, now), gate = view.gate ?? null;
+  const state: FieldState = gate ? (gate.state === "buka" ? "terbuka" : "selesai") : hours.state;
+  const finished = view.finished ?? [];
+  const status = gate || state === "terbuka" ? `${bingoDoorText(view, now.getTime())}.` : hours.status;
+  // Closed by hand during its hours it stays in front, so it can be opened again from here.
+  const front = state === "terbuka" || (gate?.state === "tutup" && hours.state === "terbuka");
+  const actions: FieldAction[] = !front ? [] : state === "terbuka"
+    ? [{ label: "Tutup game", kind: "lain", call: { game: "night-bingo", json: { action: "tutup" } }, confirm: BINGO_CLOSE_ASK, done: "Game BNS ditutup" }]
+    : [{ label: "Buka lagi", kind: "maju", call: { game: "night-bingo", json: { action: "buka" } }, confirm: null, done: "Game BNS dibuka" }];
   return {
-    key: "night-bingo", game: "night-bingo", title: LAYAR_TITLES["night-bingo"], href: mainWamPath.gameControl("bingo"), state, status, front: state === "terbuka",
-    joined: state === "belum" || !view.total ? [] : [{ label: "Kotak disetujui", done: view.done, total: view.total }], actions: [], link: photoLink(view.waiting),
+    key: "night-bingo", game: "night-bingo", title: LAYAR_TITLES["night-bingo"], href: mainWamPath.gameControl("bingo"), state,
+    status: `${status}${finished.length ? ` Sudah selesai: ${finished.join(", ")}.` : ""}`,
+    front,
+    joined: state === "belum" || !view.total ? [] : [{ label: "Kotak disetujui", done: view.done, total: view.total }], actions, link: photoLink(view.waiting),
   };
 }
 

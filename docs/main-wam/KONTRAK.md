@@ -1221,7 +1221,7 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Foto wahana di luar daftar** (`lib/main-wam/foto-bebas.ts`, tabel `mw_free_photos`): di BNS dan Jatim Park 1 anggota kelompok menulis nama wahana atau game yang tidak ada di aplikasi dan mengirim satu foto. Panitia yang memeriksa, tanpa AI, di antrean yang sama dengan misi BNS atau wahana. Menggantikan kalimat "poin hanya dari misi/wahana di daftar" (28 Des).
 - **50 poin tiap wahana yang disetujui, paling banyak 5 per kelompok di tiap tempat** (pilihan pemilik). Masuk utuh ke `bingo` (BNS) atau `wahana` (Jatim Park 1) di Klasemen, dan ke Poin tim di layar gamenya.
 - Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
-- Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
+- Terbuka sejak sesi mulai sampai 60 menit sesudah selesai di Jatim Park 1; di BNS tutup bersama gamenya (30 Des); mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
 - **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.
 
 ## Nama kegiatan dan outfit (29 Des 2026, permintaan pemilik)
@@ -1230,3 +1230,17 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Sesi dikenali dari judulnya**, nama lama dan baru sama-sama berlaku: `gameOfSession` (`games.ts`), `isOlympicsSession` (`olympics-session.ts`), `isAwardNight` (`award-session.ts`), `isWorkshop` (`spill.ts`), `dresscodeActivityFor` (`dresscode.ts`). Mengganti judul di Rundown ke nama yang tidak dikenali mematikan tombol dan kartunya.
 - "Waktu bebas dan persiapan ..." bukan malam penghargaannya: undangan, meja, dan kursi hanya mengikuti sesi malamnya.
 - **Dresscode:** kartu "Outfit tiap hari" (`DRESSCODE_DAYS`) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.
+
+## BNS Bingo Thriller, Jatim Park Time Bank Race, dan daftar wahana lain (29 Des 2026, permintaan pemilik)
+
+- **Nama** BNS DOSE Experience menjadi **BNS Bingo Thriller**, The Time Bank Race menjadi **Jatim Park Time Bank Race**. Kunci, alamat, dan tabel tetap.
+- **Tema**: kepala layar BNS bernuansa malam, kotak yang belum dikerjakan gelap dan menyala saat fotonya dikirim. Kepala layar Jatim Park bernuansa film action dengan hitung mundur besar; lima menit terakhir berlatar merah. Gayanya di `game/dose/mood.module.css`, warnanya token `--mw-night-*` dan `--mw-action-*`.
+- **DOSE** yang dijelaskan dan yang jadi saringan hanya yang ada di papan atau daftar wahananya (`dosesIn`). BNS memakai kata dari PPT slide 45.
+- **Wahana lain** (`lib/main-wam/wahana-lain.ts`): semua atraksi kedua tempat menurut situs resminya. Yang belum ada di papan BNS atau daftar slot tampil sendiri beserta keterangan dan +50 poin, lalu diketuk untuk mengirim foto. Mengganti misi di Admin, atau menjadikan wahana "Cadangan", langsung mengubah daftar ini. Wahana lain yang tidak tercantum tetap bisa ditulis namanya.
+- **Tidak dihitung dan ditolak server**: yang berbayar di luar tiket, khusus anak, dan yang membuat basah (`noPoints`).
+
+## BNS: kabar selesai, jam tutup, dan tombol Buka/Tutup (30 Des 2026, permintaan pemilik)
+
+- **Kelompok selesai**: saat kotak terakhir sebuah kelompok sah, Panitia WAM dan semua Navigator WAM menerima notifikasi "Kelompok 1 OPUS selesai di BNS", dan anggotanya menerima "Misi BNS kalian selesai" (`bingo-selesai.ts`). Sekali dalam 6 jam per kelompok. Kendali BNS memuat kemajuan tiap kelompok; Lapangan dan Monitoring menyebut yang sudah selesai.
+- **Buka dan tutup sendiri** mengikuti sesi BNS di Agenda (menggeser sesi menggeser jamnya). Server menolak foto baru sebelum mulai dan sesudah selesai, termasuk wahana lain di BNS; foto yang unggahannya dimulai sebelum tutup tetap diterima, dan yang menunggu tetap bisa diperiksa. Mode `uji` mengabaikan jamnya.
+- **Tombol Buka/Tutup** di Kendali BNS, Lapangan/Monitoring, dan Admin (Game dan WLM). Tekanan terakhir disimpan di `pw_settings` `mwb_bns_pintu`, tanpa migrasi; artinya di `bingoGateInForce`. Sebelum sesi, **Buka** membuka lebih awal (paling lama 12 jam) dan **Tutup** membatalkannya; game tetap mulai dan tutup sendiri. Selama sesi, **Tutup** berlaku saat itu juga, juga di mode `uji`, sampai dibuka lagi. Sesudah sesi, **Buka** membuat game terbuka terus sampai ditutup.

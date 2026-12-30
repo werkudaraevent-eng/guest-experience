@@ -43,6 +43,7 @@ const POLL_MS = 15_000;
 
 const send = ({ call }: FieldAction) =>
   call.game === "guess-the-spot" ? mwRequest(mainWamApi.gtsControl, { method: "PUT", json: call.json })
+    : call.game === "night-bingo" ? mwRequest(mainWamApi.bingoReview, { method: "POST", json: call.json })
     : mwRequest(call.game === "vote" ? mainWamApi.generalVoteControl : mainWamApi.karaokeControl, { method: "POST", json: call.json });
 
 /** One game in front, kept short: how it stands, who joined, and its next step. Its name opens the full control. */
