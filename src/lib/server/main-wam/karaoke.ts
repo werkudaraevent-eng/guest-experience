@@ -400,9 +400,13 @@ export async function noteStagePodium({ at: press, opened, count }: Pick<Podium,
 
 /** The podium was told to the winner, so the points of Karaoke may show outside the panitia. */
 export async function karaokeAnnounced(): Promise<boolean> {
+  return Date.now() - Date.parse((await karaokeToldAt()) ?? "") >= PODIUM_PHONE_MS;
+}
+/** When the podium was told to the winner; null while it was not. */
+export async function karaokeToldAt(): Promise<string | null> {
   const { data, error } = await db().from("pw_settings").select("value").eq("key", PODIUM_DONE_KEY).maybeSingle();
   const value = (error ? null : (data as Row | null)?.value) as { at?: unknown } | null | undefined;
-  return Date.now() - Date.parse(str(value?.at)) >= PODIUM_PHONE_MS;
+  return str(value?.at) || null;
 }
 
 /** How many scores are saved, for whichever kelompok. */

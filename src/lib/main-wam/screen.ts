@@ -1,6 +1,7 @@
 import { MAIN_WAM_PATH, mainWamPath } from "@/lib/routes";
 import type { FieldView } from "./access";
 import { t, type Lang } from "./i18n";
+import { isRecapGame, RECAP_TITLES } from "./rekap";
 import { toActiveMainWamHref } from "./takeover";
 
 /*
@@ -127,6 +128,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       };
       const gameTitle = gameTitles[second ?? ""] ?? "Game";
       if (second && third === "live") return { tab: "agenda", level: "detail", title: `${gameTitle} live`, back: { href: href(mainWamPath.game(second)), title: gameTitle } };
+      if (second && third === "rekap") return { tab: "agenda", level: "detail", title: isRecapGame(second) ? `Rekap ${RECAP_TITLES[second]}` : "Rekap", back: agenda };
       return { tab: "agenda", level: "detail", title: gameTitle, back: agenda };
     }
     case "intern":
@@ -163,6 +165,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
           olympics: "WAM Olympics",
           "award-night": "Kendali Award Night",
         };
+        if (fourth === "hasil") return { tab: "panitia", level: "detail", title: "Hasil dan rekap", back: { href: href(mainWamPath.gameControl(third)), title: ctrlTitles[third] ?? "Game" } };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
       if (second === "galeri") return { tab: "unggah", level: "detail", title: "Unggah ke Galeri", back: hub };

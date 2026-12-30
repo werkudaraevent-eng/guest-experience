@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { CalendarClock, ClipboardList, ExternalLink, Lock, Megaphone, Star, TrainFront, Trophy } from "lucide-react";
+import { CalendarClock, ClipboardList, ExternalLink, Images, Lock, Megaphone, Star, TrainFront, Trophy } from "lucide-react";
 import type { HomeCardView, TripCardView } from "@/lib/main-wam/peserta/home";
 import { noteHash } from "@/lib/main-wam/peserta/notifications";
 import { mainWamPath, praWamPath } from "@/lib/routes";
@@ -15,6 +15,7 @@ const LOOK = {
   silent: { icon: <Lock /> },
   voting: { icon: <Trophy /> },
   berangkat: { icon: <TrainFront /> },
+  rekap: { icon: <Images /> },
   survei: { icon: <ClipboardList /> },
 } satisfies Record<string, { icon: ReactElement }>;
 
@@ -36,10 +37,11 @@ export function HomeCard({ card, serverNow }: { card: HomeCardView; /** The serv
     : card.kind === "silent" ? mainWamPath.silentMeeting(card.target.silentSession)
     : card.kind === "voting" ? mainWamPath.awards
       : card.kind === "berangkat" ? mainWamPath.travel(card.target.direction)
+        : card.kind === "rekap" ? mainWamPath.gameRecap(card.target.recap ?? "")
         : praWamPath.questionnaire(card.target.survey ?? "");
   return <BracketCard as="article" motif="orbit" className={css.ctx}>
     <div className={css.ctxLead}>
-      <EyebrowLabel tone="gold"><PulseDot />{card.kind === "berangkat" ? t("peserta.home.soonDepart") : t("peserta.home.openNow")}</EyebrowLabel>
+      <EyebrowLabel tone="gold"><PulseDot />{card.kind === "berangkat" ? t("peserta.home.soonDepart") : card.kind === "rekap" ? t("peserta.home.justTold") : t("peserta.home.openNow")}</EyebrowLabel>
       <Pill icon={look.icon}>{t(`peserta.home.tag.${card.kind}`)}</Pill>
     </div>
     <h2 className={css.ctxTitle}>{card.title}</h2>

@@ -2,6 +2,7 @@ import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { BingoGate } from "./bingo";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
 import { KARAOKE_NAME } from "./games";
+import type { RecapTv } from "./rekap";
 import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus, type Favorit, type OrderState, type Podium } from "./karaoke";
 
 /*
@@ -42,6 +43,8 @@ type Base = {
   sample: boolean;
   /** The kelompok's uploaded photos, for the TV only (a phone has them from the app's frame). */
   teamPhotos?: TeamPhotoUrls;
+  /** Umumkan rekap was pressed: the big screen shows how the game ended instead. For the TV only. */
+  closing?: RecapTv | null;
 };
 
 export type GtsLayar = Base & {
@@ -192,11 +195,14 @@ export function listedTurns(view: Order): (LayarTurn & { place: number })[] {
   return sameRound(view.turns, (now?.status === "selesai" ? upcomingTurn(view.turns, now.id) ?? now : now)?.id).map((turn, i) => ({ ...turn, place: i + 1 }));
 }
 
+const closingOf = (view: TvView) => ("closing" in view && view.closing ? view.closing.teams : []);
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
 export function keepPhotoUrls<T extends TvView>(before: TvView | null, next: T): T {
-  if (!before || !("photos" in before) || !("photos" in next)) return next;
-  const old = new Map(before.photos.map(photo => [photo.id, photo.url]));
-  return { ...next, photos: next.photos.map(photo => ({ ...photo, url: old.get(photo.id) ?? photo.url })) };
+  if (!before) return next;
+  const old = new Map([...("photos" in before ? before.photos : []), ...closingOf(before).flatMap(team => team.photo ?? [])].map(photo => [photo.id, photo.url]));
+  const keep = <P extends { id: string; url: string }>(photo: P): P => ({ ...photo, url: old.get(photo.id) ?? photo.url });
+  const closing = "closing" in next && next.closing ? { closing: { ...next.closing, teams: next.closing.teams.map(team => ({ ...team, photo: team.photo && keep(team.photo) })) } } : {};
+  return { ...next, ...("photos" in next ? { photos: next.photos.map(keep) } : {}), ...closing };
 }
 
 /** A changed score moves its row in the database: whoever is already on screen keeps their place, the newcomers follow. */

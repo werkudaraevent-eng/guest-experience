@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -133,6 +133,9 @@ export function FieldHub({ view, initial, missions = true, attention = [], ranki
             : next && <p><strong>Berikutnya: {next.title}</strong><span>{[next.time, next.place].filter(Boolean).join(" · ")}</span></p>}
         </div>}
         {front.map(item => <GameCard key={item.key} item={item} busy={busy} sample={board.sample} onAct={action => (action.confirm ? setAsking(action) : void act(action))} />)}
+        {!!board.recaps?.length && <List label="Rekap yang belum diumumkan">
+          {board.recaps.map(item => <ListRow key={item.game} icon={<Images />} title={`${item.title} sudah selesai`} sub="Lihat hasilnya, lalu umumkan rekapnya" href={item.href} />)}
+        </List>}
         {!front.length && <p className={css.quiet}>Belum ada game yang berjalan.</p>}
       </section>
 

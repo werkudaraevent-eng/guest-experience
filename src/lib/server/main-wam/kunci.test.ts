@@ -86,8 +86,8 @@ describe("no way around it", () => {
   it("every game page asks the lock before it reads anything of the game", () => {
     const root = "src/app/wam/acara/(app)/";
     const pages = [...list(`${root}game`, "page.tsx"), `${root}kuis/[id]/page.tsx`, `${root}misi/page.tsx`, `${root}misi/[id]/kerjakan/page.tsx`]
-      // Lihat live asks through mayWatchLive.
-      .filter(file => !/\/kendali|\/panitia|\/kelola|\/live\//.test(file));
+      // Lihat live asks through mayWatchLive. A recap opens also when its game is locked again after the end: recapView holds it until the panitia told it (rekap.test.ts).
+      .filter(file => !/\/kendali|\/panitia|\/kelola|\/live\/|\/rekap\//.test(file));
     expect(pages.length).toBeGreaterThanOrEqual(8);
     for (const file of pages) expect(readFileSync(file, "utf8"), file).toMatch(/await lockOf\(/);
   });

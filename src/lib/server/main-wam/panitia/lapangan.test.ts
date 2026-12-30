@@ -12,7 +12,7 @@ import type { MainWamContext } from "../gate";
  */
 
 type Row = Record<string, unknown>;
-const state = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, error: null as { code: string; message: string } | null, reads: 0, voteFails: false, saved: [] as Row[] }));
+const state = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, error: null as { code: string; message: string } | null, reads: 0, voteFails: false, recaps: [] as string[], saved: [] as Row[] }));
 vi.mock("./common", () => ({ db: () => ({ from: (table: string) => ({
   select: (_columns: string, options?: { head?: boolean }) => ({
     in: async (column: string, ids: string[]) => (table === "mw_game_openings" && state.error ? { data: null, error: state.error }
@@ -20,6 +20,7 @@ vi.mock("./common", () => ({ db: () => ({ from: (table: string) => ({
   }),
   upsert: async (row: Row) => { if (!state.error) state.saved.push(row); return { error: state.error }; },
 }) }) }));
+vi.mock("../rekap", () => ({ recapsWaiting: async () => state.recaps }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map([["p-dimas", { name: "Dimas" }]]) }));
 vi.mock("../read", () => ({ shownSessions: async () => { state.reads += 1; return { data: [], migrated: true }; } }));
 vi.mock("../bingo-jam", () => ({ wahanaHours: async () => null, bingoHours: async () => ({ startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T21:00:00+07:00", gate: null }) }));
@@ -42,7 +43,7 @@ const game = async (who: MainWamContext) => (await fieldBoard(who, NOW)).items.f
 
 beforeEach(() => {
   clearFieldCache();
-  Object.assign(state, { error: null, reads: 0, voteFails: false, saved: [], tables: {
+  Object.assign(state, { error: null, reads: 0, voteFails: false, recaps: [], saved: [], tables: {
     mw_game_openings: [{ game: "guess-the-spot", subject_id: "g1", opened_by: "p-dimas", opened_at: OPENED }], mw_gts_sessions: [{ id: "g1", opens_at: OPENED }],
   } });
 });
@@ -70,6 +71,11 @@ describe("the board", () => {
     const board = await fieldBoard(context([]), NOW);
     expect(board.missing).toEqual(["Vote"]);
     expect(board.items.map(item => item.game)).toEqual(["guess-the-spot", "karaoke", "night-bingo", "wahana"]);
+  });
+
+  it("keeps saying which recap waits to be announced", async () => {
+    state.recaps = ["night-bingo"];
+    expect((await fieldBoard(context([]), NOW)).recaps).toEqual([{ game: "night-bingo", title: "BNS Bingo Thriller", href: "/wam2026/kelola/game/bingo/hasil" }]);
   });
 
   it("shares one read for a few seconds, and reads again right after a button", async () => {

@@ -7,6 +7,8 @@ import { sampleAwardLayar } from "@/lib/main-wam/award-night-sample";
 import { isLayarGame, type LayarPhase, type LayarPhoto, type LayarView, type VoteStage } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { KARAOKE_SCREEN_MODES } from "@/lib/main-wam/karaoke";
+import { isRecapGame } from "@/lib/main-wam/rekap";
+import { sampleRecapTv } from "@/lib/main-wam/rekap-sample";
 import { mainWamPath } from "@/lib/routes";
 import { Frame } from "../peserta/Frame";
 
@@ -16,7 +18,7 @@ export const metadata = { title: "Layar TV · pratinjau", robots: { index: false
 /*
  * The five big screens (and ?live=1, the participants' page) with sample data, 404 in production.
  * ?g=guess-the-spot|karaoke|night-bingo|wahana|vote, ?tahap= a phase (belum, jalan, selesai), a Karaoke mode or a
- * Vote stage, ?foto=1 with sample photos. ?g=award-night&tahap=kosong|karaoke|tampil|peringkat:4|final: Award Night.
+ * Vote stage, "rekap" (Umumkan rekap was pressed), ?foto=1 with sample photos. ?g=award-night&tahap=kosong|karaoke|tampil|peringkat:4|final: Award Night.
  */
 const NOW = new Date("2027-01-06T20:12:00+07:00");
 const PHOTOS: LayarPhoto[] = [
@@ -38,6 +40,7 @@ export default async function PreviewLayar({ searchParams }: { searchParams: Pro
   const { g = "guess-the-spot", tahap, foto, live } = await searchParams;
   if (g === AWARD_SCREEN) return <MainWamTheme mode="dark"><LayarTv initial={sampleAwardLayar(tahap ?? "kosong", NOW)} feedUrl={null} /></MainWamTheme>;
   if (!isLayarGame(g)) notFound();
+  if (tahap === "rekap" && isRecapGame(g)) return <MainWamTheme mode="dark"><LayarTv initial={{ ...sampleLayar(g, NOW), closing: sampleRecapTv(g) } as LayarView} feedUrl={null} /></MainWamTheme>;
   const view = staged(sampleLayar(g, NOW), tahap, foto === "1");
   if (live) return <Frame path={mainWamPath.home} now={NOW}><LiveScreen initial={view} feedUrl={null} /></Frame>;
   return <MainWamTheme mode="dark"><LayarTv initial={view} feedUrl={null} /></MainWamTheme>;

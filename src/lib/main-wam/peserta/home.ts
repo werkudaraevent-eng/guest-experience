@@ -4,6 +4,7 @@ import { daysUntilEvent } from "../greeting";
 import { pickHomeCard, type HomeCardCandidate } from "../home-card";
 import { t, type Lang } from "../i18n";
 import { noteTone } from "../notify";
+import { RECAP_TITLES, type RecapGame } from "../rekap";
 import { QR_ABSEN_VISIBLE } from "../modules";
 import { DEFAULT_EVENT } from "../settings";
 import type { MealsView } from "../makan";
@@ -308,13 +309,19 @@ export function surveyCandidate(open: SurveyOpen | null, lang: Lang = "id"): Hom
   return open ? { kind: "survei", formSlug: open.formSlug, title: t(lang, "peserta.home.surveyName"), until: open.until, minutes: open.minutes } : null;
 }
 
+/** The recap told last, until the end of its day in WIB. */
+export function recapCandidate(told: ReadonlyMap<RecapGame, string>, now: Date): HomeCandidate | null {
+  const last = [...told].filter(([, at]) => wibDate(at) === wibDate(now.toISOString())).sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))[0];
+  return last ? { kind: "rekap", game: last[0], title: RECAP_TITLES[last[0]], until: nextWibMidnight(now) } : null;
+}
+
 /** The one card (pickHomeCard of the fondasi: order, and no card of a module that is off). */
 export const pickCard = (candidates: readonly HomeCandidate[], modules: ModuleSwitches, now: Date) =>
   pickHomeCard(candidates, modules, now) as HomeCandidate | null;
 
 export type HomeCardView =
   | { kind: "pengumuman"; id: string; title: string; body: string; tone: NoteTone }
-  | { kind: "vote" | "silent" | "voting" | "berangkat" | "survei"; title: string; sub: string; action: string; target: { silentSession?: string; survey?: string; direction?: "berangkat" | "pulang" };
+  | { kind: "vote" | "silent" | "voting" | "berangkat" | "rekap" | "survei"; title: string; sub: string; action: string; target: { silentSession?: string; survey?: string; recap?: RecapGame; direction?: "berangkat" | "pulang" };
     /** Berangkat only: the route, countdown and tiles of a train (null for a bus); `count` is the countdown's words on the server's clock. */
     trip?: TripCardView | null };
 
@@ -337,6 +344,7 @@ export function homeCardView(card: HomeCandidate, now: Date, lang: Lang = "id"):
       const until = untilWords(now, card.until, lang);
       return { kind: "silent", title: t(lang, "peserta.home.silentTitle"), sub: until ? t(lang, "peserta.home.silentSub", { until }) : t(lang, "peserta.home.silentSubBare"), action: t(lang, "peserta.home.silentAction"), target: { silentSession: card.sessionId } };
     }
+    case "rekap": return { kind: "rekap", title: card.title, sub: t(lang, "peserta.home.recapSub"), action: t(lang, "peserta.home.recapAction"), target: { recap: card.game } };
     case "voting": {
       const until = untilWords(now, card.until, lang);
       return { kind: "voting", title: t(lang, "peserta.home.votingTitle"), sub: until ? capital(until) : t(lang, "peserta.home.votingSub"), action: t(lang, "peserta.home.votingAction"), target: {} };

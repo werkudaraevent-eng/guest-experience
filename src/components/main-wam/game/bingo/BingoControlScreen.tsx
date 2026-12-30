@@ -6,14 +6,13 @@ import { ReasonSheet, ReviewCard, ReviewPhoto } from "@/components/main-wam/pani
 import cards from "@/components/main-wam/panitia/review.module.css";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, ConfirmDialog, EmptyState, GroupBadge, Pill, Segmented, useToast } from "@/components/main-wam/ui";
+import { Banner, Button, ConfirmDialog, EmptyState, GroupBadge, List, ListRow, Pill, Segmented, useToast } from "@/components/main-wam/ui";
 import { BINGO_CLOSE_ASK, bingoDoorText, bingoGateInForce, bingoPhase, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
 import { clock } from "@/lib/main-wam/panitia/format";
-import { mainWamApi } from "@/lib/routes";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { FreeReviewCards, useFreeQueue } from "../foto-bebas/FreeReview";
 import type { FreeQueue } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
-import wcss from "../wahana/wahana.module.css";
 
 type Action = "sah" | "ulangi" | "batal";
 type Tab = "cek" | "disetujui";
@@ -109,13 +108,10 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
           <h2 id="bns-kelompok" className={css.heading}>Kelompok</h2>
           <Pill tone="neutral">{review.teams.filter(team => team.finishedAt !== null).length} dari {review.teams.length} selesai</Pill>
         </div>
-        <ul className={wcss.sent}>
-          {review.teams.map(team => <li key={team.number} className={css.row}>
-            <GroupBadge number={team.number} label={`Kelompok ${team.number} ${team.name}`} size="s" />
-            <span className={css.rideText}><span className={css.rideName}>{team.name}</span></span>
-            {team.finishedAt !== null ? <Pill tone="success">Selesai{team.finishedAt && ` ${clock(team.finishedAt)}`}</Pill> : <Pill tone="neutral">{team.done} dari {team.total}</Pill>}
-          </li>)}
-        </ul>
+        <List as="ul" inset={0} plain label="Kelompok di BNS, ketuk untuk melihat hasil dan fotonya">
+          {review.teams.map(team => <li key={team.number}><ListRow leading={<GroupBadge number={team.number} size="s" />} title={team.name} href={mainWamPath.gameResults("bingo", team.number)}
+            trailing={team.finishedAt !== null ? <Pill tone="success">Selesai{team.finishedAt && ` ${clock(team.finishedAt)}`}</Pill> : <Pill tone="neutral">{team.done} dari {team.total}</Pill>} /></li>)}
+        </List>
       </section>}
       <Segmented<Tab> label="Foto BNS Bingo Thriller" value={tab} onChange={setTab}
         options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />

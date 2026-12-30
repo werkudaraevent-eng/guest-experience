@@ -35,7 +35,7 @@ async function send(groupId: string, missions: number, now: number): Promise<voi
   const own = ((members ?? []) as { employee_id: string }[]).map(row => row.employee_id).filter(id => !field.includes(id));
   const common = { kind: "kuis" as const, by: null, tag: `bns-selesai-${groupId}`, pushTtl: 3600 };
   await Promise.all([
-    field.length ? trySendMainWamNote({ ...common, title, body: `Semua ${missions} misinya sudah sah.`, to: { people: field, label: "Panitia dan Navigator WAM" }, link: mainWamPath.gameControl("bingo") }) : 0,
+    field.length ? trySendMainWamNote({ ...common, title, body: `Semua ${missions} misinya sudah sah.`, to: { people: field, label: "Panitia dan Navigator WAM" }, link: mainWamPath.gameResults("bingo", number) }) : 0,
     own.length ? trySendMainWamNote({ ...common, title: "Misi BNS kalian selesai", body: `Kelompok ${name} menyelesaikan semua ${missions} misi. Panitia sudah diberi tahu.`, to: { people: own, label: `Kelompok ${number} ${name}` }, link: mainWamPath.game("night-bingo") }) : 0,
   ]);
 }

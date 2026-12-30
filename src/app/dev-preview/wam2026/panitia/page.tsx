@@ -13,6 +13,8 @@ import { ManualScreen } from "@/components/main-wam/panitia/nilai/ManualScreen";
 import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScreen";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
+import { RecapControlScreen } from "@/components/main-wam/game/rekap/RecapControlScreen";
+import { sampleRecapBoard } from "@/lib/main-wam/rekap-sample";
 import { clock } from "@/lib/main-wam/panitia/format";
 import { sampleTime, sampleViewer } from "@/lib/main-wam/sample";
 import { mainWamPath } from "@/lib/routes";
@@ -123,6 +125,11 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
     },
     // WAM Olympics, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
+    // Hasil dan rekap satu game. ?varian=jalan (one kelompok done early), habis (time is up, photos still waiting), selesai, diumumkan; -buka opens a kelompok's photos.
+    rekap: () => {
+      const [state, open] = varian.split("-");
+      return { path: mainWamPath.gameResults("bingo"), peran: "panitia", body: <RecapControlScreen initial={sampleRecapBoard("night-bingo", (["jalan", "habis", "selesai", "diumumkan"] as const).find(item => item === state) ?? "selesai")} openTeam={open ? 1 : null} /> };
+    },
     nilai: () => ({ path: mainWamPath.manualPoints, peran: "panitia", body: <ManualScreen initial={manualSample} /> }),
   };
   const screen = (screens[layar] ?? screens.hub)();

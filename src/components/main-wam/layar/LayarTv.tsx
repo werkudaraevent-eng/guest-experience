@@ -7,6 +7,7 @@ import { AwardTv } from "./AwardTv";
 import { GtsTv } from "./GtsTv";
 import { KaraokeTv } from "./KaraokeTv";
 import { BingoTv, WahanaTv } from "./PhotoTv";
+import { RecapTv } from "./RecapTv";
 import { AWARD_POLL_MS, KARAOKE_POLL_MS, TV_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
 import css from "./tv.module.css";
 import { VoteTv } from "./VoteTv";
@@ -28,6 +29,7 @@ export function LayarTv({ initial, feedUrl }: { initial: TvView; feedUrl: string
 }
 
 function screenOf(view: TvView, left: number | null, stale: boolean) {
+  if ("closing" in view && view.closing) return <RecapTv view={view.closing} stale={stale} />;
   switch (view.game) {
     case "guess-the-spot": return <GtsTv view={view} left={left} stale={stale} />;
     case "karaoke": return <KaraokeTv view={view} stale={stale} />;

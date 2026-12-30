@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, LockKeyhole, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
+import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, Images, LockKeyhole, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
 import { gameOfSession } from "@/lib/main-wam/games";
 import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
@@ -35,6 +35,8 @@ export type SessionBodyProps = {
   checklist?: SessionChecklistProps | null;
   /** The session's game is still locked (Kunci game): its button opens the guide. */
   gameLocked?: boolean;
+  /** The recap of the session's game once the panitia told it (its page). */
+  recapHref?: string | null;
   /** Previews: Info lainnya open. */
   openInfo?: boolean;
   /** The title as a heading of the body (the page); the sheet has it in its own header. */
@@ -54,7 +56,7 @@ export type SessionBodyProps = {
  */
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, gameLocked = false, openInfo, withTitle = true, invitationHref = null }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, gameLocked = false, recapHref = null, openInfo, withTitle = true, invitationHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   const lowerTitle = view.title.toLowerCase();
@@ -91,8 +93,9 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         </Banner>
       )}
       {isAwardNight && !cancelled && slots.seat}
+      {recapHref && !cancelled && <Button block icon={<Images />} href={recapHref}>Lihat rekap</Button>}
       {game && !cancelled && (
-        <Button block variant={gameLocked ? "secondary" : "primary"} icon={gameLocked ? <LockKeyhole /> : <Gamepad2 />} href={game.href}>{gameLocked ? "Lihat cara main" : "Buka"} {game.label}</Button>
+        <Button block variant={gameLocked || recapHref ? "secondary" : "primary"} icon={gameLocked ? <LockKeyhole /> : <Gamepad2 />} href={game.href}>{gameLocked ? "Lihat cara main" : "Buka"} {game.label}</Button>
       )}
       {isOlympicsSession(view.title) && !cancelled && <Button block variant="secondary" icon={<Medal />} href={mainWamPath.olympicsResults}>{t("olympics.open")}</Button>}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
