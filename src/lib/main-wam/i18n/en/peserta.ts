@@ -280,6 +280,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.room.view": "View {name}'s profile",
   "peserta.room.profile": "Roommate profile",
   "peserta.room.card": "Character card",
+  "peserta.room.cardAlt": "Character card {name}, {kind}, {tier}",
   "peserta.room.know": "Get to know",
   "peserta.room.noQuestionnaire": "Has not filled in the questionnaire yet",
   "peserta.room.noQuestionnaireBody": "Once {name} fills it in, the answers colleagues may see show up here.",

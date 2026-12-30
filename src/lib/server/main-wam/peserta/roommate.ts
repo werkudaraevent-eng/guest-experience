@@ -1,7 +1,7 @@
 import "server-only";
 import { roommateAnswers, type RoommateView } from "@/lib/main-wam/peserta/roommate";
 import { sampleRoommate } from "@/lib/main-wam/sample-roommate";
-import { cardName } from "@/lib/pra-wam/figures";
+import { cardSummary } from "@/lib/pra-wam/card-face";
 import { colleagueOf } from "../../pra-wam/colleagues";
 import { mbtiOf } from "../../pra-wam/invitation-seats";
 import { currentForm } from "../../pra-wam/questionnaire";
@@ -37,11 +37,10 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
     const form = await currentForm();
     const profile = form ? await colleagueOf(form, targetId) : null;
     if (!profile) return empty;
-    const { card } = profile;
     return {
       person,
       mbti,
-      card: { name: cardName(card), kind: card.figure ? card.character.class : [card.character.figure, card.character.class].filter(Boolean).join(" · "), tier: card.tier.name },
+      card: cardSummary(profile.card),
       answers: roommateAnswers(profile.answers),
       filled: true,
     };

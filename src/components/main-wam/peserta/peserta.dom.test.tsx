@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ONBOARDED_KEY } from "@/lib/main-wam/peserta/onboarding";
 import { groupNotifications } from "@/lib/main-wam/peserta/notifications";
 import { sampleNotifications, sampleSessionIds } from "@/lib/main-wam/sample";
+import { sampleCard } from "@/lib/main-wam/sample-roommate";
 import { mainWamApi, mainWamPath, praWamApi } from "@/lib/routes";
 import { SettingsScreen } from "./saya/SettingsScreen";
 import { NowCard } from "./beranda/NowCard";
@@ -21,6 +22,7 @@ import { SayaScreen } from "./saya/SayaScreen";
 
 const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/wam2026" }));
+vi.mock("@/components/pra-wam/colleagues/CardImage", () => ({ CardImage: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 vi.mock("next/link", () => ({
   useLinkStatus: () => ({ pending: false }),
@@ -170,6 +172,15 @@ describe("Saya", () => {
     expect(screen.queryByText("Tokoh WAM-mu")).toBeNull();
     expect(document.body.textContent).not.toMatch(/kuis|Tipe Pemikir/i);
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ }).getAttribute("href")).toBe(mainWamPath.missions);
+  });
+
+  it("shows my character card small, and whole in a sheet on tap; nothing without a card", async () => {
+    const { unmount } = render(<SayaScreen {...props} />);
+    expect(screen.queryByRole("button", { name: /Kartu tokoh/ })).toBeNull();
+    unmount();
+    render(<SayaScreen {...props} card={sampleCard} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kartu tokoh Ahli Siasat · Rare" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("img", { name: "Kartu tokoh Marie Curie, Ahli Siasat, Rare" })).toBeTruthy();
   });
 
   it("lists Klasemen WAM for a peserta only once the ranking is open, for BOD and Panitia always", () => {

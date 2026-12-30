@@ -17,7 +17,7 @@ vi.mock("@/lib/server/main-wam/gate", () => ({
 vi.mock("@/lib/server/main-wam/lang", () => ({ readLang: async () => "id" }));
 vi.mock("@/lib/server/main-wam/misi/read", () => ({ missionSettings: async () => ({ leaderboardOpen: true }), pointTotals: vi.fn(async () => ({ migrated: true, data: new Map([["p1", { points: 120 }]]) })) }));
 vi.mock("@/lib/server/main-wam/klasemen", () => ({ groupStandings: async () => { state.standings += 1; return []; } }));
-vi.mock("@/lib/server/main-wam/kuis/alias", () => ({ figureAlias: async () => null }));
+vi.mock("@/lib/server/main-wam/kuis/alias", () => ({ ownCard: async () => ({ alias: null, card: null }) }));
 vi.mock("@/lib/server/main-wam/peserta/home", () => ({
   loadHome: async () => ({ migrated: true, now: { kind: "kosong" }, session: null, card: state.card, refreshAt: null, serverNow: "2027-01-05T00:00:00Z", failed: false }),
 }));

@@ -7,7 +7,7 @@ import { moduleOn } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
-import { figureAlias } from "@/lib/server/main-wam/kuis/alias";
+import { ownCard } from "@/lib/server/main-wam/kuis/alias";
 import { missionSettings, pointTotals } from "@/lib/server/main-wam/misi/read";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { loadCarbonAdmin } from "@/lib/server/main-wam/admin/carbon";
@@ -26,15 +26,18 @@ export default async function SayaPage() {
   const navigator = isNavigator(viewer);
   // Tokoh (the questionnaire card's, as the quiz uses it) and the points: only what is really there; nothing is made up.
   const isBod = viewer.roles.includes("bod");
-  const [alias, totals, misiCfg, carbonData] = await Promise.all([
-    moduleOn(settings.modules, "kuis") ? figureAlias(viewer.id) : null,
+  const [own, totals, misiCfg, carbonData] = await Promise.all([
+    ownCard(viewer.id),
     !navigator && moduleAllows(viewer, "misi", settings.modules) ? pointTotals().catch(() => null) : null,
     missionSettings().catch(() => null),
     isBod && !navigator ? loadCarbonAdmin().catch(() => null) : null,
   ]);
+  // The tokoh line belongs to the quiz (its module); the card itself is the questionnaire's and shows either way.
+  const alias = moduleOn(settings.modules, "kuis") ? own.alias : null;
   return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
     room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
     figure={alias ? { name: alias.alias, persona: alias.persona, colors: alias.colors } : null}
+    card={own.card}
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}
     groupName={viewer.group?.name ?? null}
     groupSize={viewer.group?.size ?? null}

@@ -1,7 +1,9 @@
 import "server-only";
 import { PUBLISHED_ANSWER_KEYS, type Teman, type TemanScope } from "@/lib/main-wam/teman";
 import type { MainWamViewer } from "@/lib/main-wam/types";
-import { startersOf } from "../pra-wam/colleagues";
+import { cardSummary } from "@/lib/pra-wam/card-face";
+import { profileOf } from "@/lib/pra-wam/figure-profiles";
+import { galleryOf, startersOf } from "../pra-wam/colleagues";
 import { mbtiOf } from "../pra-wam/invitation-seats";
 import { currentForm } from "../pra-wam/questionnaire";
 import { mainWamPeople } from "./people";
@@ -32,13 +34,18 @@ export async function listTeman(viewer: MainWamViewer, scope: TemanScope): Promi
   const ids = shown.map(person => person.id);
   const names = new Map([...people.values()].map(person => [person.id, person.name]));
   const chunks = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, index) => ids.slice(index * CHUNK, (index + 1) * CHUNK));
-  const [mbti, ...answers] = await Promise.all([
+  const [mbti, gallery, ...answers] = await Promise.all([
     mbtiOf(ids),
+    form ? galleryOf(form) : null,
     ...(form ? chunks.map(chunk => startersOf(form, chunk, names, PUBLISHED_ANSWER_KEYS.length, [...PUBLISHED_ANSWER_KEYS])) : []),
   ]);
   const given = new Map(answers.flatMap(part => [...part]));
+  const tokoh = new Map(gallery?.entries.map(({ employeeId, card }) => {
+    const { name, kind, tier } = cardSummary(card);
+    return [employeeId, { name, kind, tier, about: card.figure ? profileOf(card.figure.key)?.who ?? null : null }];
+  }));
   return shown.map(person => ({
     name: person.name, fullName: person.fullName, department: person.department, me: person.id === viewer.id,
-    mbti: mbti.get(person.id) ?? null, answers: given.get(person.id) ?? [],
+    mbti: mbti.get(person.id) ?? null, tokoh: tokoh.get(person.id) ?? null, answers: given.get(person.id) ?? [],
   }));
 }

@@ -1,4 +1,5 @@
 import { serialLabel } from "@/lib/pra-wam/cards";
+import type { CardFace } from "@/lib/pra-wam/card-face";
 import { rarityOf, SPARK_COUNT } from "@/lib/pra-wam/figures";
 import type { CardView } from "@/lib/server/pra-wam/cards";
 import { body, display } from "./font";
@@ -114,8 +115,8 @@ function silhouette(context: CanvasRenderingContext2D, name: string, x: number, 
   context.restore();
 }
 
-type FigureCard = CardView & { figure: NonNullable<CardView["figure"]> };
-const withFigure = (card: CardView): card is FigureCard => !!card.figure;
+type FigureCard = CardFace & { figure: NonNullable<CardFace["figure"]> };
+const withFigure = (card: CardFace): card is FigureCard => !!card.figure;
 
 const GOLD = ["#FFF4C9", "#FFD45C", "#E3A82B", "#FFE89A"] as const;
 /** Where the stars sit on the picture (share of width and height, size as a share of width). */
@@ -253,7 +254,7 @@ async function drawFigureWallpaper(card: FigureCard, size: WallSize): Promise<HT
   return canvas;
 }
 
-async function pictures(card: CardView) {
+async function pictures(card: CardFace) {
   const [character, background, ...stickers] = await Promise.all([
     loadImage(card.character.image), loadImage(card.background.image), ...card.stickers.map(sticker => loadImage(sticker.image)),
   ]);
@@ -262,7 +263,7 @@ async function pictures(card: CardView) {
 }
 
 /** The front: 1080 × 1350 (4:5). */
-export async function drawFront(card: CardView, scale = 1): Promise<HTMLCanvasElement> {
+export async function drawFront(card: CardFace, scale = 1): Promise<HTMLCanvasElement> {
   if (withFigure(card)) return drawFigureFront(card, scale);
   const art = await pictures(card);
   const { width: W, height: H } = CARD;

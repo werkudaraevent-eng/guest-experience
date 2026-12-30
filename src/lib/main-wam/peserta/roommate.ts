@@ -1,3 +1,4 @@
+import type { CardSummary } from "@/lib/pra-wam/card-face";
 import { isPublishedAnswer } from "../teman";
 
 /*
@@ -11,8 +12,8 @@ export type RoommateView = {
   person: { id: string; name: string; department: string; photo: string | null };
   /** HR's MBTI type (pw_person_mbti); null when there is none. Shown with or without the questionnaire. */
   mbti: string | null;
-  /** The tokoh card in one line each (name, kind, tier); null without a card. */
-  card: { name: string; kind: string; tier: string } | null;
+  /** The tokoh card: its words (name, kind, tier) and the front to draw; null without a card. */
+  card: CardSummary | null;
   answers: RoommateAnswer[];
   /** False: they have not filled the questionnaire (or it is not there yet): the sheet says so. */
   filled: boolean;

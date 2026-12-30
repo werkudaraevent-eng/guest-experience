@@ -38,13 +38,18 @@ vi.mock("@/lib/server/pra-wam/invitation-seats", () => ({ mbtiOf: async () => { 
 
 const ORIGIN = "https://journey.test";
 const get = (id: string) => import("./route").then(route => route.GET(new Request(`${ORIGIN}/api/wam/acara/kamar/${id}`), { params: Promise.resolve({ id }) }));
-const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; mbti: string | null; card: { name: string; kind: string; tier: string } | null; answers: { key: string; prompt: string; lines: string[] }[]; filled: boolean } } };
+const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; mbti: string | null; card: { name: string; kind: string; tier: string; face: unknown } | null; answers: { key: string; prompt: string; lines: string[] }[]; filled: boolean } } };
 
 const viewer = (): MainWamViewer => ({ id: "me", name: "Rani", fullName: "Rani Contoh", department: "CoE", photo: null, roles: [], tester: false, group: null, room: null });
 const room = (): ViewerRoom => ({ id: "r", name: "208", kind: "Triple", floor: "", note: "", people: [
   { id: "me", name: "Rani", department: "CoE", me: true }, { id: "mate-1", name: "Sari", department: "HRGA", me: false }, { id: "mate-2", name: "Dewi", department: "CoE", me: false },
 ] });
-const card = { figure: null, character: { name: "Penjelajah", class: "Penjelajah", figure: "" }, tier: { name: "Rare" } };
+const card = {
+  serial: 7, trial: false, figure: null, colors: ["#111111", "#222222"], background: { number: 1, name: "Latar", image: null }, stickers: [],
+  character: { name: "Penjelajah", class: "Penjelajah", figure: "", image: null }, tier: { key: "rare", name: "Rare", color: "#449DFF", sort: 2, odds: 1800 },
+  // What a card may carry beside its front: none of it may reach a roommate.
+  reason: "RAHASIA alasan", match: { items: [], role: ["RAHASIA peran"] }, vouchers: [{ id: "RAHASIA tiket" }], dna: "RAHASIA dna",
+};
 const profile = (answers: { key: string; prompt: string; lines: string[] }[]) => ({ person: { id: "mate-1", name: "Sari", department: "HRGA" }, card, answers });
 
 beforeEach(() => {
@@ -83,7 +88,11 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     expect(state.limited).toBe(1);
     expect(view.filled).toBe(true);
     expect(view.person).toMatchObject({ name: "Sari Panjang Sekali Namanya", photo: "/foto/sari.jpg" });
-    expect(view.card).toEqual({ name: "Penjelajah", kind: "Penjelajah", tier: "Rare" });
+    expect(view.card).toEqual({ name: "Penjelajah", kind: "Penjelajah", tier: "Rare", face: {
+      serial: 7, trial: false, figure: null, colors: ["#111111", "#222222"], background: { image: null }, stickers: [],
+      character: { name: "Penjelajah", class: "Penjelajah", image: null }, tier: { key: "rare", name: "Rare", color: "#449DFF", sort: 2 },
+    } });
+    expect(JSON.stringify(view)).not.toContain("RAHASIA");
     expect(view.answers.map(answer => answer.key)).toEqual([...PUBLISHED_ANSWER_KEYS]);
     expect(view.mbti).toBe("INFP");
   });

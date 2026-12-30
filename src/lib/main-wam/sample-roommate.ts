@@ -1,3 +1,4 @@
+import type { CardSummary } from "@/lib/pra-wam/card-face";
 import type { RoomPerson } from "./types";
 import { roommateAnswers, type RoommateView } from "./peserta/roommate";
 
@@ -5,6 +6,15 @@ import { roommateAnswers, type RoommateView } from "./peserta/roommate";
  * Made-up roommate profiles for Mode demo and the dev-preview (the repo is public): every answer is an
  * "Contoh ...". The first roommate has filled the questionnaire, the second has not (the empty state).
  */
+
+/** A made-up card (number 000) with a picture that ships with the app. */
+export const sampleCard: CardSummary = {
+  name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare",
+  face: {
+    serial: 0, trial: false, character: { name: "Ahli Siasat", class: "Ahli Siasat", image: null }, tier: { key: "rare", name: "Rare", color: "#449DFF", sort: 2 },
+    background: { image: null }, stickers: [], figure: { name: "Marie Curie", image: "/figur/marie-curie.webp", legend: false }, colors: ["#3A6FBF", "#1B2C66"],
+  },
+};
 
 const ANSWERS = [
   { key: "17", prompt: "Kamu paling suka ngapain di luar kerjaan?", lines: ["Musik", "Kuliner & masak", "Traveling"] },
@@ -21,5 +31,5 @@ const ANSWERS = [
 export function sampleRoommate(person: RoomPerson & { photo?: string | null }, index = 0): RoommateView {
   const base = { id: person.id, name: person.name, department: person.department, photo: person.photo ?? null };
   if (index % 2 === 1) return { person: base, mbti: "ISTJ", card: null, answers: [], filled: false };
-  return { person: base, mbti: "ENFP", card: { name: "Contoh Tokoh", kind: "Penjelajah", tier: "Rare" }, answers: roommateAnswers(ANSWERS), filled: true };
+  return { person: base, mbti: "ENFP", card: sampleCard, answers: roommateAnswers(ANSWERS), filled: true };
 }

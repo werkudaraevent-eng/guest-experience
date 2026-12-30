@@ -281,6 +281,7 @@ export const idPeserta = {
   "peserta.room.view": "Lihat profil {name}",
   "peserta.room.profile": "Profil teman sekamar",
   "peserta.room.card": "Kartu tokoh",
+  "peserta.room.cardAlt": "Kartu tokoh {name}, {kind}, {tier}",
   "peserta.room.know": "Kenalan",
   "peserta.room.noQuestionnaire": "Belum mengisi kuesioner",
   "peserta.room.noQuestionnaireBody": "Setelah {name} mengisi kuesioner, jawaban yang boleh dilihat rekan muncul di sini.",
