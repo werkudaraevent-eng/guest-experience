@@ -90,7 +90,7 @@ export async function colleagueOf(form: Pick<QForm, "id">, employeeId: string): 
 export const STARTER_KEYS = ["18", "17", "22", "E7", "21b", "37", "q2p09mu"];
 /** Short labels for them: the full questions read oddly alone ("Lebih spesifiknya? ..."). A key not listed uses its question. */
 const STARTER_LABELS: Record<string, string> = {
-  "18": "Topik yang bikin betah ngobrol", "17": "Suka dilakukan di luar kerja", "22": "Hal yang jarang diketahui orang kantor",
+  "18": "Topik yang bikin betah ngobrol", "17": "Suka dilakukan di luar kerja", "20": "Posisi nyaman di acara kelompok", "21": "Aktivitas bareng favorit", "22": "Hal yang jarang diketahui orang kantor",
   E7: "Keahlian yang belum banyak diketahui", "21b": "Makanan dan camilan favorit", "37": "Musik yang bikin semangat", q2p09mu: "Lagu untuk diputar di WAM",
 };
 
