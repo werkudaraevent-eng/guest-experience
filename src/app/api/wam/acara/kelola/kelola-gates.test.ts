@@ -14,6 +14,7 @@ const FIELD = [
   "misi/route.ts", "misi/[id]/route.ts", "misi/[id]/foto/route.ts", "moderasi/route.ts", "moderasi/[id]/route.ts", "moderasi/komentar/[id]/route.ts", "lapangan/route.ts", "olympics/route.ts",
   "galeri/route.ts", "galeri/unggah/route.ts", "galeri/simpan/route.ts", "galeri/foto/[id]/route.ts", "galeri/page.tsx",
   "page.tsx", "moderasi/page.tsx", "game/gts/page.tsx", "game/vote/page.tsx", "game/karaoke/page.tsx", "game/wahana/page.tsx", "game/bingo/page.tsx", "game/misi/page.tsx", "game/olympics/page.tsx",
+  "game/[game]/hasil/page.tsx", "rekap/[game]/route.ts",
 ];
 /** Its own gate, with its own test: the interns helped fill in Jejak karbon before this. */
 const OWN = ["karbon/page.tsx"];

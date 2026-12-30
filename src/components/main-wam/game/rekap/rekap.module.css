@@ -1,7 +1,7 @@
 /* Rekap game: hasil dan foto tiap kelompok (panitia dan peserta). Tokens only. */
 .team { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-16); }
 .head { display: flex; align-items: center; gap: var(--mw-space-12); }
-.headText { display: grid; gap: var(--mw-space-2, 2px); min-width: 0; }
+.headText { display: grid; gap: var(--mw-space-4); min-width: 0; }
 .big { margin: 0; font: var(--mw-type-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .name { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-12) var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
