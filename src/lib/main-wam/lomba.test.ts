@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countedWinners, expectedTeams, finishProblem, leftText, parseTime, poolOf, rulesOf, timeText, type Bout, type Slot, type SportPlay } from "./lomba";
+import { boutsOf, countedWinners, expectedTeams, finishProblem, leftText, parseTime, poolOf, rulesOf, timeText, type Bout, type Slot, type SportPlay } from "./lomba";
 import { boutKey, DEFAULT_SETUP, olympicsResults, parseOlympics, poolsKey, resultKey } from "./nilai";
 
 /* The matches of Gelanggang Nusantara: from the pools to juara 1, 2 and 3. */
@@ -50,6 +50,27 @@ describe("pools, semifinals and finals", () => {
     expect(expectedTeams(play({ ...heats, h1: bout(["a", "b", "c"], [40_000, 39_500, null]) }), "f")).toBeNull();
     expect(countedWinners(waktu, play({ ...heats, f: bout(["f", "b", "d"], [40_000, 38_000, null]) }))).toEqual(["b", "f", null]);
     expect(countedWinners(waktu, play({ ...heats, f: bout(["f", "b", "d"], [38_000, 38_000, 41_000]) }))).toEqual([null, null, "d"]);
+  });
+
+  it("goes on with only who won: wins alone rank a pool, and juara follow the order", () => {
+    const only = (order: string[], teams = order) => ({ ...bout(teams, teams.map(() => null)), order });
+    const a = { a1: only(["b", "a"], ["a", "b"]), a2: only(["b", "c"]), a3: bout(["a", "c"], [15, 2]) };
+    const table = poolOf(play(a), 0);
+    expect(table.rows.map(row => [row.id, row.won, row.diff])).toEqual([["b", 2, 0], ["a", 1, 0], ["c", 0, 0]]);
+    expect([table.scored, table.level]).toEqual([false, false]);
+    expect(expectedTeams(play({ ...a, ...POOL_B }), "s1")).toEqual(["b", "d"]);
+    // One win each: the points of one match cannot decide it.
+    expect(poolOf(play({ ...a, a2: only(["c", "b"], ["b", "c"]), a1: only(["b", "a"], ["a", "b"]) }), 0).level).toBe(true);
+    expect(countedWinners(skor, play({ f: only(["e", "b"], ["b", "e"]), p3: only(["d", "a"]) }))).toEqual(["e", "b", "d"]);
+    const heats = { h1: only(["c", "a", "b"]), h2: bout(["d", "e", "f"], [40_000, 45_000, 38_000]) };
+    expect(expectedTeams(play(heats), "f")).toBeNull();
+    expect(countedWinners(waktu, play({ ...heats, f: only(["f", "c"], ["c", "d", "f"]) }))).toEqual(["f", "c", null]);
+  });
+
+  it("lists what one kelompok played, with who won or its place", () => {
+    const mine = boutsOf(skor, play({ ...POOL_A, a3: bout(["a", "c"], [3, 2], false) }), "a");
+    expect(mine.map(({ slot, rivals, won }) => [slot, rivals, won])).toEqual([["a1", ["b"], true], ["a3", ["c"], null]]);
+    expect(boutsOf(waktu, play({ h1: bout(["a", "b", "c"], [41_000, 39_500, null]) }), "a").map(({ won, place }) => [won, place])).toEqual([[null, 2]]);
   });
 
   it("does not end a match on a draw, nor a heat without a time", () => {

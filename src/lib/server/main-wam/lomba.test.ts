@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BoutInput } from "@/lib/main-wam/nilai";
+import { boutSchema, type BoutInput } from "@/lib/main-wam/nilai";
 import { callsOf, fake, newRequest } from "./fake-db.test-helper";
 
 /* The matches of Gelanggang Nusantara: what a phone at the court may save, and what everyone gets. Made-up kelompok. */
@@ -55,6 +55,18 @@ describe("a match kept at the court", () => {
     await save({ rev: 3, marks: [3, 1], device: "hp-lapangan-2" });
     await expect(save({ rev: 3, marks: [4, 0] })).rejects.toMatchObject({ status: 409 });
     expect((await olympicsBoard()).sports[0].play?.bouts.a1?.marks).toEqual([3, 1]);
+  });
+
+  it("takes only who won, without points, and counts it", async () => {
+    await draw();
+    const won = { marks: [null, null], order: [B, A], running: false, done: true };
+    expect(await save(won)).toMatchObject({ rev: 1, order: [B, A], done: true });
+    expect((await olympicsForAll()).sports[0].play?.bouts.a1).toMatchObject({ order: [B, A] });
+    await expect(save({ ...won, rev: 1, order: [B] })).rejects.toMatchObject({ status: 422 });
+    // Points later take its place.
+    expect(await save({ rev: 1, marks: [9, 15], running: false, done: true })).not.toHaveProperty("order");
+    expect(boutSchema.safeParse({ sportId: "badminton", slot: "a1", rev: 0, device: "hp-lapangan-1", teams: [A, B], elapsed: 0, ...won, order: [C, A] }).success).toBe(false);
+    expect(boutSchema.safeParse({ sportId: "badminton", slot: "a1", rev: 0, device: "hp-lapangan-1", teams: [A, B], elapsed: 0, ...won, marks: [1, 2] }).success).toBe(false);
   });
 
   it("lets only one of two saves at the same moment through", async () => {

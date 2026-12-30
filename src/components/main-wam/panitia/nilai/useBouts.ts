@@ -12,7 +12,7 @@ import { mainWamApi } from "@/lib/routes";
  */
 
 /** `since`: when its clock was started, on this device; null while it stands still. */
-export type LocalBout = Pick<Bout, "teams" | "marks" | "elapsed" | "done"> & { since: number | null };
+export type LocalBout = Pick<Bout, "teams" | "marks" | "order" | "elapsed" | "done"> & { since: number | null };
 type Draft = { bout: LocalBout; rev: number; dirty: boolean; busy: boolean };
 const RETRY_MS = 3_000;
 
@@ -22,7 +22,7 @@ const device = () => (opened ||= Array.from(crypto.getRandomValues(new Uint8Arra
 
 export const localElapsed = (bout: Pick<LocalBout, "elapsed" | "since">, now: number) => Math.min(CLOCK_MAX, bout.elapsed + (bout.since === null ? 0 : Math.max(0, now - bout.since)));
 /** `skew`: the server's clock minus this device's. */
-const fromServer = ({ teams, marks, elapsed, at, done }: Bout, skew: number): LocalBout => ({ teams, marks, elapsed, done, since: at === null ? null : at - skew });
+const fromServer = ({ teams, marks, order, elapsed, at, done }: Bout, skew: number): LocalBout => ({ teams, marks, order, elapsed, done, since: at === null ? null : at - skew });
 
 export function useBouts({ sportId, play, skew, reload }: { sportId: string; play: SportPlay; skew: number; /** Read the board again: another phone was here. */ reload: () => void }) {
   const drafts = useRef(new Map<Slot, Draft>());
@@ -41,9 +41,9 @@ export function useBouts({ sportId, play, skew, reload }: { sportId: string; pla
       if (!draft || draft.busy || !draft.dirty) return;
       draft.busy = true;
       draft.dirty = false;
-      const { teams, marks, since, done } = draft.bout;
+      const { teams, marks, order, since, done } = draft.bout;
       try {
-        const { data } = await mwRequest<Bout>(mainWamApi.sportBout, { method: "PUT", json: { sportId, slot, rev: draft.rev, device: device(), teams, marks, elapsed: Math.round(localElapsed(draft.bout, Date.now())), running: since !== null, done } });
+        const { data } = await mwRequest<Bout>(mainWamApi.sportBout, { method: "PUT", json: { sportId, slot, rev: draft.rev, device: device(), teams, marks, order, elapsed: Math.round(localElapsed(draft.bout, Date.now())), running: since !== null, done } });
         draft.rev = data.rev;
         draft.busy = false;
         setTrouble(null);
@@ -86,6 +86,6 @@ export function useBouts({ sportId, play, skew, reload }: { sportId: string; pla
 
   const boutOf = (slot: Slot): LocalBout | null => { const saved = play.bouts[slot]; return shown[slot] ?? (saved ? fromServer(saved, skew) : null); };
   /** The matches as they are here, for the tables and who plays next. */
-  const local: SportPlay = { pools: play.pools, bouts: { ...play.bouts, ...Object.fromEntries(Object.entries(shown).map(([slot, bout]) => [slot, { rev: 0, teams: bout.teams, marks: bout.marks, elapsed: bout.elapsed, at: bout.since, done: bout.done }])) } };
+  const local: SportPlay = { pools: play.pools, bouts: { ...play.bouts, ...Object.fromEntries(Object.entries(shown).map(([slot, bout]) => [slot, { rev: 0, teams: bout.teams, marks: bout.marks, order: bout.order, elapsed: bout.elapsed, at: bout.since, done: bout.done }])) } };
   return { boutOf, local, waiting, trouble, change: (slot: Slot, bout: LocalBout) => change(slot, bout, play.bouts[slot]?.rev ?? 0) };
 }

@@ -331,7 +331,7 @@ describe("Game dan WLM with real data", () => {
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Games on Board", "Werkudara Got Talent: Karaoke Night", "BNS Bingo Thriller", "Jatim Park Time Bank Race", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Games on Board", "Werkudara Got Talent: Karaoke Night", "BNS Bingo Thriller", "Gelanggang Nusantara", "Jatim Park Time Bank Race", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 

@@ -112,7 +112,7 @@ export async function savePools({ viewer }: MainWamContext, { sportId, pools }: 
  * (`rev`), or of its own (`device`: the answer got lost on a weak signal), so a second phone never takes points away unseen.
  */
 export async function saveBout({ viewer }: MainWamContext, input: BoutInput, now: Date): Promise<Bout> {
-  const { sportId, slot, rev, device, teams, marks, elapsed, running, done } = input;
+  const { sportId, slot, rev, device, teams, marks, order, elapsed, running, done } = input;
   const key = boutKey(sportId, slot);
   const [, groups, { sports }, current] = await Promise.all([requireUnlocked(), scoreGroups(), readOlympics(), db().from("pw_settings").select("value").eq("key", key).maybeSingle()]);
   if (current.error) databaseError(current.error);
@@ -123,15 +123,15 @@ export async function saveBout({ viewer }: MainWamContext, input: BoutInput, now
     if (!play.pools) throw new ServiceError(409, "Atur pembagian pool dulu.");
     if (teams.some(id => !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
     if (isPoolSlot(slot) && teams.join() !== expectedTeams(play, slot)?.join()) throw new ServiceError(409, "Pembagian pool baru diubah. Muat ulang halaman.");
-    if (rules.kind === "skor" && (teams.length !== 2 || marks.some(mark => mark === null || mark > MARK_MAX))) throw new ServiceError(422, "Skor tidak bisa dibaca. Muat ulang halaman.");
-    const problem = done ? finishProblem(rules, marks) : null;
+    if (rules.kind === "skor" && (teams.length !== 2 || (order ? order.length !== 2 : marks.some(mark => mark === null || mark > MARK_MAX)))) throw new ServiceError(422, "Skor tidak bisa dibaca. Muat ulang halaman.");
+    const problem = done && !order ? finishProblem(rules, marks) : null;
     if (problem) throw new ServiceError(422, problem);
   }
   const before = (current.data as { value?: { rev?: number; device?: string } } | null)?.value;
   const last = before?.rev ?? 0;
   const clash = () => new ServiceError(409, "Pertandingan ini baru diubah di HP lain. Angkanya sudah disamakan.");
   if (last !== rev && before?.device !== device) throw clash();
-  const bout: Bout = { rev: last + 1, teams, marks, elapsed, at: running && teams.length ? now.getTime() : null, done: done && teams.length > 0 };
+  const bout: Bout = { rev: last + 1, teams, marks, ...(order && { order }), elapsed, at: running && teams.length ? now.getTime() : null, done: done && teams.length > 0 };
   const row = { key, value: { ...bout, device, by: viewer.id }, updated_at: now.toISOString() };
   // The database compares `rev` once more: of two saves at the same moment only one goes through.
   if (before) {

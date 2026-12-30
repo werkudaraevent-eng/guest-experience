@@ -25,7 +25,7 @@ const board = (sportId: string, play: Partial<SportPlay> = {}): OlympicsBoard =>
 });
 const over = (teams: string[], marks: number[]): Bout => ({ rev: 1, teams, marks, elapsed: 0, at: null, done: true });
 
-type Sent = { slot: Slot; rev: number; teams: string[]; marks: (number | null)[]; elapsed: number; running: boolean; done: boolean };
+type Sent = { slot: Slot; rev: number; teams: string[]; marks: (number | null)[]; order?: string[]; elapsed: number; running: boolean; done: boolean };
 /** A server that keeps each match; `fail` answers the next saves. */
 function server(initial: OlympicsBoard) {
   const sent: Sent[] = [], state = { fail: null as null | "offline" | number, board: initial };
@@ -123,6 +123,60 @@ describe("a match of badminton", () => {
   });
 });
 
+describe("Isi langsung", () => {
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  const won = async (name: RegExp) => { fireEvent.click(within(screen.getByRole("group", { name: /Siapa yang menang|Urutan finis/ })).getByRole("button", { name })); await pass(0); };
+
+  it("takes who won with one tap, and the score only when it is there", async () => {
+    const { sent } = server(board("badminton"));
+    render(<SportScreen initial={board("badminton")} sportId="badminton" direct />);
+    await tap(/^Tim 1 lawan Tim 2/);
+    expect((button("Simpan hasil") as HTMLButtonElement).disabled).toBe(true);
+    await won(/^Tim 2/);
+    await tap("Simpan, Tim 2 menang");
+    expect(sent.at(-1)).toMatchObject({ slot: "a1", teams: ["g1", "g2"], marks: [null, null], order: ["g2", "g1"], running: false, done: true });
+    expect(button(/^Tim 1 lawan Tim 2/).textContent).toContain("Tim 2 menang");
+
+    await tap(/^Tim 2 lawan Tim 3/);
+    type("Tim 2", "15");
+    expect(screen.getByText("Isi skor keduanya, atau kosongkan keduanya.")).toBeTruthy();
+    type("Tim 3", "15");
+    expect(screen.getByText(/Skornya seri/)).toBeTruthy();
+    type("Tim 3", "9");
+    await tap("Simpan, Tim 2 menang");
+    expect(sent.at(-1)).toMatchObject({ slot: "a2", marks: [15, 9], done: true });
+    expect(sent.at(-1)).not.toHaveProperty("order");
+
+    await tap(/^Tim 1 lawan Tim 2/);
+    await tap("Hapus hasil");
+    fireEvent.click(screen.getAllByRole("button", { name: "Hapus hasil" }).at(-1)!);
+    await pass(0);
+    expect(sent.at(-1)).toMatchObject({ slot: "a1", rev: 1, teams: [], done: false });
+  });
+
+  it("asks who plays when the earlier results do not say, and takes the order of a heat", async () => {
+    const { sent } = server(board("badminton"));
+    const { unmount } = render(<SportScreen initial={board("badminton")} sportId="badminton" direct />);
+    await tap(/Semifinal 1/);
+    fireEvent.click(button("Tim 3")); fireEvent.click(button("Tim 5"));
+    await won(/^Tim 5/);
+    await tap("Simpan, Tim 5 menang");
+    expect(sent.at(-1)).toMatchObject({ slot: "s1", teams: ["g3", "g5"], order: ["g5", "g3"] });
+    unmount();
+    const swim = server(board("renang"));
+    render(<SportScreen initial={board("renang")} sportId="renang" direct />);
+    await tap(/^Tim 1, Tim 2, Tim 3/);
+    for (const team of [/^Tim 3/, /^Tim 1/, /^Tim 2/]) await won(team);
+    await tap("Simpan hasil");
+    expect(swim.sent.at(-1)).toMatchObject({ slot: "h1", order: ["g3", "g1", "g2"] });
+    await tap(/^Tim 4, Tim 5, Tim 6/);
+    type("Tim 4", "41,2"); type("Tim 6", "40,1");
+    await tap("Simpan hasil");
+    expect(swim.sent.at(-1)).toMatchObject({ slot: "h2", marks: [41_200, null, 40_100], done: true });
+  });
+});
+
 it("renang: each kelompok gets its own time, the last one stops the clock, and a time can be typed over", async () => {
   const { sent } = server(board("renang"));
   render(<SportScreen initial={board("renang")} sportId="renang" />);
@@ -156,10 +210,10 @@ it("draws the pools first, three and three", async () => {
   expect([url, JSON.parse(String(init?.body))]).toEqual([mainWamApi.sportPools, { sportId: "basket", pools: [["g2", "g3", "g6"], ["g4", "g5", "g1"]] }]);
 });
 
-it("passes axe, with a match open", async () => {
+it.each([false, true])("passes axe, with a match open (isi langsung: %s)", async direct => {
   vi.useRealTimers();
   server(board("basket"));
-  const { container } = render(<main><SportScreen initial={board("basket", { bouts: { a1: { ...over(["g1", "g2"], [3, 4]), done: false } } })} sportId="basket" /></main>);
+  const { container } = render(<main><SportScreen initial={board("basket", { bouts: { a1: { ...over(["g1", "g2"], [3, 4]), done: false } } })} sportId="basket" direct={direct} /></main>);
   fireEvent.click(button(/^Tim 1 lawan Tim 2/));
   const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false }, "page-has-heading-one": { enabled: false }, "heading-order": { enabled: false } } });
   expect(violations.map(item => item.id)).toEqual([]);

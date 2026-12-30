@@ -82,8 +82,9 @@ const elapsed = z.number().int().min(0).max(CLOCK_MAX);
 /** A match as the phone at the court has it. `teams` empty: back to not begun. `device`: one opening of that screen, so its own late answer is no clash. */
 export const boutSchema = z.object({
   sportId: z.string().regex(SPORT_ID), slot, rev: z.number().int().min(0), device: z.string().min(8).max(64),
-  teams, marks: z.array(z.number().int().min(0).max(CLOCK_MAX).nullable()).max(TEAMS / 2), elapsed, running: z.boolean(), done: z.boolean(),
-}).strict().refine(bout => bout.teams.length === bout.marks.length, "Data pertandingan tidak lengkap.").refine(bout => !(bout.done && bout.running), "Hentikan waktunya dulu.");
+  teams, marks: z.array(z.number().int().min(0).max(CLOCK_MAX).nullable()).max(TEAMS / 2), order: teams.optional(), elapsed, running: z.boolean(), done: z.boolean(),
+}).strict().refine(bout => bout.teams.length === bout.marks.length, "Data pertandingan tidak lengkap.").refine(bout => !(bout.done && bout.running), "Hentikan waktunya dulu.")
+  .refine(({ order, teams, marks, done }) => !order || (done && order.length > 0 && order.every(id => teams.includes(id)) && marks.every(mark => mark === null)), "Urutan pemenang tidak bisa dibaca. Muat ulang halaman.");
 const pool = z.array(z.uuid()).length(TEAMS / 2);
 export const poolsSchema = z.object({ sportId: z.string().regex(SPORT_ID), pools: z.tuple([pool, pool]).refine(pools => new Set(pools.flat()).size === TEAMS, "Tiap kelompok masuk satu pool.") }).strict();
 export type BoutInput = z.infer<typeof boutSchema>;
@@ -130,7 +131,7 @@ export const boutKey = (sportId: string, at: Slot) => `mwo_laga_${sportId}_${at}
 const object = (value: unknown) => (value && typeof value === "object" ? value as Record<string, unknown> : {});
 
 /** Only what everyone may see: not who saved it, nor from which phone. */
-const savedBout = z.object({ rev: z.number().int(), teams, marks: z.array(z.number().min(0).nullable()), elapsed, at: z.number().nullable(), done: z.boolean() }).refine(bout => bout.teams.length === bout.marks.length);
+const savedBout = z.object({ rev: z.number().int(), teams, marks: z.array(z.number().min(0).nullable()), order: teams.min(1).optional(), elapsed, at: z.number().nullable(), done: z.boolean() }).refine(bout => bout.teams.length === bout.marks.length);
 function parsePlay(saved: ReadonlyMap<string, unknown>, sport: Sport): SportPlay {
   const rules = rulesOf(sport);
   if (!rules) return NO_PLAY;

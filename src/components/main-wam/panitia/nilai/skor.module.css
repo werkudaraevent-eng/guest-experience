@@ -6,7 +6,7 @@
 
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-8); }
 .pick { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; min-height: 48px; padding: var(--mw-space-8); border: 1px solid var(--mw-outline-2); border-radius: var(--mw-radius-12); background: var(--mw-surface); font: var(--mw-type-label); color: var(--mw-text-1); text-align: start; cursor: pointer; }
-.pick > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pick > span:not(:first-child) { min-width: 0; overflow-wrap: anywhere; }
 .pick[aria-pressed="true"] { border-color: var(--mw-primary); box-shadow: inset 0 0 0 1px var(--mw-primary); background: var(--mw-select-bg); color: var(--mw-select-fg); }
 .pick:disabled { background: var(--mw-disabled-bg); color: var(--mw-disabled-fg); cursor: default; }
 
@@ -32,3 +32,12 @@
 .finish { display: inline-flex; align-items: center; justify-content: center; gap: var(--mw-space-8); min-width: 144px; min-height: 64px; border: 0; border-radius: var(--mw-radius-16); background: var(--mw-primary); color: var(--mw-on-primary); font: var(--mw-type-label-lg); cursor: pointer; touch-action: manipulation; }
 .finish > svg { width: 20px; height: 20px; }
 .field { width: 160px; }
+
+/* A result filled in afterwards. */
+.group { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-8); }
+.group > legend { padding: 0 0 var(--mw-space-8); font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.finishers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-8); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-8); align-items: start; }
+.pick > .rank { flex: none; margin-inline-start: auto; font: var(--mw-type-caption-strong); }
+.pick > svg.rank { width: 20px; height: 20px; }
+.pick[data-fixed]:disabled { background: var(--mw-select-bg); color: var(--mw-select-fg); }

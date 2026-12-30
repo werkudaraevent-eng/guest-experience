@@ -7,10 +7,11 @@ import { slotName, SportTables } from "@/components/main-wam/lomba/SportTables";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, GroupBadge, List, ListRow, Pill, SectionHeader, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
-import { begun, expectedTeams, NO_PLAY, poolsOpen, rulesOf, SLOTS, splitPools, TEAMS, timeText, type Pools, type Slot } from "@/lib/main-wam/lomba";
+import { begun, byTime, expectedTeams, NO_PLAY, poolsOpen, rulesOf, SLOTS, splitPools, TEAMS, timeText, type Pools, type Slot } from "@/lib/main-wam/lomba";
 import type { OlympicsBoard, ScoreGroup } from "@/lib/main-wam/nilai";
 import { mainWamApi } from "@/lib/routes";
 import { useLiveRefresh, useServerState } from "../api";
+import { DirectSheet } from "./DirectSheet";
 import css from "./nilai.module.css";
 import { ScoreSheet } from "./ScoreSheet";
 import { useBouts } from "./useBouts";
@@ -22,15 +23,17 @@ const skewOf = ({ now }: OlympicsBoard) => (now === undefined ? 0 : now - Date.n
 /**
  * The matches of one sport of Gelanggang Nusantara (owner, 29 Dec 2026: "Timer & Skor checker untuk intern"): the draw,
  * then every match in the order it is played, each with its score and clock. Who goes through and who is juara follow
- * from the scores; everyone sees them on their own phone.
+ * from the scores; everyone sees them on their own phone. Or without the live score: "Isi langsung" takes who won, match by
+ * match (owner, 30 Dec 2026), where the panitia (`direct`) start.
  */
-export function SportScreen({ initial, sportId }: { initial: OlympicsBoard; sportId: string }) {
+export function SportScreen({ initial, sportId, direct = false }: { initial: OlympicsBoard; sportId: string; direct?: boolean }) {
   const t = useT();
   const [board, setBoard] = useServerState(initial);
   // Only the clock of a match another phone runs needs it: known once this page is on this device.
   const [skew, setSkew] = useState(0);
   const [open, setOpen] = useState<Slot | null>(null);
   const [last, setLast] = useState<Slot | null>(null);
+  const [way, setWay] = useState<"catat" | "langsung">(direct ? "langsung" : "catat");
   const [drawing, setDrawing] = useState(false);
   const [stale, setStale] = useState(false);
   const { groups, locked } = board;
@@ -52,13 +55,15 @@ export function SportScreen({ initial, sportId }: { initial: OlympicsBoard; spor
     ? [{ title: "Heat", sub: "Tiga waktu tercepat lanjut ke final.", slots: ["h1", "h2"] }, { title: "Final", slots: ["f"] }]
     : [{ title: "Penyisihan", sub: "Dua teratas tiap pool ke semifinal.", slots: SLOTS.skor.slice(0, 6) as Slot[] }, { title: "Semifinal", slots: ["s1", "s2"] }, { title: "Final", slots: ["p3", "f"] }];
 
+  // A match with only its winner has no score to go on with, so it opens as it was filled in.
+  const plain = way === "langsung" || (last !== null && !!boutOf(last)?.order);
   const row = (slot: Slot) => {
     const bout = local.bouts[slot], expected = expectedTeams(local, slot);
     const teams = begun(bout) ? bout.teams : expected;
     const unsaved = waiting.includes(slot);
-    const score = begun(bout) && !swim ? bout.marks.join(" : ") : undefined;
-    const best = begun(bout) && swim && bout.done ? Math.min(...bout.marks.filter(mark => mark !== null)) : null;
-    return <ListRow key={slot} title={teams ? teams.map(nameOf).join(swim ? ", " : " lawan ") : "Menunggu hasil sebelumnya"} sub={slotName(t, slot)}
+    const score = begun(bout) && !swim && !bout.order ? bout.marks.join(" : ") : undefined;
+    const best = begun(bout) && swim && bout.done ? byTime([bout])[0]?.ms ?? null : null;
+    return <ListRow key={slot} title={teams ? teams.map(nameOf).join(swim ? ", " : " lawan ") : "Menunggu hasil sebelumnya"} sub={begun(bout) && bout.order ? `${slotName(t, slot)}, ${nameOf(bout.order[0])} ${swim ? "pertama" : "menang"}` : slotName(t, slot)}
       value={score ?? (best !== null ? timeText(best) : undefined)}
       trailing={unsaved ? <Pill tone="warning">Menyimpan</Pill> : begun(bout) ? <Pill tone={bout.done ? "success" : "active"} dot={!bout.done} pulse={!bout.done && bout.at !== null}>{bout.done ? "Selesai" : bout.at === null ? "Jeda" : "Main"}</Pill> : undefined}
       disabled={locked && !begun(bout)} onClick={() => { setLast(slot); setOpen(slot); }} />;
@@ -79,6 +84,8 @@ export function SportScreen({ initial, sportId }: { initial: OlympicsBoard; spor
           {!locked && <Button block onClick={() => setDrawing(true)}>Atur pembagian</Button>}
         </Card>
         : <>
+          <Segmented label="Cara mengisi" value={way} onChange={setWay} options={[{ value: "catat", label: "Catat skor" }, { value: "langsung", label: "Isi langsung" }]} />
+          <p className={css.note}>{way === "catat" ? `Untuk di lapangan: ${swim ? "stopwatch" : "skor dan timer"} berjalan, peserta mengikutinya langsung.` : `Ketuk pertandingannya, lalu pilih yang menang. ${swim ? "Waktunya" : "Skornya"} boleh dikosongkan.`}</p>
           {rounds.map(round => <section key={round.title} className={css.section} aria-label={round.title}>
             <SectionHeader level={3} title={round.title} sub={round.sub} />
             <List inset={16} label={round.title}>{round.slots.map(row)}</List>
@@ -91,7 +98,9 @@ export function SportScreen({ initial, sportId }: { initial: OlympicsBoard; spor
         </>}
     </ScreenContent>
 
-    {last && <ScoreSheet key={last} open={open !== null} slot={last} title={`${slotName(t, last)}, ${sport.name}`} rules={rules} play={local} bout={boutOf(last)} groups={groups} locked={locked}
+    {last && plain && <DirectSheet key={`${last}-${open !== null}`} open={open !== null} slot={last} title={`${slotName(t, last)}, ${sport.name}`} rules={rules} play={local} bout={boutOf(last)} groups={groups} locked={locked}
+      onSave={bout => change(last, bout)} onClose={() => setOpen(null)} />}
+    {last && !plain && <ScoreSheet key={last} open={open !== null} slot={last} title={`${slotName(t, last)}, ${sport.name}`} rules={rules} play={local} bout={boutOf(last)} groups={groups} locked={locked}
       saving={waiting.includes(last)} offline={!!trouble && !trouble.lost} onChange={bout => change(last, bout)} onClose={() => setOpen(null)} />}
     <PoolSheet key={String(drawing)} open={drawing} swim={swim} sportId={sportId} pools={play.pools} groups={groups} onClose={() => setDrawing(false)} onSaved={data => { setBoard(data); setDrawing(false); }} />
   </>;

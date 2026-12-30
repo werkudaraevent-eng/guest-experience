@@ -54,7 +54,7 @@ export function OlympicsScreen({ initial, manages }: { initial: OlympicsBoard; m
 
       <section className={css.section} aria-labelledby="mw-cabang">
         <SectionHeader title={<span id="mw-cabang">Juara tiap cabang</span>} sub={`${ready} dari ${sports.length} cabang sudah lengkap`} />
-        <p className={css.note}>Catat skor di lapangan, lalu juaranya terisi sendiri. Peserta langsung melihat skor, juara, dan tabel medalinya.</p>
+        <p className={css.note}>Isi hasil tiap pertandingan, lalu juaranya terisi sendiri. Skornya bisa dicatat langsung di lapangan, atau cukup pilih yang menang.</p>
         {sports.map(sport => {
           const { id, name, winners, typed } = sport;
           const empty = !winners.some(Boolean), plays = canPlay(sport, groups);
@@ -67,8 +67,8 @@ export function OlympicsScreen({ initial, manages }: { initial: OlympicsBoard; m
               })}
             </ol>}
             {!empty && plays && <p className={css.note}>{typed ? "Diisi manual, jadi skor tidak mengubahnya." : "Dihitung dari skor."}</p>}
-            {plays && <Button block size="m" href={mainWamPath.sportControl(id)} aria-label={`${locked ? "Lihat" : "Catat"} skor ${name}`}>{locked ? "Lihat skor" : "Catat skor"}</Button>}
-            {!locked && <Button block size="m" variant={plays ? "text" : empty ? "primary" : "secondary"} onClick={() => { setSportId(id); setFilling(true); }} aria-label={`${empty ? "Isi" : "Ubah"} juara ${name}`}>{empty ? (plays ? "Isi juara tanpa skor" : "Isi juara") : "Ubah juara"}</Button>}
+            {plays && <Button block size="m" href={mainWamPath.sportControl(id)} aria-label={`${locked ? "Lihat" : manages ? "Isi" : "Catat"} ${locked || manages ? "hasil" : "skor"} ${name}`}>{locked ? "Lihat hasil" : manages ? "Isi hasil pertandingan" : "Catat skor"}</Button>}
+            {!locked && <Button block size="m" variant={plays ? "text" : empty ? "primary" : "secondary"} onClick={() => { setSportId(id); setFilling(true); }} aria-label={`${empty ? "Isi" : "Ubah"} juara ${name}`}>{empty ? (plays ? "Isi juara saja" : "Isi juara") : "Ubah juara"}</Button>}
           </Card>;
         })}
       </section>

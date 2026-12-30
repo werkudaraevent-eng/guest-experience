@@ -30,7 +30,7 @@ import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
 import { VoteTab } from "./VoteTab";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
-type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
+type Tab = "gts" | "karaoke" | "bingo" | "olympics" | "wahana" | "vote" | "wlm";
 
 /** A photo of Guess the Spot; the colleagues of Guess the Person have their own form (GtsPeople.tsx). */
 type SpotDraft = { id?: string; name: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
@@ -49,6 +49,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "gts", label: "Games on Board" },
   { key: "karaoke", label: "Werkudara Got Talent: Karaoke Night" },
   { key: "bingo", label: "BNS Bingo Thriller" },
+  { key: "olympics", label: "Gelanggang Nusantara" },
   { key: "wahana", label: "Jatim Park Time Bank Race" },
   { key: "vote", label: "Vote" },
   { key: "wlm", label: "Poin WLM" },
@@ -770,6 +771,17 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               </table>
             </div>
           )}
+        </section>
+      )}
+
+      {tab === "olympics" && (
+        <section className={css.wrap}>
+          <div className={css.card}>
+            <h2 className={css.cardTitle}>Gelanggang Nusantara</h2>
+            <p className={css.cardSub}>
+              Badminton, basket, dan estafet renang. Pilih pemenang tiap pertandingan, dengan atau tanpa skor, di <Link href={mainWamPath.gameControl("olympics")} className={css.noteLink}>Hasil pertandingan</Link>. Juara cabang dan tabel medali terisi sendiri, dan peserta bisa membuka hasil tiap pertandingan. Halaman itu dibuka dengan akun WAM yang berperan Panitia.
+            </p>
+          </div>
         </section>
       )}
 
