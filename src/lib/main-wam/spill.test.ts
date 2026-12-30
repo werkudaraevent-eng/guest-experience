@@ -34,6 +34,8 @@ describe("Spill Gelar Karya", () => {
       expect(spillHidesVote({ title, status: "menunggu" }, spill)).toBe(true);
     }
     expect(isWorkshop("Labirin dan kolaborasi")).toBe(false);
+    // The time to prepare for it is not the session itself.
+    expect(isWorkshop("Persiapan Pitching Contoh Lab")).toBe(false);
     expect(spillGuide({ body: "Karaoke: tampil.\n\nWorkshop: tiap kelompok memaparkan karya." }, spill).body).toBe("Karaoke: tampil.");
   });
 

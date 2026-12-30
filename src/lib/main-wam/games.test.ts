@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { isAwardNight } from "./award-session";
 import { gameOfSession } from "./games";
+import { isOlympicsSession } from "./olympics-session";
 
 const key = (title: string, description = "") => gameOfSession({ title, description })?.key ?? null;
 
@@ -22,6 +24,15 @@ describe("the game a rundown session holds", () => {
     expect(key("BNS DOSE Experience")).toBe("night-bingo");
     expect(key("Team Building: The Time Bank Race", "Game: Wahana Jatim Park 1")).toBe("wahana");
     expect(key("Team Building: The Time-Bank Race")).toBe("wahana");
+  });
+
+  it("knows the titles typed in the Rundown on 30 Dec 2026", () => {
+    expect(key("BNS Bingo Thrill Experience")).toBe("night-bingo");
+    expect(key("The Time Bank Race Team Building")).toBe("wahana");
+    expect(key("Werkudara Got Talent: Gelanggang Nusantara")).toBeNull();
+    expect(isOlympicsSession("Werkudara Got Talent: Gelanggang Nusantara")).toBe(true);
+    expect(isAwardNight("Awarding Night: Wastra Couture")).toBe(true);
+    expect(isAwardNight("Free Time")).toBe(false);
   });
 
   it("reads a game's full name in the description when the title names none", () => {

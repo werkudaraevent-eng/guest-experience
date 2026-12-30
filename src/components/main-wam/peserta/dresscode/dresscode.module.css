@@ -13,6 +13,7 @@
 .days > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .days dt { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .days dd { margin: 0; font: var(--mw-type-label); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.days dd.note { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 
 .pack { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
 .pack li { display: inline-flex; align-items: center; min-height: 36px; max-width: 100%; padding: 6px var(--mw-space-12); border-radius: var(--mw-radius-full); background: var(--mw-surface-2); font: var(--mw-type-label); color: var(--mw-text-1); overflow-wrap: anywhere; }

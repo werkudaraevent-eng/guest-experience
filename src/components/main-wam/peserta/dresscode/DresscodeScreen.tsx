@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_PACK, say, type DresscodeActivity, type DresscodeActivityId, type DresscodePhoto } from "@/lib/main-wam/dresscode";
+import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_OTHER, DRESSCODE_PACK, say, type DresscodeActivity, type DresscodeActivityId, type DresscodePhoto } from "@/lib/main-wam/dresscode";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { cx } from "@/components/main-wam/ui";
@@ -15,7 +15,7 @@ const fromHash = (hash: string): DresscodeActivityId | null => {
 };
 
 /**
- * Dresscode dan bawaan (locked prototype, 23 Des 2026): the outfit of each day (29 Des 2026), what to bring, a row of chips to each activity, and one
+ * Dresscode dan bawaan (locked prototype, 23 Des 2026): the outfit highlights (30 Des 2026), what to bring, a row of chips to each activity, and one
  * section per activity (#jalan, #karaoke, #sport, #tb, #award) with its theme, description and photos. Opened from
  * Saya's row, Beranda's card before the event, and "Lihat contoh gaya" in Detail sesi (straight to its section).
  */
@@ -38,8 +38,9 @@ export function DresscodeScreen() {
     <section className={css.card} aria-labelledby="dc-days">
       <h2 id="dc-days" className={css.eyebrow}>{t("dresscode.days")}</h2>
       <dl className={css.days}>
-        {DRESSCODE_DAYS.map(item => <div key={item.day.id}><dt>{say(item.day, lang)}</dt><dd>{say(item.outfit, lang)}</dd></div>)}
+        {DRESSCODE_DAYS.map(item => <div key={item.day.id}><dt>{say(item.day, lang)}</dt><dd>{say(item.outfit, lang)}</dd><dd className={css.note}>{say(item.detail, lang)}</dd></div>)}
       </dl>
+      <p className={css.note}>{say(DRESSCODE_OTHER, lang)}</p>
     </section>
 
     <section className={css.card} aria-labelledby="dc-pack">

@@ -4,7 +4,7 @@ import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { moduleAllows } from "@/lib/main-wam/access";
 import { DEFAULT_AI_PROMPTS, type AiPromptConfig } from "@/lib/main-wam/admin/ai-prompts";
 import { visibleSessions } from "@/lib/main-wam/ceklis/ceklis";
-import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_PACK } from "@/lib/main-wam/dresscode";
+import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_OTHER, DRESSCODE_PACK } from "@/lib/main-wam/dresscode";
 import { t } from "@/lib/main-wam/i18n";
 import { sortStandings, standingTotal } from "@/lib/main-wam/klasemen";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
@@ -223,9 +223,10 @@ function specsFor(context: MainWamContext, role: TanyaRole, now: Date, sources: 
     } },
     agenda: { name: "agenda", description: `Agenda yang sudah diterbitkan: judul, jam mulai dan selesai, tempat, dresscode, bawaan, konsumsi${CONTACTS_VISIBLE ? ", nama PIC" : ""}. Saring per tanggal atau kata.`, input: dayInput, run: agenda },
     cara_pakai: { name: "cara_pakai", description: "Cara memakai setiap menu aplikasi WAM.", run: async () => ({ menu: appHelp(role) }) },
-    dresscode: { name: "dresscode", description: "Outfit tiap hari, dresscode setiap kegiatan, dan barang yang perlu dibawa.", run: async () => ({
+    dresscode: { name: "dresscode", description: "Outfit utama per hari, dresscode setiap kegiatan, dan barang yang perlu dibawa.", run: async () => ({
       kegiatan: DRESSCODE_ACTIVITIES.map(item => ({ kegiatan: item.title.id, kapan: item.when.id, tema: item.theme.id, saran: item.description.id, langkah: item.steps?.map(step => step.id), hindari: item.avoid?.map(step => step.id) })),
-      perHari: DRESSCODE_DAYS.map(item => ({ hari: item.day.id, outfit: item.outfit.id })),
+      outfitUtama: DRESSCODE_DAYS.map(item => ({ kapan: item.day.id, outfit: item.outfit.id, keterangan: item.detail.id })),
+      kegiatanLain: DRESSCODE_OTHER.id,
       bawa: DRESSCODE_PACK.map(item => item.text.id),
     }) },
     kontak_bantuan: { name: "kontak_bantuan", description: "Nama panitia yang bisa dihubungi untuk bantuan umum, kamar, dan perjalanan (tanpa nomor; tombol Hubungi ada di aplikasi).", run: () => sources.helpContacts(context) },
