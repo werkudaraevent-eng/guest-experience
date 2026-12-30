@@ -12,6 +12,7 @@ import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
  */
 
 vi.mock("server-only", () => ({}));
+vi.mock("./kunci", async () => (await import("./kunci.test-helper")).openLocks());
 vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("../r2", () => ({ isR2Configured: () => true, presignDownload: async (key: string) => `https://storage.test/${key}` }));

@@ -7,7 +7,7 @@ import { activeTurn, favoritProblem, isScored, stepOf, upcomingTurn, type Karaok
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
-import { BINGO_CLOSE_ASK, bingoDoorText } from "./bingo";
+import { BINGO_CLOSE_ASK, bingoDoorText, type BingoHours } from "./bingo";
 import type { MwSession } from "./types";
 
 /*
@@ -249,8 +249,8 @@ export function bingoItem(view: BingoLayar, now: Date): FieldItem {
   };
 }
 
-export function wahanaItem(view: WahanaLayar, hours: { startsAt: string; endsAt: string } | null, now: Date): FieldItem {
-  const { state, status } = byHours(hours, now);
+export function wahanaItem(view: WahanaLayar, hours: BingoHours | null, now: Date): FieldItem {
+  const { state, status } = hours?.gate ? { state: hours.gate.state === "buka" ? "terbuka" as const : "selesai" as const, status: hours.gate.state === "buka" ? "Dibuka panitia." : "Dikunci panitia." } : byHours(hours, now);
   const riding = view.riding.reduce((sum, ride) => sum + ride.people, 0);
   return {
     key: "wahana", game: "wahana", title: LAYAR_TITLES.wahana, href: mainWamPath.gameControl("wahana"), state,

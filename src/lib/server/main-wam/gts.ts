@@ -34,6 +34,7 @@ import { readNewColumns } from "./kolom-baru";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
+import { gameIsOpen, refuseControlWhileLocked } from "./kunci";
 import { mainWamPeople } from "./people";
 import { listGroupsReal, listTrips, seatsOf } from "./read";
 
@@ -421,7 +422,8 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
  */
 async function openDue(sessions: Row[], now: Date): Promise<boolean> {
   const due = sessions.filter(row => str(row.status) === "belum" && str(row.auto_open_at) && Date.parse(str(row.auto_open_at)) <= now.getTime());
-  if (!due.length) return false;
+  // Kunci game: nobody can get in yet, so it waits and nobody is told.
+  if (!due.length || !(await gameIsOpen("guess-the-spot"))) return false;
   const bank = await readBank(due.map(row => str(row.id)));
   let opened = false;
   for (const row of due) {
@@ -563,6 +565,7 @@ export async function controlGts(input: GtsControlInput, now = new Date()): Prom
   let closing: Closing | null = null;
   let message: (game: string) => string;
   if (input.action === "buka") {
+    await refuseControlWhileLocked("guess-the-spot");
     ({ values, closing } = await openingNow(now, fresh));
     const until = openFor(closing);
     message = game => `${game} dibuka ${until}`;

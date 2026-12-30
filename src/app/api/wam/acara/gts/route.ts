@@ -1,6 +1,6 @@
 import { gtsPlaySchema } from "@/lib/main-wam/gts";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireMainWamApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { loadGts, playGts } from "@/lib/server/main-wam/gts";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const maxDuration = 60;
 /** GET: the Guess the Spot sessions, their levels and my tries (photos and choices only while a session is open). */
 export async function GET() {
   return handle(async () => {
-    const context = await requireMainWamApi();
+    const context = await requireGameApi("guess-the-spot");
     return success(await loadGts(context), "");
   });
 }
@@ -21,7 +21,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   return handle(async () => {
-    const context = await requireMainWamApi();
+    const context = await requireGameApi("guess-the-spot");
     checkOrigin(request);
     const input = validate(gtsPlaySchema, await readJson(request, 1_000));
     const { message, ...result } = await playGts(context, input);

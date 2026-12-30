@@ -7,8 +7,8 @@ const files = (pattern: string, ...where: string[]) => execFileSync("grep", ["-r
 
 describe("a kept screen never hides what the person just did", () => {
   it("every file of the app that sends something itself says so (noteChange)", () => {
-    // Read only, or not a participant's save: the map file, downloads, the TV and live links, Tanya AI's question, the photographers' own page (no sign-in).
-    const quiet = ["peta/useBase.ts", "unduh/browser.ts", "layar/LiveLink.tsx", "layar/useLayar.ts", "momen/Mosaic.tsx", "tanya/TanyaAi.tsx", "fotografer/upload/api.ts"];
+    // Read only, or not a participant's save: the map file, downloads, the TV and live links, the locks of the games, Tanya AI's question, the photographers' own page (no sign-in).
+    const quiet = ["peta/useBase.ts", "unduh/browser.ts", "layar/LiveLink.tsx", "layar/useLayar.ts", "game/kunci/LockWatch.tsx", "momen/Mosaic.tsx", "tanya/TanyaAi.tsx", "fotografer/upload/api.ts"];
     const silent = files("\\bfetch\\(", "src/components/main-wam", "src/components/pra-wam/api.ts").filter(file => !quiet.some(name => file.endsWith(name)) && !readFileSync(file, "utf8").includes("noteChange("));
     expect(silent).toEqual([]);
   });

@@ -39,7 +39,8 @@ describe("Main WAM's pages and APIs", () => {
 
   it("call the gate in every API, except the theme's images (public: the splash shows before signing in)", () => {
     const routes = files(apiRoot, "route.ts").filter(path => !/[\\/]tema[\\/]/.test(path));
-    for (const route of routes.filter(path => !/[\\/]kiriman[\\/]video[\\/]/.test(path))) expect(code(route), route).toMatch(/require(MainWam|Module|Action|QrAbsen)Api\(/);
+    for (const route of routes.filter(path => !/[\\/]kiriman[\\/]video[\\/]/.test(path))) expect(code(route), route).toMatch(/require(MainWam|Module|Action|QrAbsen|Game)Api\(/);
+    // requireGameApi (kunci.ts) asks one of those gates first, then the game's lock (kunci.test.ts).
     // Wrapped's closing video: also for Admin WAM (the card's preview), so the gate sits in mayWatchWrappedVideo, which calls requireMainWamApi first.
     const video = routes.find(path => /[\\/]kiriman[\\/]video[\\/]/.test(path));
     if (video) expect(code(video)).toMatch(/mayWatchWrappedVideo\(/);

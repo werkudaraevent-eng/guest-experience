@@ -11,6 +11,7 @@ import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.te
  */
 
 vi.mock("server-only", () => ({}));
+vi.mock("./kunci", async () => (await import("./kunci.test-helper")).openLocks());
 vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 const demo = vi.hoisted(() => ({ on: false }));

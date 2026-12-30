@@ -6,7 +6,10 @@ import { beforeEach, expect, it, vi } from "vitest";
  */
 const state = vi.hoisted(() => ({ viewer: "", used: new Map<string, number>() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/server/main-wam/gate", () => ({ requireMainWamApi: async () => ({ viewer: { id: state.viewer, roles: [] }, settings: {} }) }));
+vi.mock("@/lib/server/main-wam/gate", async () => {
+  const { allOpened } = await import("@/lib/server/main-wam/kunci.test-helper");
+  return { requireMainWamApi: async () => ({ viewer: { id: state.viewer, roles: [] }, settings: { moduleConfig: allOpened() } }) };
+});
 vi.mock("@/lib/server/supabase/admin", () => ({
   createPrivilegedClient: () => ({
     rpc: async (_name: string, args: { p_key: string; p_limit: number }) => {

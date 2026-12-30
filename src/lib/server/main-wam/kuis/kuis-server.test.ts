@@ -12,6 +12,7 @@ import type { MainWamContext } from "../gate";
  */
 
 vi.mock("server-only", () => ({}));
+vi.mock("../kunci", async () => (await import("../kunci.test-helper")).openLocks());
 vi.mock("react", async original => (await import("../fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
 // The stand-in database, with the arguments of each rpc kept (the helper records only its name).
 const rpcArgs = vi.hoisted(() => ({ calls: [] as [string, unknown][] }));

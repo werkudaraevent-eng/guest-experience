@@ -694,6 +694,8 @@ export const mainWamPath = {
   carbonManage: `${MAIN_WAM_PATH}/kelola/karbon`,
   /** Points typed per kelompok (Panitia WAM). */
   manualPoints: `${MAIN_WAM_PATH}/kelola/nilai`,
+  /** Kunci game: every game's lock, open or shut (panitia). */
+  locksManage: `${MAIN_WAM_PATH}/kelola/kunci`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -725,6 +727,10 @@ export const mainWamApi = {
   liveGames: `${MAIN_WAM_API}/layar`,
   /** GET: the board behind the fifth tab (what is open now and the next step of each game; Monitoring also who opened it); `fresh` skips the shared copy. */
   fieldBoard: (fresh = false) => `${MAIN_WAM_API}/kelola/lapangan${mwQuery({ segar: fresh ? 1 : undefined })}`,
+  /** GET {locked}: the games that show only their guide now. */
+  gameLocks: `${MAIN_WAM_API}/kunci`,
+  /** PUT {game, choice} → {locks}: locks a game, opens it, or lets it follow its session (panitia). */
+  locksControl: `${MAIN_WAM_API}/kelola/kunci`,
   /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
   liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
@@ -1171,6 +1177,8 @@ export const mainWamAdminApi = {
   mapCenter: `${MAIN_WAM_ADMIN_API}/peta/pusat`,
   /* Game CRUD, Peserta & MBTI, Verifikasi AI, Moderasi & Acara */
   game: `${MAIN_WAM_ADMIN_API}/game`,
+  /** PUT {game, choice} → {locks}: Kunci game from Admin. */
+  gameLocks: `${MAIN_WAM_ADMIN_API}/game/kunci`,
   /** POST (multipart: id, clue, file): the photo of one clue in Guess the Person. */
   gameClue: `${MAIN_WAM_ADMIN_API}/game/clue`,
   participants: `${MAIN_WAM_ADMIN_API}/peserta`,

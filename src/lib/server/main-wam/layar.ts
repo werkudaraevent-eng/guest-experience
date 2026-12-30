@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { BINGO_SCHEDULE, bingoPhase, bingoTeams, bingoTimeLeft } from "@/lib/main-wam/bingo";
+import { BINGO_SCHEDULE, bingoPhase, bingoTeams } from "@/lib/main-wam/bingo";
 import { activeTurn } from "@/lib/main-wam/karaoke";
 import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
@@ -25,11 +25,12 @@ import { photoViewUrl } from "../pra-wam/photos";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { awardLayar } from "./award-night";
-import { bingoHours, gameHours } from "./bingo-jam";
+import { bingoHours, wahanaHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import type { MainWamContext } from "./gate";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { favoritVoters, karaokeStage, noteStageFavorit, noteStagePodium } from "./karaoke";
+import { lockOf } from "./kunci";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
@@ -169,7 +170,7 @@ async function wahanaLayar(now: Date): Promise<WahanaLayar> {
   const rides = first(await db().from("mw_wahana_rides").select("id,name,active,is_reserve").order("sort").limit(200)) ?? [];
   if (!rides.length && (await demoOn())) return sampleLayar("wahana", now) as WahanaLayar;
   const [hours, { data: groups }, rows, slots] = await Promise.all([
-    gameHours("wahana"), listGroupsReal(),
+    wahanaHours(now.getTime()), listGroupsReal(),
     all((from, to) => db().from("mw_wahana_submissions").select("id,ride_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
       .order("created_at", { ascending: false }).order("id").range(from, to)),
     all((from, to) => db().from("mw_wahana_slots").select("id,ride_id,employee_id,expires_at,released_at").is("released_at", null).gt("expires_at", now.toISOString())
@@ -180,7 +181,7 @@ async function wahanaLayar(now: Date): Promise<WahanaLayar> {
   const name = new Map(rides.map(ride => [str(ride.id), str(ride.name)]));
   return {
     game: "wahana", now: now.toISOString(), sample: false,
-    phase: hours && bingoTimeLeft(hours, now.getTime()).kind, startsAt: hours?.startsAt ?? null, endsAt: hours?.endsAt ?? null,
+    phase: hours && bingoPhase(hours, now.getTime()), startsAt: hours?.startsAt ?? null, endsAt: hours?.endsAt ?? null,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.ride_id)}`)).size, waiting: rows.length - sah.length,
     rides: rides.filter(ride => ride.active !== false && ride.is_reserve !== true).length,
     riding: rides.map(ride => ({ id: str(ride.id), name: str(ride.name), people: new Set(live.filter(slot => slot.ride_id === ride.id).map(slot => str(slot.employee_id))).size }))
@@ -340,9 +341,9 @@ export async function liveGames(): Promise<LayarGame[]> {
   return (await mainWamSettingsState()).moduleConfig.layar?.live ?? [];
 }
 
-/** Whether this person may open a game's Lihat live: once it is switched on, and whoever runs the game always. */
+/** Whether this person may open a game's Lihat live: once it is switched on and the game is not locked, and whoever runs the game always. */
 export async function mayWatchLive(context: MainWamContext, game: LayarGame): Promise<boolean> {
-  return moduleAllows(context.viewer, "lapangan", context.settings.modules) || (await liveGames()).includes(game);
+  return moduleAllows(context.viewer, "lapangan", context.settings.modules) || ((await liveGames()).includes(game) && !(await lockOf(context.settings, game)).guide);
 }
 
 /** The panitia's switch of one game; the other games stay as they are. */

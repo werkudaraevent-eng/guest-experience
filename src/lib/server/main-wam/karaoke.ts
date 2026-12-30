@@ -56,6 +56,7 @@ import type { MwGroup } from "@/lib/main-wam/types";
 import { ServiceError } from "../config";
 import { createPrivilegedClient } from "../supabase/admin";
 import type { MainWamContext } from "./gate";
+import { refuseControlWhileLocked } from "./kunci";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { readNewColumns } from "./kolom-baru";
@@ -470,6 +471,7 @@ export async function splitKaraokePairs(): Promise<Map<string, string>> {
 /** One step of the panitia, applied to what is saved: the changed performances, then the live row. */
 export async function controlKaraoke(input: KaraokeControlInput, { testing = false }: ControlOptions = {}): Promise<KaraokeView> {
   if (input.action === "reset" && !testing) throw new ServiceError(409, "Reset hanya bisa selama WAM 2026 dalam mode uji.");
+  if (input.action === "vote_open" || (input.action === "favorit" && input.step === "buka")) await refuseControlWhileLocked("karaoke");
   const split = await splitKaraokePairs();
   const base = await readBase();
   if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");

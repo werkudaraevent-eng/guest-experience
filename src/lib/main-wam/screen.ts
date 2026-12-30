@@ -170,7 +170,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
       if (second === "galeri") return { tab: "unggah", level: "detail", title: "Unggah ke Galeri", back: hub };
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", nilai: "Nilai manual" };
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", nilai: "Nilai manual", kunci: "Kunci game" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };

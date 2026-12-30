@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     checkOrigin(request);
     await limitPerPerson("bingo-pintu", context.viewer.id, 60);
     const { action } = validate(bingoGateSchema, await readJson(request, 1_000));
-    await setBingoGate(action, context.viewer.id);
+    await setBingoGate(action);
     return success(await bingoReview(), action === "buka" ? "Game BNS dibuka." : "Game BNS ditutup.");
   });
 }

@@ -128,7 +128,7 @@ describe("the hours on the Wahana screen", () => {
 
   it("follow the session in the rundown, with or without a kelompok", async () => {
     state.sessions = [session];
-    const hours = { startsAt: session.startsAt, endsAt: session.endsAt };
+    const hours = { gate: null, startsAt: session.startsAt, endsAt: session.endsAt };
     expect((await wahana.wahanaView(context(), NOW)).hours).toEqual(hours);
     expect((await wahana.wahanaView(context(ME, null), NOW)).hours).toEqual(hours);
   });

@@ -44,7 +44,7 @@ vi.mock("../r2", () => ({
 }));
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "s".repeat(40) }));
 const HOURS = { startsAt: "2027-01-06T16:40:00+07:00", endsAt: "2027-01-06T19:40:00+07:00" };
-vi.mock("./bingo-jam", () => ({ bingoHours: async () => HOURS, gameHours: async () => HOURS }));
+vi.mock("./bingo-jam", () => ({ bingoHours: async () => HOURS, wahanaHours: async () => HOURS }));
 vi.mock("./people", () => ({ mainWamPeople: async () => new Map([[uuid(11), { name: "Arunika" }]]) }));
 
 const { confirmFreePhoto, freeQueue, freeView, freeWaiting, reviewFreePhoto, startFreePhoto } = await import("./foto-bebas");

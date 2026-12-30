@@ -1319,3 +1319,16 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Tidak ikut dihapus** karena bisa asli: vote menu makan, pilihan olahraga pagi, ceklis, kelompok, kamar, kursi, meja, rundown, soal, cabang dan pool olahraga (`mwo_atur`, `mwo_pool_`), tambahan karbon panitia (`mwx_`), album fotografer, Silent Meeting. `pw_settings`, `pw_announcements`, dan tanda terimanya dipakai bersama Pra WAM: hanya kunci `mwo_hasil_`, `mwo_laga_`, `mwk_`, `mwc_`, `mwp_` dan kabar yang punya baris `mw_notes` tanpa pilihan.
 - Kiriman spesial yang sudah dicoba menjadi draf lagi; jadwal yang sudah lewat dikosongkan supaya tidak terkirim sendiri.
 - Sesudahnya Reset Karaoke dijalankan (putaran kedua dan urutan). Di HP, intipan Guess the Spot dan layar Bingo ikut mulai dari awal.
+
+- **Tombol Buka/Tutup** di Kendali BNS dan Lapangan/Monitoring adalah tombol yang sama dengan "Kunci game" di bawah (Tutup = Kunci), jadi statusnya selalu satu. Sebelum sesi, **Buka** membuka lebih awal (paling lama 12 jam) lalu jam sesi berlaku lagi. **Tutup** berlaku saat itu juga, juga di mode `uji` dan melewati jam mulai, sampai dibuka lagi. Sesudah sesi, **Buka** membuat game terbuka terus sampai ditutup.
+
+## Kunci game: satu kunci untuk semua game (30 Des 2026, permintaan pemilik)
+
+- **Tujuh game**: Game di kereta, Karaoke Night, BNS, Time Bank Race, Vote, Misi, Kuis live (`LOCK_GAMES`). Tiap game punya tiga pilihan: **Kunci**, **Ikut jadwal** (bawaan), **Buka**. Aturannya di `src/lib/main-wam/kunci.ts` (`gameLock`, `pressInForce`), simpanannya `mw_settings.module_config.kunci`, tanpa migrasi. Tombolnya di Monitoring → Kunci game (hak `kelola`) dan Admin → Game dan WLM.
+- **Ikut jadwal**: terbuka saat sesinya di Agenda mulai. BNS dan Time Bank Race juga tutup sendiri di akhir sesi; yang lain sampai panitia menguncinya. Vote dan Kuis live tidak punya sesi, jadi tertutup sampai panitia membukanya. Misi memakai jam tiap misi.
+- **Kunci** berlaku sampai dibuka lagi, juga di mode `uji` dan melewati jam mulai. **Buka** sebelum sesi berlaku paling lama 12 jam, lalu jam sesi yang berlaku; sesudah sesi, terbuka sampai dikunci. Hasil yang sudah masuk tidak pernah dihapus.
+- **Mode `uji`**: penguji tetap bisa membuka game yang ikut jadwal. Saat mode diganti ke `semua`, tekanan Buka dihapus dan Kunci tetap (`locksForEveryone`).
+- **Peserta di game terkunci** hanya melihat `GameGuideScreen`: kapan dibuka, cara main, dan gambar contoh. Halaman menanyakan `lockOf` sebelum membaca apa pun dari gamenya. Isi panduan (`kunci-panduan.ts`, `public/wam/cara-main`) terbuka untuk semua orang: jangan menulis soal, clue, nama misi, atau hal yang dinilai di sana.
+- **Server**: API peserta sebuah game memakai `requireGameApi(game)`, bukan gerbang biasa, dan menjawab 423 selama terkunci. API baru yang lupa ditolak `kunci.test.ts`. BNS dan Time Bank Race yang sudah pernah mulai tetap bisa dilihat hasilnya; foto baru ditolak aturan jamnya sendiri.
+- **Panitia** tidak bisa membuka vote, penilaian Karaoke, Game di kereta, atau lobi kuis selama gamenya terkunci (409), karena pembukaan mengirim notifikasi ke semua orang. Buka otomatis Game di kereta menunggu kuncinya terbuka.
+- Layar yang sedang terbuka berganti sendiri (`LockWatch`): paling lama 20 detik untuk yang menunggu, 60 detik untuk yang sedang main. Server sudah menolak lebih dulu.

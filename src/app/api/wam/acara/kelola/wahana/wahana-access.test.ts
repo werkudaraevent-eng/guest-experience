@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { allOpened } from "@/lib/server/main-wam/kunci.test-helper";
 import { defaultSettings } from "@/lib/main-wam/settings";
 import type { MainWamSettings, MainWamViewer } from "@/lib/main-wam/types";
 
@@ -35,7 +36,7 @@ const person = (roles: MainWamViewer["roles"]): MainWamViewer => ({ id: "2222222
 const review = { action: "tinjau", submissionId: ID, status: "sah" };
 
 beforeEach(() => {
-  state.settings = { ...defaultSettings(), migrated: true, mode: "semua" };
+  state.settings = { ...defaultSettings(), migrated: true, mode: "semua", moduleConfig: { ...defaultSettings().moduleConfig, ...allOpened() } };
   state.viewer = person([]);
   state.calls = [];
 });
