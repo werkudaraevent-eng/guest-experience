@@ -18,9 +18,10 @@ const draw = (node: ReactNode, lang: "id" | "en" = "id") => render(<LangProvider
 describe("Dresscode dan bawaan", () => {
   it("shows what to bring, the five activities with their chips, and Awarding Night's Wastra Couture with Do's and Don'ts", () => {
     draw(<DresscodeScreen />);
-    expect(screen.getByText("Apa yang dipakai tiap hari dan di tiap kegiatan, dan apa yang dibawa dari rumah.")).toBeTruthy();
-    const days = screen.getByRole("region", { name: "Outfit tiap hari" });
-    expect(within(days).getAllByRole("definition").map(item => item.textContent)).toEqual(["Rapi santai + outfit Karaoke", "Rapi santai untuk team building", "Rapi santai + Wastra Couture", "Nuansa putih + rapi santai"]);
+    expect(screen.getByText("Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.")).toBeTruthy();
+    const days = screen.getByRole("region", { name: "Outfit highlights" });
+    expect(within(days).getAllByRole("definition").map(item => item.textContent).filter((_, index) => index % 2 === 0)).toEqual(["Retro 90s", "Sporty, siap bertanding", "Wastra Couture", "Nuansa putih"]);
+    expect(within(days).getByText(/outfit bebas: pilih yang paling nyaman untuk bergerak/)).toBeTruthy();
     const pack = screen.getByRole("region", { name: "Yang dibawa" });
     expect(within(pack).getByText("Face recognition KAI · paling lambat 29 Des")).toBeTruthy();
     expect(within(pack).getAllByRole("listitem")).toHaveLength(9);
@@ -32,7 +33,7 @@ describe("Dresscode dan bawaan", () => {
     for (const title of ["Perjalanan", "Werkudara Got Talent: Karaoke Night", "Werkudara Got Talent: Gelanggang Nusantara", "Team building", "Wastra Couture Awarding Night"]) {
       expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
     }
-    expect(screen.getByText("Retro 90an, makin norak makin seru")).toBeTruthy();
+    expect(screen.getByText("Retro 90s, makin norak makin seru")).toBeTruthy();
 
     const award = screen.getByRole("region", { name: "Wastra Couture Awarding Night" });
     expect(award.id).toBe("award");
@@ -80,7 +81,7 @@ describe("Dresscode dan bawaan", () => {
 describe("the ways into Dresscode dan bawaan", () => {
   it("Beranda's card leads to the menu", () => {
     draw(<DresscodeCard />);
-    const card = screen.getByRole("link", { name: /Dresscode.*Retro 90an, olahraga, Wastra Couture/ });
+    const card = screen.getByRole("link", { name: /Dresscode.*Retro 90s, sporty, Wastra Couture/ });
     expect(card.getAttribute("href")).toBe(mainWamPath.dresscode());
   });
 
@@ -109,6 +110,6 @@ describe("Dresscode photos (24 Dec 2026)", () => {
     expect((within(view).getByRole("img") as HTMLImageElement).getAttribute("src")).toBe("/wam/dresscode/tb2.webp");
     fireEvent.click(within(view).getByRole("button", { name: "Tutup foto" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(within(tb).getByText("Rapi santai")).toBeTruthy();
+    expect(within(tb).getByText("Outfit bebas")).toBeTruthy();
   });
 });

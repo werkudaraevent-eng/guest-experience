@@ -1332,3 +1332,5 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Server**: API peserta sebuah game memakai `requireGameApi(game)`, bukan gerbang biasa, dan menjawab 423 selama terkunci. API baru yang lupa ditolak `kunci.test.ts`. BNS dan Time Bank Race yang sudah pernah mulai tetap bisa dilihat hasilnya; foto baru ditolak aturan jamnya sendiri.
 - **Panitia** tidak bisa membuka vote, penilaian Karaoke, Game di kereta, atau lobi kuis selama gamenya terkunci (409), karena pembukaan mengirim notifikasi ke semua orang. Buka otomatis Game di kereta menunggu kuncinya terbuka.
 - Layar yang sedang terbuka berganti sendiri (`LockWatch`): paling lama 20 detik untuk yang menunggu, 60 detik untuk yang sedang main. Server sudah menolak lebih dulu.
+
+- **Dresscode (slide pemilik, 30 Des 2026):** kartu "Outfit highlights" (`DRESSCODE_DAYS`: Retro 90s, Sporty, Wastra Couture, Nuansa putih; kegiatan lain `DRESSCODE_OTHER` bebas) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { mainWamPath } from "@/lib/routes";
-import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_PACK, DRESSCODE_THUMBS, dresscodeActivityFor, say } from "./dresscode";
+import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_OTHER, DRESSCODE_PACK, DRESSCODE_THUMBS, dresscodeActivityFor, say } from "./dresscode";
 
 const publicDir = join(decodeURIComponent(new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..", "..", "public");
 
@@ -31,11 +31,13 @@ describe("Dresscode dan bawaan (23 Dec 2026)", () => {
     expect(award.photos.filter(photo => photo.tag === "do")).toHaveLength(2);
     expect(award.photos.filter(photo => photo.tag === "dont")).toHaveLength(2);
     expect(DRESSCODE_ACTIVITIES.filter(activity => activity.id !== "award").every(activity => activity.ai)).toBe(true);
-    expect(say(DRESSCODE_ACTIVITIES.find(activity => activity.id === "karaoke")!.theme, "id")).toMatch(/Retro 90an/);
+    expect(say(DRESSCODE_ACTIVITIES.find(activity => activity.id === "karaoke")!.theme, "id")).toMatch(/Retro 90s/);
   });
 
-  it("says the outfit of each of the four days, and what else to bring (owner, 29 Dec 2026)", () => {
-    expect(DRESSCODE_DAYS.map(item => say(item.outfit, "id"))).toEqual(["Rapi santai + outfit Karaoke", "Rapi santai untuk team building", "Rapi santai + Wastra Couture", "Nuansa putih + rapi santai"]);
+  it("says the four outfit highlights and the free choice for the rest (owner, 30 Dec 2026), and what else to bring", () => {
+    expect(DRESSCODE_DAYS.map(item => say(item.outfit, "id"))).toEqual(["Retro 90s", "Sporty, siap bertanding", "Wastra Couture", "Nuansa putih"]);
+    expect(say(DRESSCODE_OTHER, "id")).toContain("outfit bebas");
+    expect(JSON.stringify([DRESSCODE_DAYS, DRESSCODE_OTHER, DRESSCODE_ACTIVITIES])).not.toMatch(/\blab\b|workshop/i);
     const pack = DRESSCODE_PACK.map(item => say(item.text, "id"));
     for (const item of ["Identitas diri (KTP)", "Tumbler", "Payung atau topi"]) expect(pack).toContain(item);
   });
@@ -51,6 +53,9 @@ describe("Dresscode dan bawaan (23 Dec 2026)", () => {
     expect(dresscodeActivityFor("Werkudara Got Talent: Karaoke Night")).toBe("karaoke");
     expect(dresscodeActivityFor("Werkudara Got Talent: Gelanggang Nusantara")).toBe("sport");
     for (const title of ["The Pasar Loop", "BNS Bingo Thriller", "Jatim Park Time Bank Race"]) expect(dresscodeActivityFor(title), title).toBe("tb");
+    // As typed in the Rundown on 30 Dec 2026.
+    expect(dresscodeActivityFor("Awarding Night: Wastra Couture")).toBe("award");
+    for (const title of ["BNS Bingo Thrill Experience", "The Time Bank Race Team Building"]) expect(dresscodeActivityFor(title), title).toBe("tb");
     expect(dresscodeActivityFor("Karaoke Battle")).toBe("karaoke");
     expect(dresscodeActivityFor("The Time-Bank Race")).toBe("tb");
     expect(dresscodeActivityFor("Explore Theme Park Klub Bunga")).toBe("tb");
