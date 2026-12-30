@@ -7,7 +7,7 @@ export const idMejaAward = {
   "mejaAward.mySeat": "Meja {table} · kursi {seat}",
   "mejaAward.none": "Mejamu belum diatur panitia.",
   "mejaAward.open": "Lihat denah meja",
-  "mejaAward.sheet": "Denah meja Award Night",
+  "mejaAward.sheet": "Denah meja Awarding Night",
   "mejaAward.stage": "Panggung",
   "mejaAward.dance": "Lantai dansa",
   "mejaAward.entrance": "Pintu masuk",

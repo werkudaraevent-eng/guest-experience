@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return handle(async () => {
     apiOnlyFor(await requireMainWamApi(), "lapangan");
-    return success(await olympicsBoard(), "Hasil WAM Olympics dimuat.");
+    return success(await olympicsBoard(), "Hasil Gelanggang Nusantara dimuat.");
   });
 }
 

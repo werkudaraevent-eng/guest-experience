@@ -46,10 +46,10 @@ type PhotoKind = "spot" | "ride" | "bingo";
 type TurnDraft = { id?: string; place: number; groupId: string; status: BattleStatus };
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "gts", label: "Game di kereta" },
+  { key: "gts", label: "Games on Board" },
   { key: "karaoke", label: "Werkudara Got Talent: Karaoke Night" },
-  { key: "bingo", label: "BNS DOSE Experience" },
-  { key: "wahana", label: "The Time Bank Race" },
+  { key: "bingo", label: "BNS Bingo Thriller" },
+  { key: "wahana", label: "Jatim Park Time Bank Race" },
   { key: "vote", label: "Vote" },
   { key: "wlm", label: "Poin WLM" },
 ];
@@ -341,7 +341,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           </div>
 
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Game di kereta ({data.gtsSessions.length})</h2>
+            <h2 className={css.cardTitle}>Games on Board ({data.gtsSessions.length})</h2>
             <p className={css.cardSub}>Setiap game punya 5 slot. Soalnya diacak menurut kursi kereta, jadi teman sebangku mendapat soal lain di urutan yang sama. Game tutup sendiri saat kereta tiba menurut Perjalanan.</p>
             <div className={css.actionRow}>
               <label className={css.field}>
@@ -542,7 +542,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       {tab === "bingo" && (
         <section className={css.wrap}>
           <div className={css.card}>
-            <h2 className={css.cardTitle}>BNS DOSE Experience · Batu Night Spectacular</h2>
+            <h2 className={css.cardTitle}>BNS Bingo Thriller · Batu Night Spectacular</h2>
             <p className={css.cardSub}>Papan 4×4 (16 misi). Aturan prompt AI diatur di menu Verifikasi AI.</p>
             <div className={css.formGrid}>
               <label className={css.field}>
@@ -559,7 +559,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               </label>
             </div>
             <div>
-              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => void send({ action: "bingo_settings", ...bingoSettings }, "Pengaturan BNS DOSE Experience disimpan.")}>
+              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => void send({ action: "bingo_settings", ...bingoSettings }, "Pengaturan BNS Bingo Thriller disimpan.")}>
                 Simpan pengaturan Bingo
               </button>
             </div>
@@ -658,7 +658,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           <div className={css.card}>
             <div className={css.cardHead}>
               <div>
-                <h2 className={css.cardTitle}>The Time Bank Race ({data.rides.length})</h2>
+                <h2 className={css.cardTitle}>Jatim Park Time Bank Race ({data.rides.length})</h2>
                 <p className={css.cardSub}>Foto, nama, tingkat, poin, syarat tinggi badan, aturan foto, dan kuota slot per kelompok.</p>
               </div>
               <button
@@ -761,7 +761,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                       <td>
                         <div className={css.actionRow}>
                           <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingRide({ ...r })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus wahana ${r.name}?`, "Wahana dan fotonya hilang dari daftar The Time Bank Race.", "Hapus wahana", { action: "ride_delete", id: r.id }, `Wahana "${r.name}" dihapus.`)} aria-label={`Hapus ${r.name}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus wahana ${r.name}?`, "Wahana dan fotonya hilang dari daftar Jatim Park Time Bank Race.", "Hapus wahana", { action: "ride_delete", id: r.id }, `Wahana "${r.name}" dihapus.`)} aria-label={`Hapus ${r.name}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>

@@ -24,7 +24,7 @@ describe("Kiriman spesial (admin)", () => {
   it("shows both kiriman with their audience and sends a test to the penguji", async () => {
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: data({ testSentAt: "2027-01-07T07:00:00.000Z" }), message: "Uji coba terkirim ke 5 penguji." }), { status: 200 }));
     render(<KirimanAdmin initial={data()} />);
-    expect(screen.getByRole("heading", { name: "Undangan Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "WAM 2026 Wrapped" })).toBeTruthy();
     expect(screen.getByText("Semua peserta (60 orang)")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Kirim ke penguji" })[0]);

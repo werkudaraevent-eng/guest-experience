@@ -50,7 +50,7 @@ function answer(q: Query) {
 }
 const writes = (table: string, name: string) => fake.queries.filter(q => q.table === table).flatMap(q => callsOf(q, name));
 
-const { loadKiriman, saveKiriman, welcomeText } = await import("./kiriman");
+const { awardNightInfo, loadKiriman, saveKiriman, welcomeText } = await import("./kiriman");
 
 beforeEach(() => {
   newRequest(false);
@@ -108,5 +108,16 @@ describe("Kartu selamat datang di kamar (server)", () => {
     expect(sent).toHaveLength(1);
     await expect(saveKiriman({ action: "kirim", kind: "kamar" }, null)).rejects.toMatchObject({ status: 409 });
     await expect(saveKiriman({ action: "uji", kind: "kamar" }, null)).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe("the evening the invitation tells about", () => {
+  const evening = (title: string) => ({ id: title, title, starts_at: "2027-01-07T11:00:00Z", ends_at: null, place: "Ballroom", dresscode: "" });
+  it("is the awarding evening under either name, not the free time before it that names it too", async () => {
+    for (const title of ["Wastra Couture Awarding Night", "Award Night"]) {
+      const free = { ...evening(`Waktu bebas dan persiapan ${title}`), starts_at: "2027-01-07T07:00:00Z" };
+      fake.answer = () => ({ data: [free, evening(title)] });
+      expect(await awardNightInfo(), title).toMatchObject({ sessionId: title, startsAt: "2027-01-07T11:00:00Z" });
+    }
   });
 });

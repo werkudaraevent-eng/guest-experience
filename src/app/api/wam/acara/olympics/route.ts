@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return handle(async () => {
     await requireMainWamApi();
-    return success(await olympicsForAll(), "Hasil WAM Olympics dimuat.");
+    return success(await olympicsForAll(), "Hasil Gelanggang Nusantara dimuat.");
   });
 }

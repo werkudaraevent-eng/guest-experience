@@ -22,12 +22,12 @@ export default async function DevAdminKiriman({ searchParams }: { searchParams: 
     migrated: true, reach: { penguji: 5, semua: 60 }, internReach: { penguji: 1, semua: 10 },
     sends: [
       kamar,
-      { ...draft, kind: "undangan", title: "Undanganmu sudah tiba", body: "Award Night malam ini pukul 18.00. Buka amplopmu di aplikasi WAM.", audience: "penguji" },
+      { ...draft, kind: "undangan", title: "Undanganmu sudah tiba", body: "Awarding Night malam ini pukul 18.00. Buka amplopmu di aplikasi WAM.", audience: "penguji" },
       { ...draft, kind: "wrapped", title: "WAM 2026 Wrapped-mu siap", body: "Empat hari di Kota Batu, terangkum khusus untukmu.", audience: "penguji" },
     ],
   };
   return <AdminPreviewFrame current="kiriman">
-    <PageHeader title="Kiriman spesial" subtitle="Kartu selamat datang di kamar, Undangan Award Night, dan WAM 2026 Wrapped: dikirim lewat notifikasi, lalu tampil sebagai kartu khusus di Beranda sampai dibuka." />
+    <PageHeader title="Kiriman spesial" subtitle="Kartu selamat datang di kamar, Undangan Awarding Night, dan WAM 2026 Wrapped: dikirim lewat notifikasi, lalu tampil sebagai kartu khusus di Beranda sampai dibuka." />
     <KirimanAdmin initial={data} preview />
   </AdminPreviewFrame>;
 }

@@ -1,7 +1,7 @@
 /* Hasil WAM Olympics (29 Des 2026): tabel medali dan juara tiap cabang untuk semua orang. Nama cabang diisi panitia, jadi tidak ada di sini. */
 export const idOlympics = {
-  "olympics.title": "Hasil WAM Olympics",
-  "olympics.open": "Lihat hasil WAM Olympics",
+  "olympics.title": "Hasil Gelanggang Nusantara",
+  "olympics.open": "Lihat hasil Gelanggang Nusantara",
   "olympics.table": "Tabel medali",
   "olympics.progress": "Sementara, {ready} dari {all} cabang selesai",
   "olympics.done": "Semua cabang selesai. Juara umum: {team}",

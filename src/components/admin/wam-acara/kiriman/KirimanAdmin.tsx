@@ -26,7 +26,7 @@ import css from "./kiriman.module.css";
 
 const COVER: Record<SpecialKind, { look: string; kick: string; title: string; href: string }> = {
   kamar: { look: "coverKamar", kick: "KARTU KAMAR", title: "Selamat datang", href: mainWamPath.roomWelcome },
-  undangan: { look: "coverUndangan", kick: "UNDANGAN", title: "Award Night", href: mainWamPath.awardNight },
+  undangan: { look: "coverUndangan", kick: "UNDANGAN", title: "Awarding Night", href: mainWamPath.awardNight },
   wrapped: { look: "coverWrapped", kick: "WAM 2026", title: "Wrapped", href: mainWamPath.wrapped },
 };
 /** The made-up name in the previews. */

@@ -20,7 +20,7 @@ export type SpecialStatus = "draf" | "terjadwal" | "terkirim";
 
 export const SPECIAL_LABEL: Record<SpecialKind, string> = {
   kamar: "Kartu selamat datang di kamar",
-  undangan: "Undangan Award Night",
+  undangan: "Undangan Awarding Night",
   wrapped: "WAM 2026 Wrapped",
 };
 

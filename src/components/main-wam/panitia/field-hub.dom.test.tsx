@@ -27,9 +27,9 @@ describe("Lapangan", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map(node => node.textContent);
     expect(headings).toEqual(["Sekarang", "Menu"]);
     const menu = within(screen.getByRole("navigation", { name: "Menu" })).getAllByRole("link").map(link => link.textContent);
-    expect(menu).toEqual(["Game di kereta", "Vote", "Karaoke", "BNS DOSE", "Time Bank Race", "2Foto misi, 2 menunggu", "WAM Olympics", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
+    expect(menu).toEqual(["Games on Board", "Vote", "Karaoke", "BNS Bingo", "Time Bank Race", "2Foto misi, 2 menunggu", "Gelanggang Nusantara", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
     expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 menunggu$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
-    expect(screen.getByRole("link", { name: /^Game di kereta: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
+    expect(screen.getByRole("link", { name: /^Games on Board: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
     for (const name of ["Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.queryByText(/Dibuka Dimas/)).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();

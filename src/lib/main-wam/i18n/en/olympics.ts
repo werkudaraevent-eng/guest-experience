@@ -1,8 +1,8 @@
 import type { idOlympics } from "../id/olympics";
 
 export const enOlympics: Record<keyof typeof idOlympics, string> = {
-  "olympics.title": "WAM Olympics results",
-  "olympics.open": "See WAM Olympics results",
+  "olympics.title": "Gelanggang Nusantara results",
+  "olympics.open": "See Gelanggang Nusantara results",
   "olympics.table": "Medal table",
   "olympics.progress": "So far, {ready} of {all} sports finished",
   "olympics.done": "All sports finished. Overall winner: {team}",

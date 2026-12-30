@@ -24,11 +24,11 @@ export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: 
     description: "Memeriksa foto misi kelompok dan mandiri sesuai syarat lokasi, objek, atau jumlah orang.",
   },
   night_bingo: {
-    label: "BNS DOSE Experience",
+    label: "BNS Bingo Thriller",
     description: "Memeriksa bukti foto 16 kotak misi Batu Night Spectacular.",
   },
   wahana_jtp1: {
-    label: "The Time Bank Race (Jatim Park 1)",
+    label: "Jatim Park Time Bank Race (Jatim Park 1)",
     description: "Memeriksa foto bukti kelompok telah naik atau berada di wahana Jatim Park 1.",
   },
   momen_gratitude: {
@@ -62,7 +62,7 @@ export const DEFAULT_AI_PROMPTS: Record<AiPromptTask, Omit<AiPromptConfig, "upda
     autoPassPct: 85,
     reviewPct: 50,
     systemPrompt: [
-      "Anda adalah verifikator bukti foto BNS DOSE Experience di Batu Night Spectacular (BNS) untuk WAM 2026.",
+      "Anda adalah verifikator bukti foto BNS Bingo Thriller di Batu Night Spectacular (BNS) untuk WAM 2026.",
       "Cocokkan foto peserta dengan kategori (Rides, Arcade, Landmark, Chill) dan instruksi kotak Bingo.",
       "Pastikan ada peserta atau indikator lokasi nyata di area BNS, bukan foto tangkapan layar atau gambar stok.",
       'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',

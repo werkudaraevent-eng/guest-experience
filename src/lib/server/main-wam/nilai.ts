@@ -88,7 +88,7 @@ async function manualRows(): Promise<ManualRow[]> {
 export async function manualBoard(): Promise<ManualBoard> {
   const [groups, sessions, { lock }, rows] = await Promise.all([scoreGroups(), allSessionsReal(), awardState(), manualRows()]);
   // The Workshop by its name in the rundown, which only the panitia read here.
-  const titles: Record<ManualKey, string> = { olympics: "WAM Olympics", workshop: sessions.data.find(session => isWorkshop(session.title))?.title ?? "Workshop" };
+  const titles: Record<ManualKey, string> = { olympics: "Gelanggang Nusantara", workshop: sessions.data.find(session => isWorkshop(session.title))?.title ?? "Workshop" };
   return {
     groups, locked: !!lock,
     items: MANUAL_KEYS.map(key => ({ key, title: titles[key], values: Object.fromEntries(rows.filter(row => row.reason === MANUAL_REASON[key]).map(row => [row.group_id, row.points])) })),
