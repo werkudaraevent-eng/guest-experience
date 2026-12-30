@@ -16,9 +16,9 @@ vi.mock("./klasemen", () => ({ groupStandings: async () => GROUPS.map(group => (
 vi.mock("./settings", () => ({ mainWamSettingsState: async () => ({ mode: state.mode }) }));
 vi.mock("./bingo-jam", () => ({ bingoHours: async () => state.hours, wahanaHours: async () => null }));
 vi.mock("./karaoke", () => ({ karaokeStage: async () => ({ turns: [], favorit: null }), karaokeToldAt: async () => null, karaokeResultPoints: async () => ({ error: null, points: new Map() }) }));
-vi.mock("./nilai", () => ({ readOlympics: async () => ({ sports: [] }) }));
+vi.mock("./nilai", () => ({ readOlympics: async () => ({ sports: state.sports }) }));
 vi.mock("./notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { state.notes.push(note); return 1; } }));
-const state = vi.hoisted(() => ({ after: [] as (() => Promise<void>)[], notes: [] as Record<string, unknown>[], mode: "semua", hours: { startsAt: "", endsAt: "", gate: null as null | { state: "buka" | "tutup"; at: string } } }));
+const state = vi.hoisted(() => ({ after: [] as (() => Promise<void>)[], notes: [] as Record<string, unknown>[], mode: "semua", sports: [] as { id: string; name: string; winners: (string | null)[] }[], hours: { startsAt: "", endsAt: "", gate: null as null | { state: "buka" | "tutup"; at: string } } }));
 
 const { announceRecap, recapBoard, recapForTv, recapsOnPhones, recapsWaiting, recapView, tellPhones, withdrawRecap } = await import("./rekap");
 
@@ -30,7 +30,7 @@ const photo = (id: string, group: string, cell: string, status: string) => ({ id
 beforeEach(() => {
   newRequest(false);
   settings = new Map();
-  Object.assign(state, { after: [], notes: [], mode: "semua", hours: { startsAt: from(-4 * HOUR), endsAt: from(-HOUR), gate: null } });
+  Object.assign(state, { after: [], notes: [], mode: "semua", sports: [], hours: { startsAt: from(-4 * HOUR), endsAt: from(-HOUR), gate: null } });
   photos = [photo("a", "g1", "c1", "sah"), photo("b", "g1", "c2", "sah"), photo("c", "g2", "c1", "sah")];
   fake.answer = q => {
     if (q.table === "pw_settings") {
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 const member = { viewer: { id: "p1", group: { number: 1 } } } as unknown as MainWamContext;
 /** The panitia pressed a minute ago, so the phones may follow. */
-const told = (offset = -60_000) => { settings.set("mwr_night-bingo", { at: from(offset), by: "x" }); newRequest(false); };
+const told = (offset = -60_000) => { settings.set("mwr_night-bingo", { at: from(offset), by: "x", mode: "semua" }); newRequest(false); };
 
 describe("the panitia's board", () => {
   it("has each kelompok's result with its photos, also while the game runs", async () => {
@@ -76,6 +76,16 @@ describe("the panitia's board", () => {
 });
 
 describe("Umumkan rekap", () => {
+  it("pressed in mode uji, never tells the real recap: Gelanggang Nusantara has no closing time to compare with", async () => {
+    state.mode = "uji";
+    state.sports = [{ id: "basket", name: "Basket", winners: ["g1", "g2", "g1"] }];
+    expect((await announceRecap("olympics", "x")).told).not.toBeNull();
+    state.mode = "semua";
+    newRequest(false);
+    expect(await recapBoard("olympics")).toMatchObject({ phase: "selesai", told: null, blocked: null });
+    expect((await announceRecap("olympics", "x")).told).not.toBeNull();
+  });
+
   it("is told once: a second press keeps the first and sends nothing again", async () => {
     const first = await announceRecap("night-bingo", "x");
     expect(first.told).not.toBeNull();

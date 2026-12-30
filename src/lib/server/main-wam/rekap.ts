@@ -57,9 +57,11 @@ async function readPresses(): Promise<Map<RecapGame, RecapPress>> {
   const { data, error } = await db().from("pw_settings").select("key,value").in("key", RECAP_GAMES.flatMap(game => [pressKey(game), tvKey(game)]));
   if (error) databaseError(error);
   const saved = new Map(((data ?? []) as Row[]).map(row => [str(row.key), (row.value ?? {}) as Row]));
+  // A press of mode uji counts only there: Gelanggang Nusantara has no closing time, so a rehearsal would tell the real recap by itself.
+  const uji = saved.size > 0 && (await mainWamSettingsState()).mode === "uji";
   return new Map(RECAP_GAMES.flatMap(game => {
-    const at = str(saved.get(pressKey(game))?.at), tv = saved.get(tvKey(game));
-    return Number.isFinite(Date.parse(at)) ? [[game, { at, seenAt: str(tv?.press) === at ? str(tv?.at) || null : null }] as const] : [];
+    const press = saved.get(pressKey(game)), at = str(press?.at), tv = saved.get(tvKey(game));
+    return Number.isFinite(Date.parse(at)) && (uji || press?.mode === "semua") ? [[game, { at, seenAt: str(tv?.press) === at ? str(tv?.at) || null : null }] as const] : [];
   }));
 }
 const saveSetting = async (key: string, value: Row, at: string) => {
@@ -288,7 +290,7 @@ export async function announceRecap(game: RecapGame, by: string, now = new Date(
   if (board.told || board.sample) return board;
   if (board.blocked) throw new ServiceError(409, board.blocked);
   const at = now.toISOString();
-  await saveSetting(pressKey(game), { at, by }, at);
+  await saveSetting(pressKey(game), { at, by, mode: (await mainWamSettingsState()).mode }, at);
   clearShared(game);
   const tell = () => tellPhones(game, at).catch(() => undefined);
   try { after(tell); } catch { await tell(); }
