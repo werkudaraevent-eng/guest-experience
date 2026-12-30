@@ -1294,3 +1294,15 @@ Pemilik: "kita sediakan absen di admin atau panitia nanti. Nanti kita pakai tab.
 - **Belum punya data wajah**: layar menulis jumlahnya saja, tanpa nama, dihitung dari peserta (BOD tidak dihitung). Mereka dicatat lewat Catat manual.
 - **Wrapped**: absen tidak masuk Wrapped (pemilik, 29 Des: "Absen ini tidak semuanya di pake mungkin beberapa kali saja jadi jangan masuk wrap").
 - **Migrasi** `202612290060_main_wam_absen_dadakan.sql`. Sebelum dijalankan, absen sesi rundown tetap berfungsi dan formulir dadakan menulis bahwa ia menunggu pembaruan sistem.
+
+## Reset hasil uji (29 Des 2026, permintaan pemilik)
+
+Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-hati untuk data lama atau lainnya".
+
+- **Tempat**: Admin WAM 2026, Pengaturan, kartu **Reset hasil uji**. Menampilkan yang dibersihkan dengan jumlahnya dan yang tidak disentuh, menghitung ulang saat ditekan, lalu bertanya sekali lagi.
+- **Satu daftar**: `mw_uji_targets()` (migrasi `202612290050`). Tabel yang tidak ada di sana tidak pernah disentuh. Fitur baru yang menyimpan hasil peserta menambah barisnya di sana dan di `UJI_CLEARED` (`lib/main-wam/reset-uji.ts`); `reset-uji.test.ts` menjaga keduanya sama.
+- **Dijaga database**: ditolak di luar mode uji (`MW_UJI_ONLY`) dan bila ada hasil milik orang yang bukan penguji atau Panitia WAM (`MW_UJI_OUTSIDERS`). Semua atau tidak sama sekali.
+- **Salinan**: tiap baris yang dihapus atau dikembalikan disimpan utuh di `mw_uji_resets.saved`. Mengembalikannya dikerjakan dengan tangan lewat SQL; belum ada tombolnya. Berkas foto tetap di penyimpanan.
+- **Tidak ikut dihapus** karena bisa asli: vote menu makan, pilihan olahraga pagi, ceklis, kelompok, kamar, kursi, meja, rundown, soal, cabang dan pool olahraga (`mwo_atur`, `mwo_pool_`), tambahan karbon panitia (`mwx_`), album fotografer, Silent Meeting. `pw_settings`, `pw_announcements`, dan tanda terimanya dipakai bersama Pra WAM: hanya kunci `mwo_hasil_`, `mwo_laga_`, `mwk_`, `mwc_`, `mwp_` dan kabar yang punya baris `mw_notes` tanpa pilihan.
+- Kiriman spesial yang sudah dicoba menjadi draf lagi; jadwal yang sudah lewat dikosongkan supaya tidak terkirim sendiri.
+- Sesudahnya Reset Karaoke dijalankan (putaran kedua dan urutan). Di HP, intipan Guess the Spot dan layar Bingo ikut mulai dari awal.
