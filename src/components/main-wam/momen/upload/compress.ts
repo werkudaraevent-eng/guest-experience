@@ -70,17 +70,18 @@ const RAW_SIDE = 2560;
 
 /**
  * The plain frame as a JPEG file (the original: no sign, no tone, not cut): what "Periksa fotomu" shows and what "Simpan asli di HP"
- * keeps. A file, so the editor can show it (an object URL) and the sending can read it again like a picked photo.
+ * keeps. `zoom`: the middle of the frame only, what the viewfinder shows when the lens itself does not zoom that far. A file, so the editor can show it (an object URL) and the sending can read it again like a picked photo.
  */
-export async function frameFile(video: HTMLVideoElement): Promise<File> {
+export async function frameFile(video: HTMLVideoElement, zoom = 1): Promise<File> {
   const picture = await grabFrame(video);
   try {
-    const size = fitSide(picture.width, picture.height, RAW_SIDE);
+    const cut = { width: picture.width / zoom, height: picture.height / zoom };
+    const size = fitSide(cut.width, cut.height, RAW_SIDE);
     const canvas = document.createElement("canvas");
     canvas.width = size.width; canvas.height = size.height;
     const context = canvas.getContext("2d");
     if (!context) throw new PhotoProblem(t(activeLang(), "srv.momen.cannotShrink"));
-    context.drawImage(picture.source, 0, 0, size.width, size.height);
+    context.drawImage(picture.source, (picture.width - cut.width) / 2, (picture.height - cut.height) / 2, cut.width, cut.height, 0, 0, size.width, size.height);
     const blob = await jpeg(canvas, 0.92);
     canvas.width = 0; canvas.height = 0;
     return new File([blob], "momen.jpg", { type: "image/jpeg" });

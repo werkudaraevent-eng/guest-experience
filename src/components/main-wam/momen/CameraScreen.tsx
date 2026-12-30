@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Camera, CameraOff, CloudOff, Hourglass, Image as ImageIcon, Lock, QrCode, Settings, SwitchCamera, X } from "lucide-react";
+import { Camera, CameraOff, CloudOff, Hourglass, Image as ImageIcon, Lock, QrCode, Settings, SwitchCamera, X, Zap, ZapOff } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ShellChrome } from "@/components/main-wam/shell";
 import { leaveTrail, screenBehind } from "@/components/main-wam/shell/trail";
@@ -10,6 +10,7 @@ import { ActionBar, Button, EmptyState, IconBox, IconButton, Pill, PhotoFill, Se
 import { modalsGone } from "@/components/main-wam/ui/useModal";
 import { loadTemplateAssets } from "@/lib/main-wam/momen/camera-template-draw";
 import type { SignId } from "@/lib/main-wam/momen/camera-templates";
+import { stopOf, zoomLabel } from "@/lib/main-wam/momen/camera-zoom";
 import type { CameraToneId } from "@/lib/main-wam/momen/camera-filters";
 import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
@@ -35,6 +36,7 @@ import { PhotoEditor, type EditorPhoto, type EditorResult } from "./PhotoEditor"
 import { instanSent } from "./instanSent";
 import { timelineSent } from "./timelineSent";
 import { saveOriginal } from "./saveFile";
+import { useCameraControls } from "./useCameraControls";
 import { useShareLocation, type ShareMode, type SharedFix } from "./useShareLocation";
 import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
 import { momenQueue } from "./upload/sender";
@@ -183,6 +185,9 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const shutterInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const wantLive = useRef(false);
+  const controls = useCameraControls(stream, facing);
+  /** The flash is lighting up: the shutter was pressed, the picture comes in a moment. */
+  const [firing, setFiring] = useState(false);
 
   /* The mark and the network art of the templates, ready before the first shutter (a late or failed load never costs the photo). */
   useEffect(() => { if (!demo) void loadTemplateAssets(); }, [demo]);
@@ -465,8 +470,16 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
 
   async function shutter() {
     if (editRef.current || !canShoot) return;
+    if (live !== "menyala" || !controls.flash) { await take(); return; }
+    setFiring(true);
+    const out = await controls.light();
+    try { if (here.current && stream.current) await take(out); } finally { out(); setFiring(false); }
+  }
+  /** `lit`: called once the picture is taken (the flash goes out). */
+  async function take(lit?: () => void) {
+    const frame = (from: HTMLVideoElement) => frameFile(from, controls.cutNow()).finally(() => lit?.());
     if (instan && live === "menyala" && video.current && stream.current) {
-      try { await sendInstan(await frameFile(video.current), false); }
+      try { await sendInstan(await frame(video.current), false); }
       catch (error) { toast.show({ text: error instanceof PhotoProblem ? error.message : t("momen.cam.unreadableShort"), tone: "error" }); }
       return;
     }
@@ -474,7 +487,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
       const key = begin(1, false);
       const here = () => editRef.current?.key === key;
       try {
-        const file = await frameFile(video.current);
+        const file = await frame(video.current);
         stop(); // the camera rests while the photo is looked at; Ulangi and Kirim bring it back
         addShots(key, [file], 0, null);
       } catch (error) {
@@ -525,7 +538,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   async function flip() {
     const side = facing === "environment" ? "user" : "environment";
     setFacing(side);
+    controls.reset();
     if (live === "menyala") await start(side, false);
+  }
+  function toggleFlash() {
+    if (controls.canFlash) controls.setFlash(!controls.flash);
+    else toast.show({ text: t("momen.cam.flashNone"), sub: t("momen.cam.flashNoneSub"), tone: "info" });
   }
   async function continueTextCard() {
     if (!cardText.trim() || renderingCard) return;
@@ -551,7 +569,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const waiting = demo?.pill ?? queue.summary.waiting;
   const offline = demo?.offline ?? queue.summary.offline;
   const showPill = waiting > 0 && (offline || queue.items.some(item => item.attempts > 0));
-  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat" && !counting && !sendingInstan && !leaving;
+  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat" && !counting && !sendingInstan && !leaving && !firing;
 
   if (phase === "izin") return <CameraPermission absen={absen} onAllow={allow} onLater={later} />;
 
@@ -644,9 +662,9 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     ) : (
       <>
         <div className={css.stage}><div className={css.stageInner}>
-          <div className={css.view}>
+          <div className={css.view} data-live={live === "menyala" ? "" : undefined} {...(live === "menyala" ? controls.pinch : {})}>
             <i className={`${css.hud} ${css.hudA}`} aria-hidden /><i className={`${css.hud} ${css.hudB}`} aria-hidden /><i className={`${css.hud} ${css.hudC}`} aria-hidden /><i className={`${css.hud} ${css.hudD}`} aria-hidden />
-            {live === "menyala" && !demo && <video ref={video} className={`${css.video} ${facing === "user" ? css.mirror : ""}`} playsInline muted autoPlay aria-label={facing === "user" ? t("momen.cam.viewfinderFront") : t("momen.cam.viewfinderBack")} />}
+            {live === "menyala" && !demo && <video ref={video} className={css.video} style={controls.cut > 1 ? { transform: `scale(${controls.cut})` } : undefined} onPlaying={controls.onRunning} playsInline muted autoPlay aria-label={facing === "user" ? t("momen.cam.viewfinderFront") : t("momen.cam.viewfinderBack")} />}
             {(live === "menyala" && demo) && <span role="img" aria-label={t("momen.cam.viewfinderBack")}><PhotoFill tone={5} className={css.fill} /></span>}
             {live === "hp" && (last
               // eslint-disable-next-line @next/next/no-img-element -- a photo on this phone (object URL)
@@ -664,6 +682,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
               <h1 className={css.offTitle}>{t("peserta.waiting.title")}</h1>
               <p className={css.offBody}>{t("momen.cam.waitingBody")}</p>
             </div>}
+            {live === "menyala" && <div className={css.zooms} role="group" aria-label={t("momen.cam.zoom")}>
+              {controls.stops.map((stop, index) => {
+                const on = index === stopOf(controls.zoom, controls.stops);
+                return <button key={stop} type="button" className={css.zoom} aria-pressed={on} aria-label={t("momen.cam.zoomTo", { zoom: zoomLabel(on ? controls.zoom : stop, lang) })} disabled={firing} onClick={() => controls.zoomTo(stop)}><span>{on ? zoomLabel(controls.zoom, lang) : zoomLabel(stop, lang).replace("×", "")}</span></button>;
+              })}
+            </div>}
             {showPill && <Pill tone="onmedia" icon={<CloudOff />} className={css.status}>{queuedPill(waiting, offline, lang)}</Pill>}
           </div>
         </div></div>
@@ -677,12 +701,16 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
                 : <PhotoFill tone={1} className={css.fill} />}
             </button>
             <button type="button" className={css.shutter} aria-label={shutterLabel} aria-busy={sendingInstan || undefined} disabled={!canShoot} onClick={shutter} />
-            <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={live !== "menyala" && live !== "hp"} onClick={flip} />
+            <div className={css.right}>
+              {live === "menyala" && <IconButton variant={controls.flash ? "filled" : "tonal"} icon={controls.flash ? Zap : ZapOff} label={t("momen.cam.flash")} pressed={controls.flash} disabled={firing} onClick={toggleFlash} />}
+              <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={(live !== "menyala" && live !== "hp") || firing} onClick={flip} />
+            </div>
           </div>
           {(live === "menyala" || live === "hp") && <p className={css.next} data-wait={counting ? "" : undefined}>{!instan ? t("momen.cam.nextNote") : counting ? t("momen.instan.wait", { time: instanWait(instanLeft) }) : t("momen.instan.note")}</p>}
         </div>
       </>
     )}
+    {controls.glow && <div className={css.glow} aria-hidden />}
     <input ref={shutterInput} className={css.hidden} type="file" accept="image/*" capture={facing} onChange={onShot} tabIndex={-1} aria-hidden />
     <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple={!instan} onChange={onPicked} tabIndex={-1} aria-hidden />
 

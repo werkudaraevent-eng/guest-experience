@@ -1224,6 +1224,15 @@ Pemilik: "tombol on off download itu gk keliatan indicator nya", "setiap upload 
 - **Jawaban yang dibaca terakhir yang berlaku.** Halaman yang dibuka saat foto masih disimpan bisa tiba sesudah daftar yang sudah memuat foto itu; `readAt` (API `momen`) dan `nowIso` (halaman) dibandingkan, dan jawaban yang lebih tua tidak menghapus apa pun.
 - **Status paling panjang 300 huruf** (`CAPTION_MAX`, dulu 120); kotaknya bertambah tinggi sampai empat baris lalu bergulir. Baris baru menjadi spasi. **Kartu Teks tetap 120** (`CARD_TEXT_MAX`). Tanpa migrasi.
 
+## Kamera Momen: tidak dicermin, zoom, flash (30 Des 2026, permintaan pemilik)
+
+Pemilik: "foto kamera jangan di miror dan mereka bisa zoom dan flash juga". Berlaku untuk jendela bidik Timeline dan Instan. Kamera bawaan HP (saat izin kamera belum ada) memakai zoom dan flash miliknya sendiri.
+
+- **Tidak dicermin**: hasil foto dari dulu tidak dicermin; yang dicermin jendela bidik kamera depan, jadi foto tampak berbalik sesudah dijepret. Sekarang keduanya sama.
+- **Zoom** (`camera-zoom.ts`, `useCameraControls.ts`): cubit atau tombol 1×, 2×, 3× (0,5× dan 5× bila lensanya sampai). Lensa dipakai sejauh peramban mengizinkan; sisanya dipotong dari tengah gambar, jadi HP tanpa zoom peramban tetap bisa sampai 3× dengan foto yang lebih kasar. Paling jauh 8×. Balik kamera kembali ke 1×.
+- **Flash**, bawaannya mati: kamera belakang menyalakan lampu 0,6 detik sebelum foto diambil lalu mematikannya; kamera depan memakai layar putih. HP yang tidak mengizinkan lampu dari peramban mendapat pesan saat tombolnya diketuk.
+- **Jebakan**: tiap `applyConstraints` menggantikan yang sebelumnya, jadi zoom dan lampu selalu dikirim bersama. Kemampuan kamera baru dibaca saat videonya berjalan (`onPlaying`).
+
 ## Meja Award Night: satu meja satu kelompok (28 Des 2026)
 
 - Keputusan pemilik: 6 meja, satu kelompok per meja, BOD duduk bersama kelompoknya. Denah: 3 meja di atas dan 3 di bawah, urut nomor kelompok. Menggantikan meja isi 4 sampai 5 dengan meja BOD di depan (24 Des).

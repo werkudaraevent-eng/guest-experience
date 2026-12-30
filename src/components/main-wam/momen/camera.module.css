@@ -29,7 +29,18 @@
 .hudC { left: 12px; bottom: 12px; border-right: 0; border-top: 0; }
 .hudD { right: 12px; bottom: 12px; border-left: 0; border-top: 0; }
 .video, .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.mirror { transform: scaleX(-1); }
+/* Two fingers zoom the picture, not the page. */
+.view[data-live] { touch-action: none; }
+/* Zoom: 1×, 2×, 3× over the picture (a wide lens first, where there is one); the one in use says the exact zoom. A 44 target around each 34 disc. */
+.zooms { position: absolute; left: 50%; bottom: var(--mw-space-8); z-index: 3; display: flex; transform: translateX(-50%); }
+.zoom { display: grid; place-items: center; min-width: var(--mw-touch); height: var(--mw-touch); padding: 0; border: 0; background: none; color: var(--mw-media-on); font: 700 13px/16px var(--mw-font-sans); font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zoom > span { display: grid; place-items: center; box-sizing: border-box; min-width: 34px; height: 34px; padding: 0 6px; border-radius: var(--mw-radius-full); background: var(--mw-media-chip); }
+.zoom[aria-pressed="true"] > span { background: var(--mw-media-on); color: var(--mw-media-kv-ink); }
+.zoom:focus-visible { outline: none; }
+.zoom:focus-visible > span { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.zoom:disabled { cursor: default; }
+/* The front camera's flash: the whole screen, white, while the picture is taken. */
+.glow { position: fixed; inset: 0; z-index: 60; background: var(--mw-media-on); }
 .fill { position: absolute; inset: 0; }
 .off {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-12);
@@ -42,6 +53,9 @@
 
 .dock { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-24); padding: var(--mw-space-20) var(--mw-space-8) calc(var(--mw-safe-bottom) + var(--mw-space-32) + var(--mw-space-8)); }
 .controls { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; justify-items: center; }
+.right { display: flex; gap: var(--mw-space-8); }
+/* The narrowest phones: the flash keeps clear of the shutter. */
+@media (max-width: 350px) { .right { justify-self: end; gap: var(--mw-space-4); } }
 .gallery {
   position: relative; display: block; width: var(--mw-touch); height: var(--mw-touch); padding: 0; border: 0; border-radius: var(--mw-radius-12);
   box-shadow: 0 0 0 2px var(--mw-text-1); overflow: hidden; cursor: pointer; background: var(--mw-surface-2);
