@@ -11,12 +11,16 @@ import { FigureCardPicture } from "./FigureCard";
 import css from "./roommate.module.css";
 
 /**
- * A roommate's profile (Kamar, L01): opens at once with the head (name, department, photo) from the room
+ * A roommate's profile (Kamar, L01), and anyone's in Tokoh teman: opens at once with the head (name, department, photo) from the room
  * list, a Skeleton where the rest will be, then their MBTI type, their character card and the answers they marked "Rekan bisa lihat ini". A failed
  * load says so with "Coba lagi"; what was loaded stays in `views` (the screen's) for the next opening.
  */
-export function RoommateSheet({ person, view, onLoaded, load, onClose }: {
+export function RoommateSheet({ person, role, title, view, onLoaded, load, onClose }: {
   person: RoomPerson;
+  /** Tokoh teman: the role in the team, beside the MBTI type. */
+  role?: string | null;
+  /** What the sheet is called for a screen reader; "Profil teman sekamar" by default. */
+  title?: string;
   view: RoommateView | undefined;
   onLoaded: (view: RoommateView) => void;
   load: (id: string) => Promise<RoommateView>;
@@ -38,12 +42,13 @@ export function RoommateSheet({ person, view, onLoaded, load, onClose }: {
   const shown = view?.person ?? person;
   const first = shown.name.split(" ")[0];
 
-  return <Sheet open onClose={onClose} title={t("peserta.room.profile")} hideTitle>
+  return <Sheet open onClose={onClose} title={title ?? t("peserta.room.profile")} hideTitle>
     <div className={css.sheetStack}>
       <div className={css.mateHead}>
         <Avatar name={shown.name} photo={shown.photo} size={48} />
         <span className={css.personText}><span className={css.memberName}>{shown.name}</span>{shown.department && <span className={css.memberDept}>{shown.department}</span>}</span>
         {view?.mbti && <Pill>MBTI {view.mbti}</Pill>}
+        {role && <Pill>{role}</Pill>}
       </div>
       {failed
         ? <Banner tone="error" title={t("peserta.room.loadFailed")} action={{ label: t("shell.retry"), onClick: () => setAttempt(value => value + 1) }}>{failed.message}</Banner>

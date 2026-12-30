@@ -13,7 +13,9 @@ vi.mock("./people", () => ({
     { id: "putri", name: "Orang Demo", fullName: "Orang Demo", department: "Demo", photo: null, active: true },
   ].map(person => [person.id, person])),
 }));
-vi.mock("./read", () => ({ listGroups: async () => ({ data: [{ id: "g1", members: [{ employeeId: id(0) }, { employeeId: id(1) }] }, { id: "g2", members: [{ employeeId: id(9) }] }] }) }));
+vi.mock("./read", () => ({ listGroups: async () => ({ data: [{ id: "g1", members: [{ employeeId: id(0) }, { employeeId: id(1), teamRole: "eksekutor" }] }, { id: "g2", members: [{ employeeId: id(9) }] }] }) }));
+const shown = vi.hoisted(() => ({ groups: true }));
+vi.mock("./settings", () => ({ readMainWamSettings: async () => ({ groupsPublished: shown.groups }) }));
 vi.mock("./viewer", () => ({ viewerRoom: async () => ({ people: [{ id: id(0) }, { id: id(7) }] }) }));
 vi.mock("../pra-wam/questionnaire", () => ({ currentForm: async () => ({ id: "f" }) }));
 vi.mock("../pra-wam/invitation-seats", () => ({ mbtiOf: async () => new Map([[id(1), "INFP"]]) }));
@@ -35,12 +37,17 @@ describe("listTeman", () => {
     const all = await listTeman(viewer("g1"), "semua");
     expect(all).toHaveLength(69);
     expect(all.some(row => row.name === "Orang Demo" || row.name === "Contoh 5")).toBe(false);
-    expect(all.find(row => row.name === "Contoh 1")).toEqual({ name: "Contoh 1", fullName: "Contoh 1", department: "CoE", me: false, mbti: "INFP", tokoh: { name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare", about: expect.stringContaining("Marie") }, answers: [{ label: "Suka", lines: ["Musik"] }] });
+    expect(all.find(row => row.name === "Contoh 1")).toEqual({ name: "Contoh 1", fullName: "Contoh 1", department: "CoE", me: false, mbti: "INFP", role: "Eksekutor", tokoh: { name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare", about: expect.stringContaining("Marie") }, answers: [{ label: "Suka", lines: ["Musik"] }] });
     expect(all.find(row => row.name === "Contoh 2")?.tokoh).toBeNull();
     expect(JSON.stringify(all)).not.toContain("RAHASIA");
     expect(all.filter(row => row.me).map(row => row.name)).toEqual(["Contoh 0"]);
     expect(calls.starters.map(call => call.ids.length)).toEqual([60, 9]);
     for (const call of calls.starters) expect(call.keys).toEqual([...PUBLISHED_ANSWER_KEYS]);
+  });
+  it("no team role before the kelompok are published", async () => {
+    shown.groups = false;
+    expect((await listTeman(viewer("g1"), "semua")).every(row => row.role === null)).toBe(true);
+    shown.groups = true;
   });
   it("my kelompok and my room only hold those people; no kelompok is nobody", async () => {
     expect((await listTeman(viewer("g1"), "kelompokku")).map(row => row.name)).toEqual(["Contoh 0", "Contoh 1"]);

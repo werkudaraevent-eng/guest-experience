@@ -11,7 +11,7 @@ const LINKS: [string, string][] = [
   ["P04 Detail sesi", "sesi?waktu=pemaparan"], ["P04 Info lainnya", "sesi?info=1"], ["P04 jam berubah", "sesi?sesi=silent&waktu=silent"], ["P04 dibatalkan", "sesi?status=batal&waktu=pagi"],
   ["P05 Saya", "saya"], ["P05 Saya tanpa jejak karbon", "saya?karbon=mati"], ["P05B Saya BOD", "saya?peran=bod"], ["P05 foto profil", "saya?buka=foto"], ["P05 Bantuan", "saya/bantuan"], ["P05 Keluar", "saya?buka=keluar"],
   ["Vote menu makan", "makan"], ["Vote menu tersimpan", "makan?isi=3"], ["Vote menu ditutup", "makan?isi=2&tutup=1"], ["Vote menu di Beranda", "makan?layar=beranda"],
-  ["L01 Kamar", "kamar"], ["L01 kamar 5 orang", "kamar?kamar=5"], ["L01 belum terbit", "kamar?status=kamar-belum"],
+  ["L01 Kamar", "kamar"], ["Tokoh teman", "tokoh"], ["L01 kamar 5 orang", "kamar?kamar=5"], ["L01 belum terbit", "kamar?status=kamar-belum"],
   ["L03 Perjalanan", "perjalanan"], ["L03 pulang", "perjalanan?arah=pulang"], ["L03 kosong", "perjalanan?status=kosong"],
   ["L04 Panduan", "panduan"], ["L04 isi hotel", "panduan?isi=hotel"], ["L04 offline", "panduan?status=offline"],
   ["E01 Jejak karbon", "jejak-karbon"], ["E01 dari Saya", "jejak-karbon?dari=saya"], ["E01 cara menghitung", "jejak-karbon?cara=1"], ["E01 acara kecil", "jejak-karbon?kecil=1"], ["E01 tagihan hotel", "jejak-karbon?tagihan=1"], ["E01 belum ada", "jejak-karbon?status=belum"], ["E01 memuat", "jejak-karbon?status=memuat"], ["P01 jejak karbon belum ada", "beranda?karbon=belum"],

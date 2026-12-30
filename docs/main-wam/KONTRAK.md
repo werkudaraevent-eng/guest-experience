@@ -844,6 +844,16 @@ Kartu bergambar dari kuesioner Pra WAM tampil di dua tempat, digambar komponen y
 - **Yang dikirim ke HP:** hanya muka kartu (`cardSummary`, `src/lib/pra-wam/card-face.ts`), dibangun ulang per kolom. Alasan kartu, kecocokan jawaban, peran di tim, undi ulang, dan voucher tidak ikut.
 - Tanpa kartu: tidak ada blok kartu. Kode kanvas dan dua font Pra WAM baru dimuat saat kartu tampil.
 
+## Tokoh teman: daftar kartu semua orang (30 Des 2026, permintaan pemilik)
+
+Pemilik: "buatkan menu list nya seperti di prawam mereka bisa liat tokoh teman nya semua", "di ikuti dengan mbti dan peran nya di team".
+
+- **Layar:** `mainWamPath.characters` (`/tokoh`, `TokohScreen`), dibuka dari baris "Tokoh teman" di Saya, untuk semua peran. Di luar `/saya` supaya kamar tidak ikut dibaca. Seperti galeri Rekan di Pra WAM: urut nomor kartu, cari, saring menurut tipe.
+- **Tiap kartu:** gambar, nama, tokoh dan tingkat, MBTI, dan peran di tim (`mw_group_members.team_role`, hanya sesudah kelompok diterbitkan). Yang tidak punya peran atau MBTI: bagian itu tidak tampil.
+- **Diketuk:** `RoommateSheet` yang sama, isinya dari `GET /api/wam/acara/tokoh/[id]` (`mainWamApi.colleague`, `loadColleague`): hanya jawaban di daftar **Data teman**. 404 untuk yang tanpa kartu, nonaktif, atau tak dikenal. Batas 300 per 10 menit.
+- **Beda dari Pra WAM:** tidak dikunci sampai kartu sendiri keluar.
+- Moxy: alat `teman` juga memuat dan menyaring peran di tim.
+
 ## Data teman: yang boleh diketahui rekan (30 Des 2026, permintaan pemilik)
 
 Pemilik: "teman sekamar bisa tau mbti dan kusioner yang bisa di ketahui juga. lalu di ai nya juga bisa tanya2 tentang teman yang lain kusioner dan mbti yang bisa di publish saja".

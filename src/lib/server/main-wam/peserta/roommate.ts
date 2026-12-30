@@ -27,6 +27,16 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
   // Mode demo with no real room: the made-up profile of the made-up roommate.
   if (!real) return sampleRoommate(room.people.filter(person => !person.me)[index], index);
 
+  return profileFor(targetId);
+}
+
+/** Tokoh teman: anyone with a card, oneself too (as colleagues see it); null for everyone else. */
+export async function loadColleague(targetId: string): Promise<RoommateView | null> {
+  const view = await profileFor(targetId);
+  return view?.card ? view : null;
+}
+
+async function profileFor(targetId: string): Promise<RoommateView | null> {
   const people = await mainWamPeople();
   const known = people.get(targetId);
   if (!known?.active) return null;

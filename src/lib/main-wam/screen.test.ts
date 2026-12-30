@@ -68,6 +68,7 @@ describe("Main WAM's frame, from the address alone", () => {
       [mainWamPath.gallery(), "momen", "Galeri", mainWamPath.moments()],
       [mainWamPath.gallery("ditandai"), "momen", "Galeri", mainWamPath.moments()],
       [mainWamPath.room, "saya", "Kamar", mainWamPath.me],
+      [mainWamPath.characters, "saya", "Tokoh teman", mainWamPath.me],
       [mainWamPath.carbon(), "beranda", "Jejak karbon", mainWamPath.home],
       [mainWamPath.carbon("saya"), "saya", "Jejak karbon", mainWamPath.me],
       [mainWamPath.travel("pulang"), "saya", "Perjalanan", mainWamPath.me],
