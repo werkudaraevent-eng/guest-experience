@@ -1,8 +1,10 @@
 import "server-only";
 import { after } from "next/server";
 import type { LayarGame } from "@/lib/main-wam/layar";
+import { LOCK_TITLES } from "@/lib/main-wam/kunci";
+import { PRACTICE_MARK, type PracticeGame } from "@/lib/main-wam/latihan";
 import { mainWamPath } from "@/lib/routes";
-import { trySendMainWamNote } from "./notes";
+import { practiceAudience, trySendMainWamNote } from "./notes";
 
 /*
  * "Guess the Spot sudah dibuka" (owner, 26 Dec 2026): when the panitia open one of the Guess games or a Vote,
@@ -27,5 +29,17 @@ export async function noteGameOpened({ game, id, title, body, minutes, only }: G
     kind: "kuis", title: `${title} sudah dibuka`, body, to: only ? { people: only.ids, label: only.label } : { audience: { type: "semua" } },
     link: mainWamPath.game(game), by: null, tag: `game-${id}`, ...(minutes ? { pushTtl: minutes * 60 } : {}),
   });
+  try { after(send); } catch { await send(); }
+}
+
+/** A practice started: only the penguji and Panitia WAM hear of it. A quiz has a page of its own, told when its lobby opens. */
+export async function notePracticeStarted(game: PracticeGame): Promise<void> {
+  const send = async () => {
+    const people = await practiceAudience().catch(() => []);
+    if (people.length) await trySendMainWamNote({
+      kind: "kuis", title: `${PRACTICE_MARK} ${LOCK_TITLES[game]} dimulai`, body: "Khusus penguji dan panitia. Hasilnya dihapus sesudah latihan.", to: { people, label: "Penguji dan Panitia WAM" },
+      ...(game === "kuis" ? {} : { link: mainWamPath.game(game) }), by: null, tag: `latihan-${game}`, pushTtl: 3600,
+    });
+  };
   try { after(send); } catch { await send(); }
 }

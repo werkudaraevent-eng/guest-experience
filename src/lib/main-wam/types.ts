@@ -8,6 +8,7 @@
  */
 import type { PraWamRole } from "@/lib/pra-wam/roles";
 import type { LockConfig } from "./kunci";
+import type { Practices } from "./latihan";
 import type { LayarGame } from "./layar";
 
 /* ── Settings ─────────────────────────────────────────────────────────────────────────────────── */
@@ -117,6 +118,8 @@ export type MainWamSettings = {
   mode: MainWamMode;
   modules: ModuleSwitches;
   moduleConfig: ModuleConfig;
+  /** Latihan (latihan.ts, table mw_latihan): the games the penguji try while they are closed to participants. Left out while there are none. */
+  latihan?: Practices;
   theme: MainWamThemeSettings;
   event: MainWamEventInfo;
   contacts: MainWamContacts;

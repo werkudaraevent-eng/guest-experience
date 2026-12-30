@@ -30,7 +30,7 @@ async function realQuizzesForHome(context: MainWamContext): Promise<HomeQuiz[]> 
     if (error || !data?.length) return [];
     const runs = data as unknown as { id: string; quiz_id: string; phase: QuizPhase; mw_quizzes: { title: string } | { title: string }[] | null }[];
     const admin = await holdsWamAcara(context.viewer.id);
-    const open = (await lockOf(context.settings, "kuis")).open;
+    const open = (await lockOf(context.settings, "kuis", context.viewer)).open;
     const [hosts, joined] = await Promise.all([
       admin ? null : db.from("mw_quiz_hosts").select("quiz_id").eq("employee_id", context.viewer.id).in("quiz_id", runs.map(run => run.quiz_id)),
       db.from("mw_quiz_players").select("run_id").eq("employee_id", context.viewer.id).in("run_id", runs.map(run => run.id)),

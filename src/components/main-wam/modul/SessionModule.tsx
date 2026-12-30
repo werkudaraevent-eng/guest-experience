@@ -1,3 +1,4 @@
+import { hiddenPractice } from "@/lib/main-wam/latihan";
 import { mainWamCan } from "@/lib/main-wam/access";
 import { DEMO_QUIZ_ID } from "@/lib/main-wam/kuis/demo";
 import { absenCard } from "@/lib/main-wam/modul/absen";
@@ -80,7 +81,7 @@ export async function moduleSlot({ session, context, now, qr = QR_ABSEN_VISIBLE 
   const survey = session.module === "survei" ? await surveyFor(context, [session], now, session.id).catch(() => null) : null;
   if (survey) actions.action = { kind: "link", label: "Isi survei", href: praWamPath.questionnaire(survey.formSlug), icon: "survei", primary: true };
   // Kuis live: the quiz tied to this agenda item (Admin WAM → Kuis live → Agenda), once its lobby is open and until the game is over.
-  if (!actions.action && settings.modules.kuis) {
+  if (!actions.action && settings.modules.kuis && !hiddenPractice(context, "kuis")) {
     const quiz = await quizOfSession(session.id).catch(() => null);
     if (quiz && quiz.phase && quiz.phase !== "siap" && quiz.phase !== "selesai") {
       actions.action = { kind: "link", label: (await serverT())("kuis.join.title"), href: mainWamPath.quiz(quiz.quizId), icon: "kuis", primary: true };

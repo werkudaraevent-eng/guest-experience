@@ -13,7 +13,7 @@ export const metadata = { title: "Misi · WAM", robots: { index: false } };
 /** Misi: my points, my place, the missions and their sheets. Module Misi; not for BOD (404, like the module off). The gate first. */
 export default async function MissionsPage() {
   const context = await requireActionPage("misi", mainWamPath.missions);
-  const lock = await lockOf(context.settings, "misi");
+  const lock = await lockOf(context.settings, "misi", context.viewer);
   if (lock.guide) return <KeepScreen><GameGuideScreen lock={lock} /></KeepScreen>;
   const { settings, ...view } = await loadMisi(context, new Date());
   void settings;

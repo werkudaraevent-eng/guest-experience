@@ -12,6 +12,6 @@ export const metadata = { title: `${EVENT_NAME} · WAM`, robots: { index: false 
 
 /** Gelanggang Nusantara for everyone (owner, 29 Dec 2026): the scores and standings as they are played, the medal table and juara 1, 2 and 3 of each sport. */
 export default async function OlympicsResultsPage() {
-  const { viewer } = await requireMainWamPage(mainWamPath.olympicsResults);
-  return <KeepScreen>{!isNavigator(viewer) && <RecapLink game="olympics" />}<OlympicsResultsScreen initial={await olympicsForAll()} /></KeepScreen>;
+  const context = await requireMainWamPage(mainWamPath.olympicsResults);
+  return <KeepScreen>{!isNavigator(context.viewer) && <RecapLink game="olympics" context={context} />}<OlympicsResultsScreen initial={await olympicsForAll()} /></KeepScreen>;
 }

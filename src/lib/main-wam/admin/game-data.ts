@@ -63,6 +63,8 @@ export type GameAdminData = {
   /** When the BNS game is played, with the last Buka or Tutup while it counts. */
   /** Kunci game, as it stood when the page was read. */
   locks: GameLock[];
+  /** Mode uji: every game can be tried, so Kunci game offers no practice. */
+  testing?: boolean;
   groups: GameGroup[];
   turns: GameTurn[];
   karaoke: GameKaraokeState;

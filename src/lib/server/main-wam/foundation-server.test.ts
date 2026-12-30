@@ -27,6 +27,8 @@ let roles: { employee_id: string; role: string }[] = [];
 let staff: string[] = [];
 let mode = "semua";
 let testers: string[] = [];
+/** Games in practice (mw_latihan). */
+let practices: { game: string; started_at: string; ends_at: string }[] = [];
 /** Main WAM shown in Journey (admin_settings.main_wam_shown); hidden is the other half of the tests. */
 let shown = true;
 
@@ -43,6 +45,7 @@ function answer(q: Query) {
     case "pw_event_staff": return { data: staff.map(employee_id => ({ employee_id, seksi: "Acara" })) };
     case "mw_settings": return { data: [{ mode, modules: {} }] };
     case "mw_testers": return { data: testers.map(employee_id => ({ employee_id })) };
+    case "mw_latihan": return { data: practices };
     case "admin_settings": return { data: [{ main_wam_shown: shown }] };
     default: return { data: [] };
   }
@@ -63,6 +66,7 @@ beforeEach(() => {
   staff = [ME];
   mode = "semua";
   testers = [];
+  practices = [];
   shown = true;
 });
 
@@ -265,6 +269,37 @@ describe("while Main WAM is hidden from Journey (until the super admin shows it)
     };
     expect(await notes.sendMainWamNote({ kind: "pengumuman", title: "Bawa jaket", body: "Dingin.", to: { audience: { type: "semua" } }, by: id(2) })).toBe(5);
     expect(inserts).toContainEqual(["pw_announcements", expect.objectContaining({ kind: "pengumuman", audience_label: "Semua peserta" })]);
+  });
+});
+
+describe("the news of a game in practice (Latihan, 30 Dec 2026)", () => {
+  const send = async (kind: "kuis" | "pengumuman", link: string) => {
+    const inserts: [string, unknown][] = [];
+    fake.answer = q => {
+      const insert = callsOf(q, "insert")[0];
+      if (insert) inserts.push([q.table, insert[0]]);
+      if (q.table === "pw_announcements") return { data: [{ id: id(75) }] };
+      return answer(q);
+    };
+    await notes.sendMainWamNote({ kind, title: "Vote sudah dibuka", body: "Beri nilaimu.", to: { audience: { type: "semua" } }, link, by: null });
+    const [receipts] = inserts.filter(([table]) => table === "pw_notification_receipts").map(([, rows]) => (rows as { employee_id: string }[]).map(row => row.employee_id));
+    return { receipts, title: (inserts.find(([table]) => table === "pw_announcements")![1] as { title: string }).title };
+  };
+
+  it("reaches the penguji and Panitia WAM only, named Latihan, also when it is over but not wiped yet", async () => {
+    testers = [id(5)];
+    for (const ends_at of ["2099-01-01T00:00:00Z", "2020-01-01T00:00:00Z"]) {
+      newRequest();
+      practices = [{ game: "vote", started_at: "2020-01-01T00:00:00Z", ends_at }];
+      expect(await send("kuis", "/wam2026/game/vote")).toEqual({ receipts: [ME, id(5)], title: "Latihan: Vote sudah dibuka" });
+    }
+  });
+
+  it("leaves another game and what the panitia write themselves alone", async () => {
+    testers = [id(5)];
+    practices = [{ game: "vote", started_at: "2020-01-01T00:00:00Z", ends_at: "2099-01-01T00:00:00Z" }];
+    expect(await send("kuis", "/wam2026/game/karaoke")).toEqual({ receipts: accounts, title: "Vote sudah dibuka" });
+    expect(await send("pengumuman", "/wam2026/game/vote")).toEqual({ receipts: accounts, title: "Vote sudah dibuka" });
   });
 });
 

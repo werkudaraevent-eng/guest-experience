@@ -17,3 +17,5 @@
 .shot img { display: block; width: 100%; height: auto; }
 .shot figcaption { padding: var(--mw-space-4) var(--mw-space-12); border-top: 1px solid var(--mw-outline); font: var(--mw-type-caption); color: var(--mw-text-2); }
 .points { margin: 0; padding: var(--mw-space-12) var(--mw-space-16); border-radius: var(--mw-radius-16); background: var(--mw-surface-2); font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+
+.practice { padding: var(--mw-space-12) var(--mw-space-16) 0; }

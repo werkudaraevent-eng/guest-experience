@@ -4,6 +4,7 @@ import {
   FREE_VENUES, freeBlock, freeClosed, freePhotoKey, freePoints, freeWindow, isFreePhotoKeyOf, rideKey,
   type FreePhotoConfirm, type FreePhotoStart, type FreeQueue, type FreeReviewInput, type FreeStatus, type FreeVenue, type FreeView,
 } from "@/lib/main-wam/foto-bebas";
+import { triesGame } from "@/lib/main-wam/latihan";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
@@ -44,7 +45,7 @@ function myGroupId(context: MainWamContext): string {
 }
 
 const hoursOf = (venue: FreeVenue) => (venue === "bns" ? bingoHours() : wahanaHours());
-const openOf = async (context: MainWamContext, venue: FreeVenue) => freeWindow(venue, await hoursOf(venue), context.settings.mode === "uji");
+const openOf = async (context: MainWamContext, venue: FreeVenue) => freeWindow(venue, await hoursOf(venue), triesGame(context, venue === "bns" ? "night-bingo" : "wahana"));
 const readGroup = (venue: FreeVenue, groupId: string) =>
   db().from("mw_free_photos").select(COLUMNS).eq("venue", venue).eq("group_id", groupId).order("created_at", { ascending: false }).limit(200);
 

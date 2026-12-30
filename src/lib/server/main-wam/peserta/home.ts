@@ -84,7 +84,7 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     mealsForHome(context, now),
     openVoteFor(context, now).catch(none(null)),
     // A Navigator has no game screens, so no recap either.
-    isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(now.getTime()),
+    isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(context, now.getTime()),
   ]);
   const checkedIn = new Map(attendance.map(row => [row.sessionId, row.checkedInAt]));
   const view = nowView({ sessions, now, event: settings.event, absenOn, checkedIn, qr: QR_ABSEN_VISIBLE, lang });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Practices } from "@/lib/main-wam/latihan";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest } from "./fake-db.test-helper";
 
@@ -12,13 +13,15 @@ vi.mock("./demo", () => ({ demoOn: async () => false }));
 vi.mock("../r2", async original => ({ ...(await original<typeof import("../r2")>()), isR2Configured: () => true, presignDownload: async (key: string) => `https://foto.test/${key}` }));
 const GROUPS = [1, 2].map(n => ({ id: `g${n}`, number: n, name: n === 1 ? "BINTANG" : "RIMBA", sort: n, members: [{ employeeId: `p${n}` }] }));
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: GROUPS, migrated: true }) }));
-vi.mock("./klasemen", () => ({ groupStandings: async () => GROUPS.map(group => ({ ...group, scores: { gts: 0, bingo: 450, wahana: 0 } })) }));
-vi.mock("./settings", () => ({ mainWamSettingsState: async () => ({ mode: state.mode }) }));
+const points = (bingo: number) => async () => GROUPS.map(group => ({ ...group, scores: { gts: 0, bingo, wahana: 0 } }));
+vi.mock("./klasemen", () => ({ groupStandings: points(450), practiceStandings: points(125) }));
+vi.mock("./latihan", () => ({ readPractices: async () => state.latihan }));
+vi.mock("./settings", () => ({ mainWamSettingsState: async () => ({ mode: state.mode, latihan: state.latihan }) }));
 vi.mock("./bingo-jam", () => ({ bingoHours: async () => state.hours, wahanaHours: async () => null }));
 vi.mock("./karaoke", () => ({ karaokeStage: async () => ({ turns: [], favorit: null }), karaokeToldAt: async () => null, karaokeResultPoints: async () => ({ error: null, points: new Map() }) }));
 vi.mock("./nilai", () => ({ readOlympics: async () => ({ sports: state.sports }) }));
 vi.mock("./notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { state.notes.push(note); return 1; } }));
-const state = vi.hoisted(() => ({ after: [] as (() => Promise<void>)[], notes: [] as Record<string, unknown>[], mode: "semua", sports: [] as { id: string; name: string; winners: (string | null)[] }[], hours: { startsAt: "", endsAt: "", gate: null as null | { state: "buka" | "tutup"; at: string } } }));
+const state = vi.hoisted(() => ({ after: [] as (() => Promise<void>)[], notes: [] as Record<string, unknown>[], mode: "semua", latihan: {} as Practices, sports: [] as { id: string; name: string; winners: (string | null)[] }[], hours: { startsAt: "", endsAt: "", gate: null as null | { state: "buka" | "tutup"; at: string } } }));
 
 const { announceRecap, recapBoard, recapForTv, recapsOnPhones, recapsWaiting, recapView, tellPhones, withdrawRecap } = await import("./rekap");
 
@@ -30,12 +33,12 @@ const photo = (id: string, group: string, cell: string, status: string) => ({ id
 beforeEach(() => {
   newRequest(false);
   settings = new Map();
-  Object.assign(state, { after: [], notes: [], mode: "semua", sports: [], hours: { startsAt: from(-4 * HOUR), endsAt: from(-HOUR), gate: null } });
+  Object.assign(state, { after: [], notes: [], mode: "semua", latihan: {}, sports: [], hours: { startsAt: from(-4 * HOUR), endsAt: from(-HOUR), gate: null } });
   photos = [photo("a", "g1", "c1", "sah"), photo("b", "g1", "c2", "sah"), photo("c", "g2", "c1", "sah")];
   fake.answer = q => {
     if (q.table === "pw_settings") {
       const [upsert] = callsOf(q, "upsert"), keys = callsOf(q, "in")[0]?.[1] as string[] | undefined;
-      if (upsert) { const { key, value } = upsert[0] as { key: string; value: unknown }; settings.set(key, value); return { data: null }; }
+      if (upsert) { const { key, value } = upsert[0] as { key: string; value: unknown }; if (!/^[a-z0-9_]{2,40}$/.test(key)) return { data: null, error: { code: "23514", message: "pw_settings_key_check" } }; settings.set(key, value); return { data: null }; }
       if (callsOf(q, "delete").length) { keys?.forEach(key => settings.delete(key)); return { data: null }; }
       return { data: [...settings].filter(([key]) => keys?.includes(key)).map(([key, value]) => ({ key, value })) };
     }
@@ -44,9 +47,9 @@ beforeEach(() => {
     return { data: [] };
   };
 });
-const member = { viewer: { id: "p1", group: { number: 1 } } } as unknown as MainWamContext;
+const member = { viewer: { id: "p1", tester: false, group: { number: 1 } }, settings: { mode: "semua" } } as unknown as MainWamContext;
 /** The panitia pressed a minute ago, so the phones may follow. */
-const told = (offset = -60_000) => { settings.set("mwr_night-bingo", { at: from(offset), by: "x", mode: "semua" }); newRequest(false); };
+const told = (offset = -60_000) => { settings.set("mwr_night_bingo", { at: from(offset), by: "x", mode: "semua" }); newRequest(false); };
 
 describe("the panitia's board", () => {
   it("has each kelompok's result with its photos, also while the game runs", async () => {
@@ -95,19 +98,37 @@ describe("Umumkan rekap", () => {
 
   it("lets the phones follow the TV by 5 seconds", async () => {
     await announceRecap("night-bingo", "x");
-    expect((await recapsOnPhones()).size).toBe(0);
+    expect((await recapsOnPhones(member)).size).toBe(0);
     expect(await recapView(member, "night-bingo")).toBeNull();
     const tv = await recapForTv("night-bingo");
     expect(tv).toMatchObject({ headline: "3 misi, dua kelompok, satu malam", teams: [{ name: "BINTANG", photo: { url: "https://foto.test/a.jpg" } }, { name: "RIMBA" }] });
-    expect(settings.has("mwr_night-bingo_tv")).toBe(true);
+    expect(settings.has("mwr_night_bingo_tv")).toBe(true);
     newRequest(false);
-    expect((await recapsOnPhones(Date.now() + 1_000)).size).toBe(0);
-    expect([...(await recapsOnPhones(Date.now() + 5_100)).keys()]).toEqual(["night-bingo"]);
+    expect((await recapsOnPhones(member, Date.now() + 1_000)).size).toBe(0);
+    expect([...(await recapsOnPhones(member, Date.now() + 5_100)).keys()]).toEqual(["night-bingo"]);
+  });
+
+  it("in a practice before the day, reaches the phones of the penguji only", async () => {
+    state.hours = { startsAt: from(24 * HOUR), endsAt: from(27 * HOUR), gate: null };
+    state.latihan = { "night-bingo": { at: from(-HOUR), until: from(HOUR) } };
+    const board = await announceRecap("night-bingo", "x");
+    expect(board).toMatchObject({ rehearsal: true, blocked: null, told: { onTv: false } });
+    expect(board.teams[0].facts).toContainEqual(expect.objectContaining({ label: "Poin kelompok", value: expect.stringContaining("125") }));
+    const tester = { viewer: { ...member.viewer, tester: true }, settings: { mode: "semua", latihan: state.latihan } } as MainWamContext;
+    newRequest(false);
+    const later = Date.now() + 60_000;
+    expect([...(await recapsOnPhones(tester, later)).keys()]).toEqual(["night-bingo"]);
+    expect((await recapsOnPhones(member, later)).size).toBe(0);
+    expect(await recapView(member, "night-bingo", later)).toBeNull();
+    // Its time is over and it was not wiped yet: no recap, for nobody.
+    state.latihan = { "night-bingo": { at: from(-HOUR), until: from(-1_000) } };
+    newRequest(false);
+    expect((await recapsOnPhones(tester, later)).size).toBe(0);
   });
 
   it("rings the phones once they may show it, and not when it was taken back meanwhile", async () => {
     told();
-    const { at } = settings.get("mwr_night-bingo") as { at: string };
+    const { at } = settings.get("mwr_night_bingo") as { at: string };
     await tellPhones("night-bingo", at, async () => undefined);
     expect(state.notes).toMatchObject([{ link: "/wam2026/game/night-bingo/rekap", to: { audience: { type: "semua" } } }]);
     await withdrawRecap("night-bingo");

@@ -15,7 +15,8 @@ import { viewerGroupsWord } from "../viewer";
  * the phone reloads its screen only when there is something new. A few small reads, no person's data.
  * A draft does not count (the admin's draft is not the participant's news); publishing or taking one
  * back does (its status moves the row's version and the count of published ones). An open Vote umum is
- * part of the word too: Beranda then shows its card on every open phone while the few minutes last.
+ * part of the word too: Beranda then shows its card on every open phone while the few minutes last. Not one of a practice:
+ * nothing changes for the participants.
  */
 
 const db = () => createPrivilegedClient();
@@ -56,7 +57,7 @@ export async function scheduleVersion(now = new Date()): Promise<string> {
     viewerGroupsWord(),
     missionSettings(),
   ]);
-  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}`;
+  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${settings.latihan?.vote ? "" : voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}`;
 }
 
 /** The same word for every phone that asks within a few seconds (shared-read.ts); the frame, which a phone compares it with, reads it now. */
