@@ -12,7 +12,9 @@ import {
 } from "@/lib/main-wam/types";
 import { mainWamAdminApi } from "@/lib/routes";
 import type { Tester } from "@/lib/server/main-wam/settings";
+import type { UjiResetState } from "@/lib/main-wam/reset-uji";
 import { CommitteeCard, DemoCard, ReplacePraWamCard } from "./DemoCards";
+import { ResetUjiCard } from "./ResetUjiCard";
 import css from "./main-wam-settings.module.css";
 
 type Message = { tone: "success" | "error"; text: string } | null;
@@ -35,10 +37,12 @@ async function save(body: unknown): Promise<{ settings: Settings; message: strin
  * the penguji list and the modules on or off. The theme card is gone (owner, 24 Dec 2026: one fixed
  * theme, the card was unused). Every change is saved on its own.
  */
-export function MainWamSettings({ initial, testers: firstTesters, testersMigrated, people, forms, crumbs = [], title = "Pengaturan", hidden = false }: {
+export function MainWamSettings({ initial, testers: firstTesters, testersMigrated, people, forms, crumbs = [], title = "Pengaturan", hidden = false, testReset = null }: {
   initial: Settings; testers: Tester[]; testersMigrated: boolean; people: PersonOption[]; forms: FormOption[]; storage: boolean; crumbs?: readonly Crumb[]; title?: string;
   /** Main WAM hidden from Journey by the super admin (20 Nov 2026): said here, so the WAM team knows what it means. */
   hidden?: boolean;
+  /** What Reset hasil uji would clear; null when it could not be counted. */
+  testReset?: UjiResetState | null;
 }) {
   const id = useId();
   const [settings, setSettings] = useState(initial);
@@ -66,6 +70,7 @@ export function MainWamSettings({ initial, testers: firstTesters, testersMigrate
         onDeactivate={() => run("replace", apply({ moduleConfig: { replacePraWam: false } }))} />
       <DemoCard id={`${id}-demo`} enabled={settings.moduleConfig.demo} locked={locked} busy={busy === "demo"} onSave={demo => run("demo", apply({ moduleConfig: { demo } }))} />
       <TestersCard id={`${id}-penguji`} initial={firstTesters} migrated={testersMigrated && settings.migrated} people={people} onMessage={setMessage} />
+      <ResetUjiCard id={`${id}-reset`} mode={settings.mode} initial={testReset} />
       <CommitteeCard id={`${id}-panitia`} />
       <ModulesCard id={`${id}-modul`} settings={settings} forms={forms} locked={locked} busy={busy === "modul"}
         onSave={(modules, formSlug) => run("modul", apply({ modules, moduleConfig: { survei: { formSlug } } }))} />

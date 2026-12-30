@@ -615,8 +615,12 @@ export const mainWamPath = {
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
   /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Panduan dan bantuan and Panduan misi only. */
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
-  /** Hasil WAM Olympics (owner, 29 Dec 2026): the medal table and who won each sport, opened from Detail sesi. */
+  /** Gelanggang Nusantara (owner, 29 Dec 2026; first WAM Olympics): the live scores, the medal table and who won each sport, opened from Detail sesi. */
   olympicsResults: `${MAIN_WAM_PATH}/olympics`,
+  /** The Pasar Loop (owner, 29 Dec 2026): the guide and the kelompok's worksheet, opened from Detail sesi. */
+  pasar: `${MAIN_WAM_PATH}/pasar`,
+  /** AI Lab (owner, 30 Dec 2026): a short description and the kelompok's files, opened from Detail sesi. */
+  aiLab: `${MAIN_WAM_PATH}/ai-lab`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
@@ -686,6 +690,8 @@ export const mainWamPath = {
   gameRecap: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/rekap`,
   /** Every kelompok's result and photos in one game, and Umumkan rekap (panitia); `team` opens one kelompok. */
   gameResults: (game: string, team?: number) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}/hasil${team ? `?kelompok=${team}` : ""}`,
+  /** The score and the time of one sport of Gelanggang Nusantara, kept at the court (Navigator WAM and Panitia WAM). */
+  sportControl: (sportId: string) => `${MAIN_WAM_PATH}/kelola/game/olympics/${enc(sportId)}`,
   /** Which games show Lihat live to participants (panitia). */
   liveManage: `${MAIN_WAM_PATH}/kelola/game`,
   /** Who has filled Jejak karbon, and filling it for someone (panitia). */
@@ -810,6 +816,14 @@ export const mainWamApi = {
   photoReport: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/laporan`,
   /** GET: the mosaic's tiles and progress. */
   mosaic: `${MAIN_WAM_API}/mozaik`,
+  /** GET: one sheet of 100 small pictures; `mark` names what it holds. */
+  mosaicSheet: (sheet: number, mark: string) => `${MAIN_WAM_API}/mozaik/lembar/${sheet}${mwQuery({ v: mark })}`,
+  /** GET: who, what and when of a Mozaik photo that is not a Momen photo (a game's, a photographer's). */
+  mosaicPhoto: (id: string) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}`,
+  /** GET: that photo's large file (a redirect); `download` = as a file to save. */
+  mosaicPhotoFile: (id: string, download = false) => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}/berkas${mwQuery({ unduh: download ? "1" : undefined })}`,
+  /** GET: a lighter copy of that photo, for the zoomed-in Mozaik. */
+  mosaicPhotoView: (id: string, size: "kecil" | "sedang") => `${MAIN_WAM_API}/mozaik/foto/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
 
   /* C · panitia and BOD */
   /** PATCH {action: "jam" | "tempat" | "batal" | "kembali", version, …}: Ubah jam (K03), pindah tempat, batal/kembalikan; panitia. `version` = updated_at (409 bila sudah berubah). */
@@ -820,6 +834,8 @@ export const mainWamApi = {
   attendance: (sessionId: string) => `${MAIN_WAM_API}/kelola/absen/${enc(sessionId)}`,
   /** POST {sessionId, faces: [{embedding, seenAt?}]}: who the faces in view are (only their numbers, never a picture), recorded as present (Absen mode tablet; panitia). */
   attendanceFace: `${MAIN_WAM_API}/kelola/absen/wajah`,
+  /** POST {title, hours}: start an absen dadakan (a check-in that is not in the rundown). */
+  attendanceAdhoc: `${MAIN_WAM_API}/kelola/absen/baru`,
   /** GET: sent announcements; POST: send one (K06). */
   announcements: `${MAIN_WAM_API}/kelola/pengumuman`,
   /** POST {title, body}: the announcement as a test push to the panitia's own phones only ("Kirim tes ke saya"). */
@@ -878,13 +894,24 @@ export const mainWamApi = {
   /** GET: the ones waiting; POST {id, status, note?}: decide on one (panitia). */
   freeReview: (venue: string) => `${MAIN_WAM_API}/kelola/foto-bebas/${enc(venue)}`,
 
-  /* WAM Olympics and Nilai manual */
+  /** GET: my kelompok's worksheet of The Pasar Loop; PUT {question, text, seen}: one answer. */
+  pasar: `${MAIN_WAM_API}/pasar`,
+  /** AI Lab. GET: my kelompok's files; POST {name, size}: an upload address; PUT {name, size, key, token}: it is uploaded, list it; DELETE {id}. */
+  aiLab: `${MAIN_WAM_API}/ai-lab`,
+  /** GET: one of my kelompok's files (a short-lived address of the private storage). */
+  aiLabFile: (id: string) => `${MAIN_WAM_API}/ai-lab/berkas/${enc(id)}`,
+
+  /* Gelanggang Nusantara (WAM Olympics) and Nilai manual */
   /** GET: the medal table and who won each sport, for everyone signed in. */
   olympicsResults: `${MAIN_WAM_API}/olympics`,
   /** GET: the juara of each sport; PUT {sportId, winners}: those of one sport (Navigator WAM and Panitia WAM). */
   olympics: `${MAIN_WAM_API}/kelola/olympics`,
   /** PUT {points, sports}: the points of juara umum 1 to 3 and the sports (Panitia WAM). */
   olympicsSetup: `${MAIN_WAM_API}/kelola/olympics/atur`,
+  /** PUT {sportId, pools}: who is in which pool (Navigator WAM and Panitia WAM). */
+  sportPools: `${MAIN_WAM_API}/kelola/olympics/pool`,
+  /** PUT: the score and the clock of one match → that match as saved (Navigator WAM and Panitia WAM). */
+  sportBout: `${MAIN_WAM_API}/kelola/olympics/skor`,
   /** PUT {key, values}: points typed per kelompok, {} takes them away (Panitia WAM). */
   manualPoints: `${MAIN_WAM_API}/kelola/nilai`,
 
@@ -962,8 +989,8 @@ export const mainWamApi = {
   missionDecision: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}`,
   /** GET (panitia): one mission photo, a short-lived address. */
   missionProofPhoto: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}/foto`,
-  /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. */
-  wrappedVideo: (part: "video" | "poster", version?: string) => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ v: version })}`,
+  /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. ?slot=undangan: the Undangan Awarding Night's. */
+  wrappedVideo: (part: "video" | "poster", version?: string, slot: "wrapped" | "undangan" = "wrapped") => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ slot: slot === "wrapped" ? undefined : slot, v: version })}`,
 };
 
 /**
@@ -1018,6 +1045,8 @@ export const mainWamAdminPath = {
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
   /** Menu makan (28 Dec 2026): show or hide the meal vote, until when, and who picked what. */
   meals: `${MAIN_WAM_ADMIN}/makan`,
+  /** AI Lab (30 Dec 2026): the files each kelompok handed in, and when uploads open and close. */
+  aiLab: `${MAIN_WAM_ADMIN}/ai-lab`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -1034,6 +1063,8 @@ export const mainWamAdminApi = {
   testers: `${MAIN_WAM_ADMIN_API}/penguji`,
   /** DELETE: remove one penguji. */
   tester: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/penguji/${enc(employeeId)}`,
+  /** GET: what Reset hasil uji would clear; POST: clear it (mode uji only). */
+  testReset: `${MAIN_WAM_ADMIN_API}/reset-uji`,
   /** POST {slot, mime, size}: an upload address for one KV image. */
   themeImageStart: `${MAIN_WAM_ADMIN_API}/tema/unggah`,
   /** POST {slot, key, token, mime, size}: the image is uploaded; check it and use it. */
@@ -1168,6 +1199,10 @@ export const mainWamAdminApi = {
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
   /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
   meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** AI Lab. GET: the files of every kelompok; PATCH {open, close} | {now: "buka"|"tutup"}: when uploads are open. */
+  aiLab: `${MAIN_WAM_ADMIN_API}/ai-lab`,
+  /** GET: one file of a kelompok, saved under its number. */
+  aiLabFile: (groupId: string, id: string) => `${MAIN_WAM_ADMIN_API}/ai-lab/berkas?kelompok=${enc(groupId)}&id=${enc(id)}`,
   /** PUT {meal, version, accept?} → {saved, board} or {saved: false, affected}: one meal's place, hours, questions and dishes. */
   mealsMenu: `${MAIN_WAM_ADMIN_API}/makan/menu`,
   /** POST form {file} → {image}: a photo for a dish. */
@@ -1179,7 +1214,7 @@ export const mainWamAdminApi = {
   /** POST {part, mime, size, name, key, token}: the file is uploaded; check it and use it. */
   wrappedVideoConfirm: `${MAIN_WAM_ADMIN_API}/kiriman/video/simpan`,
   /** DELETE: remove the video (with its cover) or only the cover. */
-  wrappedVideoPart: (part: "video" | "poster") => `${MAIN_WAM_ADMIN_API}/kiriman/video/${enc(part)}`,
+  wrappedVideoPart: (part: "video" | "poster", slot: "wrapped" | "undangan" = "wrapped") => `${MAIN_WAM_ADMIN_API}/kiriman/video/${enc(part)}${mwQuery({ slot: slot === "wrapped" ? undefined : slot })}`,
 };
 
 /**
@@ -1220,7 +1255,7 @@ export const photographerPortalApi = {
 };
 
 /*
- * Booking Kantor (10 Nov 2026): the office's own booking app, outside WAM, replacing
+ * Booking Ruangan (10 Nov 2026): the office's own booking app, outside WAM, replacing
  * booking.werkudaragroup.com. Rooms first; cars, Zoom and activities come later. It signs in with
  * the WAM account (praWamPath.login) and shares WAM's rooms and bookings (pw_*), so a room is never
  * taken twice. The administration staff (role "ga") manage it under /booking/kelola.
@@ -1235,7 +1270,7 @@ export const bookingPath = {
   /** Beranda: what can be booked, and the person's next bookings. */
   home: BOOKING_PATH,
   /**
-   * Masuk (11 Nov 2026): Booking Kantor's own sign-in page, with the same employee account as WAM
+   * Masuk (11 Nov 2026): Booking Ruangan's own sign-in page, with the same employee account as WAM
    * (one email, one password) but none of WAM's look or name. `next` is where to go afterwards.
    */
   login: (next?: string) => `${BOOKING_PATH}/masuk${next ? `?next=${enc(next)}` : ""}`,
@@ -1244,12 +1279,14 @@ export const bookingPath = {
   /** Right after signing in with the first password: pick a new one, or skip for now. */
   newPassword: (next?: string) => `${BOOKING_PATH}/password-baru${next ? `?next=${enc(next)}` : ""}`,
   /**
-   * Ruangan: every room on one day, for a start and a length (`start` "10:00", `menit` "60"). `new`
-   * opens the form (with a room), `edit` opens one of the person's own bookings.
+   * Timeline (30 Des 2026, was Ruangan): the calendar and every room on the day picked. `new` opens
+   * the form (with a room), `edit` opens it on one of the person's own bookings.
    */
-  rooms: (options: { date?: string; new?: string; edit?: string; start?: string; menit?: string } = {}) => `${BOOKING_PATH}/ruangan${query(options)}`,
-  /** Booking saya: made by or inviting the person, from today on. */
+  rooms: (options: { date?: string; new?: string; edit?: string } = {}) => `${BOOKING_PATH}/ruangan${query(options)}`,
+  /** Agenda (Booking saya): made by or inviting the person, from today on. */
   mine: `${BOOKING_PATH}/saya`,
+  /** Agenda with one booking open. */
+  booking: (id: string) => `${BOOKING_PATH}/saya${query({ booking: id })}`,
   /**
    * Kelola (administration staff), Ringkasan dan jadwal: the numbers and every room's day, any day;
    * tap an empty half hour to book for someone (`edit` opens a booking to change for its booker).
@@ -1269,6 +1306,10 @@ export const bookingPath = {
 export const bookingApi = {
   /** POST: a new booking (`forId`: for someone, administration staff only); with an id, PATCH changes it and DELETE {reason} cancels it. */
   bookings: (id?: string) => `${BOOKING_API}/bookings${id ? `/${id}` : ""}`,
+  /** GET: one day's rooms and bookings. */
+  day: (date: string) => `${BOOKING_API}/bookings${query({ date })}`,
+  /** GET: everything the booking form starts with, for a day (and room), or for a booking to change. */
+  form: (ask: { date?: string; room?: string; edit?: string } = {}) => `${BOOKING_API}/form${query(ask)}`,
   /** Kelola: POST {name, capacity} adds a room; with an id, PATCH saves it. */
   rooms: (id?: string) => `${BOOKING_API}/kelola/rooms${id ? `/${id}` : ""}`,
   /** Kelola: PUT {on} gives or takes one person's Admin Booking. */
@@ -1278,7 +1319,7 @@ export const bookingApi = {
 /*
  * WG People (/hr, 20 Nov 2026): the employees' own HR app, apart from WAM. Absensi first (masuk
  * and pulang with the face and the office point); cuti, lembur DW and more to come. It signs in
- * with the same employee account as WAM and Booking Kantor, on its own pages and in its own look.
+ * with the same employee account as WAM and Booking Ruangan, on its own pages and in its own look.
  * Its admin lives in Journey Admin (/admin/hr), given per person in Super admin → Akses admin.
  */
 export const HR_PATH = "/people";
@@ -1381,7 +1422,7 @@ export const hrAdminApi = {
 
 /*
  * WG Coffee (25 Nov 2026, docs/coffee/RENCANA-PENERAPAN.md): employees claim a drink of the
- * office JumpStart machine at /coffee (the same employee account as WAM, Booking Kantor and WG
+ * office JumpStart machine at /coffee (the same employee account as WAM, Booking Ruangan and WG
  * People, on its own sign-in pages), GA sends meeting orders from the tablet at /coffee/ga, and the
  * pengelola process them in Journey Admin (/admin/coffee, the "WG Coffee" grant of
  * Super admin → Akses admin). "COFFEE" holds an O, so it can never be an event's short code.

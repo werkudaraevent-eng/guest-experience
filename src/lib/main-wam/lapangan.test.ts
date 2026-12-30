@@ -29,7 +29,7 @@ describe("what is on", () => {
   });
 });
 
-describe("Game di kereta", () => {
+describe("Games on Board", () => {
   const first = sampleGtsControlView().sessions[0];
   const view = (patch: Partial<GtsControlSession>, photo = true): GtsControlView =>
     ({ sample: false, migrated: true, closing: { at: at("17:02").toISOString(), arrival: true }, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), questions: first.questions.map(question => ({ ...question, hasPhoto: photo })), ...patch }] });

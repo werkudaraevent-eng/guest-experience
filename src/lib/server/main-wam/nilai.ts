@@ -1,12 +1,15 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import {
-  MANUAL_KEYS, MANUAL_REASON, olympicsResults, parseOlympics, resultKey, SETUP_KEY,
-  type ManualBoard, type ManualInput, type ManualKey, type OlympicsBoard, type OlympicsResults, type ResultInput, type ScoreGroup, type SetupInput,
+  boutKey, MANUAL_KEYS, MANUAL_REASON, NO_WINNERS, olympicsResults, parseOlympics, poolsKey, resultKey, SETUP_KEY,
+  type BoutInput, type ManualBoard, type ManualInput, type ManualKey, type OlympicsBoard, type OlympicsResults, type PoolsInput, type ResultInput, type ScoreGroup, type SetupInput,
 } from "@/lib/main-wam/nilai";
+import { countedWinners, expectedTeams, finishProblem, isPoolSlot, MARK_MAX, poolsOpen, rulesOf, SLOTS, type Bout, type Rules, type SportPlay } from "@/lib/main-wam/lomba";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { isWorkshop } from "@/lib/main-wam/spill";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mwFail, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
@@ -14,8 +17,8 @@ import { awardState } from "./kunci-skor";
 import { allSessionsReal, listGroupsReal } from "./read";
 
 /*
- * Points given by hand (src/lib/main-wam/nilai.ts), kept without a migration. WAM Olympics: rows of pw_settings, one per
- * sport, so three phones at three courts never overwrite each other; the juara umum are counted when read, never saved.
+ * Points given by hand (src/lib/main-wam/nilai.ts), kept without a migration. Gelanggang Nusantara (WAM Olympics in the code): rows of pw_settings, one per
+ * sport and one per match, so phones at different courts never overwrite each other; the juara umum are counted when read, never saved.
  * Nilai manual: a row of mw_group_point_adjustments per kelompok, under an id made from what it is for, so saving twice
  * never counts twice.
  */
@@ -42,26 +45,38 @@ async function requireUnlocked(): Promise<void> {
 async function saveSetting(key: string, value: unknown, now: Date): Promise<void> {
   const { error } = await db().from("pw_settings").upsert({ key, value, updated_at: now.toISOString() }, { onConflict: "key" });
   if (error) databaseError(error);
+  everyone.clear();
 }
 
 export async function olympicsBoard(): Promise<OlympicsBoard> {
   const [groups, saved, { lock }, typed] = await Promise.all([scoreGroups(), readOlympics(), awardState(), manualRows()]);
-  return { groups, ...saved, manual: typed.some(row => row.reason === MANUAL_REASON.olympics), locked: !!lock };
+  return { groups, ...saved, manual: typed.some(row => row.reason === MANUAL_REASON.olympics), locked: !!lock, now: Date.now() };
 }
 
-/** Hasil WAM Olympics for everyone: the medals and who won each sport, never the Klasemen points. */
-export async function olympicsForAll(): Promise<OlympicsResults> {
+/** A court full of phones follows the score, so they share one read (shared-read.ts), for a shorter while than other facts: this one is live. */
+const everyone = sharedRead(async (): Promise<OlympicsResults> => {
   const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
   return olympicsResults(groups, sports);
+}, 2_000);
+/** For everyone: the medals, the matches and who won each sport, never the Klasemen points. */
+export const olympicsForAll = async (): Promise<OlympicsResults> => ({ ...await everyone(), now: Date.now() });
+
+function sportOf(sports: OlympicsBoard["sports"], sportId: string) {
+  const sport = sports.find(item => item.id === sportId);
+  if (!sport) throw new ServiceError(404, "Cabang ini sudah dihapus. Muat ulang halaman.");
+  return { sport, play: sport.play ?? { pools: null, bouts: {} } as SportPlay };
 }
 
 /** The juara of one sport, in place of what was there. */
 export async function saveOlympicsResult({ viewer }: MainWamContext, { sportId, winners }: ResultInput, now: Date): Promise<OlympicsBoard> {
   await requireUnlocked();
   const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
-  if (!sports.some(sport => sport.id === sportId)) throw new ServiceError(404, "Cabang ini sudah dihapus. Muat ulang halaman.");
+  const { sport, play } = sportOf(sports, sportId);
   if (winners.some(id => id && !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
-  await saveSetting(resultKey(sportId), { winners, by: viewer.id, at: now.toISOString() }, now);
+  // The same as the matches say: nothing by hand, so a corrected score still changes the juara.
+  const counted = countedWinners(rulesOf(sport), play);
+  const same = winners.every((id, at) => id === counted[at]);
+  await saveSetting(resultKey(sportId), { winners: same ? NO_WINNERS : winners, by: viewer.id, at: now.toISOString() }, now);
   return olympicsBoard();
 }
 
@@ -70,6 +85,66 @@ export async function saveOlympicsSetup(input: SetupInput, now: Date): Promise<O
   await requireUnlocked();
   await saveSetting(SETUP_KEY, input, now);
   return olympicsBoard();
+}
+
+/* ── The matches ──────────────────────────────────────────────────────────────────────────────── */
+
+const played = (sport: OlympicsBoard["sports"][number]): Rules => {
+  const rules = rulesOf(sport);
+  if (!rules) throw new ServiceError(404, "Cabang ini tidak punya pencatat skor. Isi juaranya saja.");
+  return rules;
+};
+
+/** Who is in which pool (heat, for renang), until the first match begins. */
+export async function savePools({ viewer }: MainWamContext, { sportId, pools }: PoolsInput, now: Date): Promise<OlympicsBoard> {
+  await requireUnlocked();
+  const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
+  const { sport, play } = sportOf(sports, sportId);
+  played(sport);
+  if (pools.flat().some(id => !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+  if (!poolsOpen(play)) throw new ServiceError(409, "Pertandingan sudah dimulai, jadi pembagiannya tidak bisa diubah.");
+  await saveSetting(poolsKey(sportId), { pools, by: viewer.id, at: now.toISOString() }, now);
+  return olympicsBoard();
+}
+
+/**
+ * A match as the phone at the court has it: the score, the clock and whether it is over. Only on top of the save it knows
+ * (`rev`), or of its own (`device`: the answer got lost on a weak signal), so a second phone never takes points away unseen.
+ */
+export async function saveBout({ viewer }: MainWamContext, input: BoutInput, now: Date): Promise<Bout> {
+  const { sportId, slot, rev, device, teams, marks, order, elapsed, running, done } = input;
+  const key = boutKey(sportId, slot);
+  const [, groups, { sports }, current] = await Promise.all([requireUnlocked(), scoreGroups(), readOlympics(), db().from("pw_settings").select("value").eq("key", key).maybeSingle()]);
+  if (current.error) databaseError(current.error);
+  const { sport, play } = sportOf(sports, sportId);
+  const rules = played(sport);
+  if (!(SLOTS[rules.kind] as readonly string[]).includes(slot)) throw new ServiceError(404, "Pertandingan tidak ditemukan. Muat ulang halaman.");
+  if (teams.length) {
+    if (!play.pools) throw new ServiceError(409, "Atur pembagian pool dulu.");
+    if (teams.some(id => !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+    if (isPoolSlot(slot) && teams.join() !== expectedTeams(play, slot)?.join()) throw new ServiceError(409, "Pembagian pool baru diubah. Muat ulang halaman.");
+    if (rules.kind === "skor" && (teams.length !== 2 || (order ? order.length !== 2 : marks.some(mark => mark === null || mark > MARK_MAX)))) throw new ServiceError(422, "Skor tidak bisa dibaca. Muat ulang halaman.");
+    const problem = done && !order ? finishProblem(rules, marks) : null;
+    if (problem) throw new ServiceError(422, problem);
+  }
+  const before = (current.data as { value?: { rev?: number; device?: string } } | null)?.value;
+  const last = before?.rev ?? 0;
+  const clash = () => new ServiceError(409, "Pertandingan ini baru diubah di HP lain. Angkanya sudah disamakan.");
+  if (last !== rev && before?.device !== device) throw clash();
+  const bout: Bout = { rev: last + 1, teams, marks, ...(order && { order }), elapsed, at: running && teams.length ? now.getTime() : null, done: done && teams.length > 0 };
+  const row = { key, value: { ...bout, device, by: viewer.id }, updated_at: now.toISOString() };
+  // The database compares `rev` once more: of two saves at the same moment only one goes through.
+  if (before) {
+    const { data, error } = await db().from("pw_settings").update(row).eq("key", key).eq("value->>rev", String(last)).select("key");
+    if (error) databaseError(error);
+    if (!data?.length) throw clash();
+  } else {
+    const { error } = await db().from("pw_settings").insert(row);
+    if (error?.code === "23505") throw clash();
+    if (error) databaseError(error);
+  }
+  everyone.clear();
+  return bout;
 }
 
 /* ── Nilai manual ─────────────────────────────────────────────────────────────────────────────── */
@@ -88,7 +163,7 @@ async function manualRows(): Promise<ManualRow[]> {
 export async function manualBoard(): Promise<ManualBoard> {
   const [groups, sessions, { lock }, rows] = await Promise.all([scoreGroups(), allSessionsReal(), awardState(), manualRows()]);
   // The Workshop by its name in the rundown, which only the panitia read here.
-  const titles: Record<ManualKey, string> = { olympics: "WAM Olympics", workshop: sessions.data.find(session => isWorkshop(session.title))?.title ?? "Workshop" };
+  const titles: Record<ManualKey, string> = { olympics: EVENT_NAME, workshop: sessions.data.find(session => isWorkshop(session.title))?.title ?? "Workshop" };
   return {
     groups, locked: !!lock,
     items: MANUAL_KEYS.map(key => ({ key, title: titles[key], values: Object.fromEntries(rows.filter(row => row.reason === MANUAL_REASON[key]).map(row => [row.group_id, row.points])) })),

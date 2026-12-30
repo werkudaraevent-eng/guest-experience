@@ -77,7 +77,7 @@ describe("Tanya Moxy: tools per role", () => {
     expect(await toolsOf(PEOPLE.peserta, { leaderboardOpen: async () => true })).toContain("klasemen");
   });
 
-  it("a Navigator WAM has the agenda and Catatanku, no points, misi, kelompok, klasemen or Award Night table", async () => {
+  it("a Navigator WAM has the agenda and Catatanku, no points, misi, kelompok, klasemen or Awarding Night table", async () => {
     const names = await toolsOf(PEOPLE.navigator, { leaderboardOpen: async () => true });
     expect(names).toContain("agenda");
     expect(names).toContain("catatanku");

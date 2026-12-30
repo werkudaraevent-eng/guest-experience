@@ -19,7 +19,7 @@ export default async function OperasiAdminPage() {
   // A failure shows the page's own notice (OperasiAdmin without data), not a broken page.
   const [initial, award] = await Promise.all([loadOperasi().catch(() => null), awardScreenPath().then(loadAward).catch(() => null)]);
   return <WamAcaraFrame current="operasi">
-    <PageHeader crumbs={wamAcaraCrumbs("operasi")} title="Moderasi & Acara" subtitle="Foto dan komentar yang dilaporkan, klasemen dan Award Night, WAM Wrapped, dan tugas Navigator WAM." />
+    <PageHeader crumbs={wamAcaraCrumbs("operasi")} title="Moderasi & Acara" subtitle="Foto dan komentar yang dilaporkan, klasemen dan Awarding Night, WAM Wrapped, dan tugas Navigator WAM." />
     <OperasiAdmin initial={initial} award={award} />
   </WamAcaraFrame>;
 }

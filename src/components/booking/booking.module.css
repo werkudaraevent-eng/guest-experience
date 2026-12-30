@@ -1,38 +1,23 @@
 /*
- * Booking Kantor (/booking): its own look, apart from WAM and the guest pages.
- * 11 Nov 2026, "Netral + teal" (the owner's pick after the warm cream look did not fit): the
- * neutral, calm look of the booking tools people already know (Google Calendar, Outlook, Robin):
- * cool white and slate, one colour for actions and for what is the person's own (teal), green for
- * free, grey for taken (a booked room is not an error; red stays for errors and cancelling).
- * Inter, already in the app. Status is always a colour AND a word; 44px targets; 150–200ms.
- * Tokens are --bk-* only.
+ * Booking Ruangan's Kelola and sign-in pages. Since 30 Des 2026 in Pra WAM's colours (the owner):
+ * every --bk-* token is one of Pra WAM's, so these pages follow WAM's theme and the person's light or
+ * dark; they sit inside Pra WAM's .app (RoomFrame, or a wrapper on the sign-in pages). The other
+ * screens use Pra WAM's own components. Status is always a colour AND a word; 44px targets.
  */
 .app {
-  --bk-bg: #f8fafc; --bk-surface: #fff; --bk-sunk: #f1f5f9; --bk-ink: #0f172a; --bk-soft: #475569; --bk-line: #e2e8f0;
-  --bk-accent: #0f766e; --bk-accent-hover: #115e59; --bk-accent-soft: #e6f4f2; --bk-on-accent: #fff;
-  --bk-mine: #0f766e; --bk-mine-soft: #e6f4f2;
-  --bk-free: #047857; --bk-free-soft: #ecfdf5; --bk-busy: #b91c1c; --bk-busy-soft: #fef2f2;
-  --bk-warn: #92400e; --bk-warn-soft: #fef3c7; --bk-past: #f1f5f9;
-  --bk-taken: #e2e8f0; --bk-taken-ink: #1e293b; --bk-taken-soft: #f1f5f9; --bk-taken-text: #475569;
+  --bk-bg: var(--pw-app); --bk-surface: var(--pw-surface); --bk-sunk: var(--pw-page); --bk-ink: var(--pw-text); --bk-soft: var(--pw-muted); --bk-line: var(--pw-line);
+  --bk-accent: var(--pw-primary); --bk-accent-hover: var(--pw-primary-hover); --bk-accent-soft: var(--pw-primary-soft); --bk-on-accent: var(--pw-on-primary);
+  --bk-mine: var(--pw-primary); --bk-mine-soft: var(--pw-primary-soft);
+  --bk-free: var(--pw-success); --bk-free-soft: var(--pw-success-soft); --bk-busy: var(--pw-danger); --bk-busy-soft: var(--pw-danger-soft);
+  --bk-warn: var(--pw-warning); --bk-warn-soft: var(--pw-warning-soft); --bk-past: var(--pw-page);
+  --bk-taken: color-mix(in srgb, var(--pw-muted) 28%, var(--pw-surface)); --bk-taken-ink: var(--pw-text); --bk-taken-soft: var(--pw-app); --bk-taken-text: var(--pw-muted);
   --bk-radius: 14px; --bk-radius-sm: 10px;
-  --bk-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 12px rgba(15, 23, 42, .04);
+  --bk-shadow: var(--pw-shadow-card);
   --bk-fast: 160ms;
-  min-height: 100dvh; background: var(--bk-bg); color: var(--bk-ink);
-  font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; line-height: 1.5;
-}
-@media (prefers-color-scheme: dark) {
-  .app {
-    --bk-bg: #0b1120; --bk-surface: #111827; --bk-sunk: #1e293b; --bk-ink: #f1f5f9; --bk-soft: #a5b4c6; --bk-line: #263244;
-    --bk-accent: #2dd4bf; --bk-accent-hover: #5eead4; --bk-accent-soft: #10302d; --bk-on-accent: #04201d;
-    --bk-mine: #2dd4bf; --bk-mine-soft: #10302d;
-    --bk-free: #6ee7b7; --bk-free-soft: #0c2a20; --bk-busy: #fca5a5; --bk-busy-soft: #3a1717;
-    --bk-warn: #fcd34d; --bk-warn-soft: #33280c; --bk-past: #1a2333;
-    --bk-taken: #334155; --bk-taken-ink: #f1f5f9; --bk-taken-soft: #1e293b; --bk-taken-text: #cbd5e1;
-    --bk-shadow: none;
-  }
+  color: var(--bk-ink); font-family: var(--pw-body); font-size: 1rem; line-height: 1.5;
 }
 .app button:not(:disabled), .app a, .app label { cursor: pointer; }
-.app h1, .app h2, .app h3 { font-family: inherit; color: var(--bk-ink); letter-spacing: -.01em; line-height: 1.25; }
+.app h1, .app h2, .app h3 { font-family: var(--pw-display); color: var(--bk-ink); letter-spacing: -.01em; line-height: 1.25; }
 .app h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -.02em; }
 .app h2 { font-size: 1.125rem; font-weight: 700; }
 .app h3 { font-size: 1rem; font-weight: 600; }
@@ -40,34 +25,14 @@
 .app :focus-visible { outline: 3px solid var(--bk-accent); outline-offset: 2px; }
 .app main { min-height: 0; }
 
-/* Frame */
-/* No backdrop-filter here: it would make the phone's fixed bottom menu (inside .top) stick to the header instead. */
-.top { position: sticky; top: 0; z-index: 10; background: var(--bk-bg); border-bottom: 1px solid var(--bk-line); }
-.topInner { max-width: 70rem; margin: 0 auto; padding: .625rem 1.25rem; display: flex; align-items: center; gap: 1rem; }
-.brand { display: flex; align-items: center; gap: .625rem; font-weight: 700; font-size: 1.0625rem; color: var(--bk-ink) !important; text-decoration: none; }
-.brandMark { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 11px; background: var(--bk-accent); color: var(--bk-on-accent); }
-.nav { display: flex; gap: .25rem; margin-left: auto; padding: .25rem; border-radius: 14px; background: var(--bk-sunk); }
-.navLink { min-height: 44px; padding: .5rem .875rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: 11px; color: var(--bk-soft) !important; text-decoration: none; font-weight: 700; font-size: .9375rem; transition: background-color var(--bk-fast), color var(--bk-fast); }
-.navLink:hover { color: var(--bk-ink) !important; }
-.navLink[aria-current="page"] { background: var(--bk-surface); color: var(--bk-accent) !important; box-shadow: var(--bk-shadow); }
-.who { display: flex; align-items: center; gap: .625rem; color: var(--bk-soft); font-size: .9375rem; font-weight: 600; }
-.avatar { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; background: var(--bk-mine-soft); color: var(--bk-mine); font-weight: 700; font-size: .875rem; }
-.out { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--bk-line); border-radius: 12px; background: var(--bk-surface); color: var(--bk-soft); transition: color var(--bk-fast), border-color var(--bk-fast); }
-.out:hover { color: var(--bk-busy); border-color: var(--bk-busy); }
-.page { max-width: 70rem; margin: 0 auto; padding: 1.75rem 1.25rem 7rem; display: flex; flex-direction: column; gap: 1.5rem; }
+/* Page */
+.page { display: flex; flex-direction: column; gap: 1.5rem; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; }
 .lead { color: var(--bk-soft); margin-top: .25rem; }
 .section { display: flex; flex-direction: column; gap: .875rem; }
 .section h2 { display: flex; align-items: center; gap: .5rem; }
-.titleIcon { color: var(--bk-mine); }
 @media (max-width: 720px) {
-  .who > span:not(.avatar) { display: none; }
-  .topInner { padding: .5rem 1rem; }
-  .nav { position: fixed; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); margin: 0; padding: .375rem; background: var(--bk-surface); border: 1px solid var(--bk-line); border-radius: 20px; box-shadow: 0 8px 28px rgba(15, 23, 42, .12); justify-content: space-around; z-index: 10; }
-  .navLink { flex: 1; flex-direction: column; gap: .125rem; font-size: .75rem; padding: .375rem .25rem; justify-content: center; border-radius: 14px; }
-  .navLink[aria-current="page"] { background: var(--bk-accent-soft); box-shadow: none; }
-  .who { margin-left: auto; }
-  .page { padding: 1.25rem 1rem 8rem; gap: 1.25rem; }
+  .page { gap: 1.25rem; }
 }
 
 /* Buttons: solid colour, a colour shift on hover (Flat Design), never a moving layout */
@@ -82,26 +47,10 @@
 .iconBtn:hover { background: var(--bk-sunk); }
 .iconBtn[aria-disabled="true"] { opacity: .35; pointer-events: none; }
 
-/* Home */
-.hello { padding: 1.5rem; border-radius: 22px; background: var(--bk-accent); color: var(--bk-on-accent); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-.app .hello h1 { color: inherit; }
-.hello p { opacity: .92; margin-top: .25rem; }
-.helloBtn { composes: btn; background: var(--bk-surface); color: var(--bk-accent) !important; }
-.helloBtn:hover:not(:disabled) { background: var(--bk-accent-soft); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .875rem; list-style: none; margin: 0; padding: 0; }
-.tile { position: relative; min-height: 9rem; padding: 1.125rem; display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; border-radius: var(--bk-radius); background: var(--bk-surface); border: 1px solid var(--bk-line); box-shadow: var(--bk-shadow); color: var(--bk-ink) !important; text-decoration: none; transition: border-color var(--bk-fast), background-color var(--bk-fast); }
-a.tile:hover { border-color: var(--bk-accent); background: color-mix(in srgb, var(--bk-accent-soft) 35%, var(--bk-surface)); }
-.tileIcon { width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 14px; background: var(--bk-accent-soft); color: var(--bk-accent); }
-.tileName { font-weight: 700; font-size: 1.0625rem; }
-.tileHint { color: var(--bk-soft); font-size: .875rem; }
-.tileArrow { position: absolute; top: 1.125rem; right: 1.125rem; color: var(--bk-accent); }
-.tileSoon { background: var(--bk-sunk); box-shadow: none; border-style: dashed; }
-.tileSoon .tileIcon { background: var(--bk-past); color: var(--bk-soft); }
 
 /* Chips: a colour and a word, never colour alone */
 .chip { display: inline-flex; align-items: center; gap: .375rem; padding: .3rem .7rem; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--bk-past); color: var(--bk-soft); white-space: nowrap; align-self: flex-start; justify-self: start; }
 .chipFree { composes: chip; background: var(--bk-free-soft); color: var(--bk-free); }
-.chipBusy { composes: chip; background: var(--bk-busy-soft); color: var(--bk-busy); }
 .chipWarn { composes: chip; background: var(--bk-warn-soft); color: var(--bk-warn); }
 .chipTaken { composes: chip; background: var(--bk-taken-soft); color: var(--bk-taken-text); }
 .chipInfo { composes: chip; background: var(--bk-accent-soft); color: var(--bk-accent); }
@@ -116,9 +65,7 @@ a.tile:hover { border-color: var(--bk-accent); background: color-mix(in srgb, va
 /* Room cards */
 .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr)); gap: 1rem; list-style: none; margin: 0; padding: 0; }
 .room { padding: 1.125rem; display: flex; flex-direction: column; gap: .875rem; border-radius: var(--bk-radius); background: var(--bk-surface); border: 1px solid var(--bk-line); box-shadow: var(--bk-shadow); }
-.roomHead { display: flex; align-items: flex-start; gap: .875rem; }
 .roomIcon { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 14px; background: var(--bk-accent-soft); color: var(--bk-accent); }
-.roomTitle { flex: 1; min-width: 0; }
 .facts { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: .25rem 0 0; padding: 0; list-style: none; color: var(--bk-soft); font-size: .875rem; }
 .facts li { display: inline-flex; align-items: center; gap: .3rem; }
 .legend { display: flex; flex-wrap: wrap; gap: .375rem 1.125rem; color: var(--bk-soft); font-size: .8125rem; font-weight: 600; }
@@ -129,22 +76,7 @@ a.tile:hover { border-color: var(--bk-accent); background: color-mix(in srgb, va
 .swMine { composes: swatch; background: var(--bk-mine); }
 .swPast { composes: swatch; background: repeating-linear-gradient(135deg, var(--bk-past) 0 3px, var(--bk-sunk) 3px 6px); box-shadow: inset 0 0 0 1px var(--bk-line); }
 .empty { color: var(--bk-soft); font-size: .9375rem; padding: .5rem .625rem; border-radius: 10px; background: var(--bk-bg); }
-.roomOff { composes: room; background: var(--bk-sunk); box-shadow: none; }
-.roomOff .roomIcon { background: var(--bk-past); color: var(--bk-soft); }
-.roomFoot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 
-/* Finder: day, start, length, people (time first) */
-.finder { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; border-radius: var(--bk-radius); background: var(--bk-surface); border: 1px solid var(--bk-line); box-shadow: var(--bk-shadow); }
-.finderDay { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 1px solid var(--bk-line); }
-.finderRow { display: grid; grid-template-columns: minmax(8rem, 10rem) 1fr auto; gap: 1rem; align-items: end; }
-.segments { display: flex; gap: .25rem; padding: .25rem; border-radius: 14px; background: var(--bk-sunk); }
-.segment { flex: 1; min-height: 40px; padding: 0 .5rem; border: 0; border-radius: 10px; background: none; color: var(--bk-soft); font-weight: 700; white-space: nowrap; transition: background-color var(--bk-fast), color var(--bk-fast); }
-.segment:hover { color: var(--bk-ink); }
-.segment[aria-pressed="true"] { background: var(--bk-surface); color: var(--bk-accent); box-shadow: var(--bk-shadow); }
-.stepper { display: flex; align-items: center; gap: .5rem; }
-.stepper .iconBtn:disabled { opacity: .4; cursor: not-allowed; }
-.stepperValue { min-width: 3.5rem; text-align: center; font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
-@media (max-width: 720px) { .finderRow { grid-template-columns: 1fr; } }
 
 /* Grid: rooms down, 07–22 across */
 .gridScroll { overflow-x: auto; border-radius: var(--bk-radius); border: 1px solid var(--bk-line); background: var(--bk-surface); }
@@ -192,8 +124,9 @@ a.tile:hover { border-color: var(--bk-accent); background: color-mix(in srgb, va
 @media (max-width: 560px) { .item { grid-template-columns: auto 1fr; } .item.itemRow { grid-template-columns: 1fr auto; } .itemActs { grid-column: 1 / -1; justify-content: flex-start; } }
 
 /* Kelola */
-.tabs { display: flex; gap: .25rem; padding: .25rem; overflow-x: auto; border-radius: 14px; background: var(--bk-sunk); }
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border-radius: 14px; background: var(--bk-sunk); }
 .tab { min-height: 44px; padding: .5rem .875rem; display: inline-flex; align-items: center; gap: .5rem; flex: none; border-radius: 11px; color: var(--bk-soft) !important; text-decoration: none; font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: background-color var(--bk-fast), color var(--bk-fast); }
+@media (max-width: 560px) { .tabs { display: grid; grid-template-columns: 1fr 1fr; } .tab { padding-inline: .5rem; gap: .375rem; font-size: .8125rem; } .tab svg { flex: none; } }
 .tab:hover { color: var(--bk-ink) !important; }
 .tab[aria-current="page"] { background: var(--bk-surface); color: var(--bk-accent) !important; box-shadow: var(--bk-shadow); }
 .addRow { padding: 1rem; display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; border-radius: var(--bk-radius); background: var(--bk-surface); border: 1px solid var(--bk-line); }

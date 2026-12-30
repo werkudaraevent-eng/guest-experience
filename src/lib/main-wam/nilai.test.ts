@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETUP, manualSchema, olympicsDone, olympicsResults, olympicsRows, parseOlympics, resultKey, resultSchema, SETUP_KEY, setupSchema, type Winners } from "./nilai";
+import { NO_PLAY } from "./lomba";
 import { isOlympicsSession } from "./olympics-session";
 
 /* WAM Olympics: the juara of each sport add up to three juara umum, the only ones with points. */
@@ -34,7 +35,7 @@ describe("juara umum", () => {
   });
 });
 
-describe("Hasil WAM Olympics, for everyone", () => {
+describe("Hasil Gelanggang Nusantara, for everyone", () => {
   it("counts gold, silver and bronze per kelompok, names who won each sport, and carries no Klasemen points", () => {
     const results = olympicsResults(groups, board([A, B, null], [null, null, null]).sports);
     expect(results.table.slice(0, 3)).toEqual([
@@ -48,8 +49,8 @@ describe("Hasil WAM Olympics, for everyone", () => {
   });
 
   it("is opened from the session the sports are played in", () => {
-    for (const title of ["Werkudara Got Talent: Sport", "Sport Pagi: WAM Olympics"]) expect(isOlympicsSession(title), title).toBe(true);
-    for (const title of ["Team Building: The Time Bank Race", "Transportasi ke hotel", "Karaoke Night"]) expect(isOlympicsSession(title), title).toBe(false);
+    for (const title of ["Werkudara Got Talent: Gelanggang Nusantara", "Werkudara Got Talent: Sport", "Sport Pagi: WAM Olympics"]) expect(isOlympicsSession(title), title).toBe(true);
+    for (const title of ["Team Building: Jatim Park Time Bank Race", "Transportasi ke hotel", "Karaoke Night"]) expect(isOlympicsSession(title), title).toBe(false);
   });
 });
 
@@ -66,7 +67,7 @@ describe("what is saved and sent", () => {
       { key: SETUP_KEY, value: { points: [90, 60, 30], sports: [{ id: "lari", name: "Lari" }, { id: "voli", name: "Voli" }] } },
       { key: resultKey("lari"), value: { winners: [A, B, null], by: "x" } }, { key: resultKey("voli"), value: { winners: "rusak" } }, { key: resultKey("renang"), value: { winners: [C, D, E] } },
     ]);
-    expect(sports).toEqual([{ id: "lari", name: "Lari", winners: [A, B, null] }, { id: "voli", name: "Voli", winners: [null, null, null] }]);
+    expect(sports).toEqual([{ id: "lari", name: "Lari", winners: [A, B, null], typed: true, play: NO_PLAY }, { id: "voli", name: "Voli", winners: [null, null, null], typed: false, play: NO_PLAY }]);
   });
 
   it("refuses one kelompok twice in a sport, points out of order, sports with one name, and points past the most", () => {

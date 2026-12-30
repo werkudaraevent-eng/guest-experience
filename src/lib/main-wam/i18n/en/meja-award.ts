@@ -4,7 +4,7 @@ export const enMejaAward = {
   "mejaAward.mySeat": "Table {table} · seat {seat}",
   "mejaAward.none": "The committee has not set your table yet.",
   "mejaAward.open": "See the table plan",
-  "mejaAward.sheet": "Award Night table plan",
+  "mejaAward.sheet": "Awarding Night table plan",
   "mejaAward.stage": "Stage",
   "mejaAward.dance": "Dance floor",
   "mejaAward.entrance": "Entrance",

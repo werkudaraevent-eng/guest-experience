@@ -1,5 +1,5 @@
 import { samplePeople, sampleSessionIds } from "../sample";
-import { letterCells, cellOrder } from "./mosaic";
+import { boldCells, fillOrder, MOSAIC_GOAL, stageFor } from "./mosaic-stages";
 import { HEART, type ReactionCount } from "./reactions";
 import { demoPicture } from "./viewer";
 import type { TaggedPhoto } from "./tagged";
@@ -80,20 +80,17 @@ export const sampleSessionCounts: SessionCount[] = [
 /** "Semua sesi · 486 foto" in the sheet and the gallery. */
 export const SAMPLE_TOTAL = 486;
 
-/** The prototype's Mozaik grid (M06: 50 × 36 = 1.800 cells). */
-export const SAMPLE_MOSAIC_GRID = { columns: 50, rows: 36 } as const;
-
 /**
- * A Mozaik filled to `share` of its cells (M06: 312 of 600, 52%), in the real fill order, with
- * `mine` of the viewer's photos in it (4 at 52%). Tiles have no picture (placeholders), or with `pictures` a small
- * coloured gradient each (dev preview: so the letters stand out the way real photos make them stand out).
+ * A Mozaik with `share` of its goal in (M06: 1,048 of 2,016, 52%), on the grid of its stage and in the real fill order (the
+ * letters first), with `mine` of the viewer's photos in it (4 at 52%). Tiles have no picture (placeholders), or with
+ * `pictures` one of the sample pictures each.
  */
-export function sampleMosaic(share = 0.52, mine = 4, grid: { columns: number; rows: number } = SAMPLE_MOSAIC_GRID, pictures = true): MosaicManifest {
-  const { columns, rows } = grid;
-  const total = columns * rows;
+export function sampleMosaic(share = 0.52, mine = 4, pictures = true): MosaicManifest {
+  const total = MOSAIC_GOAL;
   const filled = Math.round(total * share);
-  const order = cellOrder(columns, rows, "WAM 2026");
-  const cells = letterCells(columns, rows, "WAM 2026");
+  const { columns, rows } = stageFor(filled);
+  const cells = boldCells({ columns, rows });
+  const order = fillOrder({ columns, rows }, cells, "WAM 2026");
   // Mine: spread over the letters, as the prototype numbers them (W, A, 2, 6).
   const placed = order.slice(0, filled);
   const letterPlaced = placed.filter(cell => cells[cell] !== ".");

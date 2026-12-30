@@ -14,7 +14,7 @@ const publicPages = {
 };
 
 describe("the front page names no guest page", () => {
-  // 19 Nov 2026: the front page opens the apps behind a sign-in (WAM, Booking Kantor, Journey
+  // 19 Nov 2026: the front page opens the apps behind a sign-in (WAM, Booking Ruangan, Journey
   // Admin). What guests were sent (invitations, Welcome, handbooks) stays unnamed and unlinked.
   it.each(Object.keys(publicPages))("%s links to no guest page", file => {
     expect(/["'`]\/(welcome|e|friday-sharing|your-visit)[/"'`?]/.test(publicPages[file as keyof typeof publicPages])).toBe(false);

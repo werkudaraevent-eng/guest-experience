@@ -152,7 +152,7 @@ export const idMomen = {
   "momen.mos.fullscreen": "Layar penuh",
   "momen.mos.markMine": "Tandai fotoku",
   "momen.mos.marked": "Fotoku ditandai",
-  "momen.mos.intro": "Setiap foto yang dikirim ke Momen menjadi satu kotak. Semua foto peserta membentuk mozaik WAM 2026.",
+  "momen.mos.intro": "Foto dari Momen, misi, game, dan galeri acara masing-masing menjadi satu kotak. Semuanya membentuk mozaik WAM 2026.",
   "momen.mos.statFilled": "foto terkumpul",
   "momen.mos.statMine": "fotoku",
   "momen.mos.statPeople": "peserta ikut",

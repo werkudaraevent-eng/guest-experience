@@ -156,14 +156,14 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   /* M06: Mozaik, with Fotoku (own photos; a small row under the mosaic). */
   const mozaik = mainWamPath.mosaic();
   switch (layar) {
-    case "M06": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4, undefined, true)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
-    case "M06-fotoku": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4, undefined, true)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo own={sampleGalleryMine} ownTotal={sampleGalleryMine.length} />);
-    case "M06-fotoku-status": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4, undefined, true)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo
+    case "M06": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
+    case "M06-fotoku": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo own={sampleGalleryMine} ownTotal={sampleGalleryMine.length} />);
+    case "M06-fotoku-status": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo
       own={sampleGalleryMine.map((photo, index) => (index === 0 ? { ...photo, status: "ditinjau" as const } : index === 1 ? { ...photo, status: "disembunyikan" as const } : photo))} ownTotal={sampleGalleryMine.length} />);
-    case "M06-tandai": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4, undefined, true)} mark title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
+    case "M06-tandai": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 4)} mark title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
     case "M06-tandai-kosong": return at(mozaik, <Mosaic initial={sampleMosaic(0.52, 0)} mark title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
     case "M06-memuat": return at(mozaik, <MosaicSkeleton />);
-    case "M06-lengkap": return at(mozaik, <Mosaic initial={sampleMosaic(1, 4, undefined, true)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
+    case "M06-lengkap": return at(mozaik, <Mosaic initial={sampleMosaic(1, 4)} mark={false} title={t(lang, "momen.mos.title", { name: "WAM 2026" })} demo />);
   }
 
   /* U01–U05, O04: the camera at Team building (15.20). */

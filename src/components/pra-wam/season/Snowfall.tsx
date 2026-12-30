@@ -27,7 +27,8 @@ const LIGHT = flakes(7, 16);
  * Theme Natal (3 Des 2026): snow falls when the app opens, a short heavier fall, then keeps falling
  * lightly and slowly, so the app feels cold without getting in the way; it never catches a tap.
  * It falls with "reduce motion" too (asked for on 3 Des 2026); in the app each person can turn it
- * off in Pengaturan → Tampilan → Salju turun. `tv`: the office board, which nobody operates.
+ * off in Pengaturan → Tampilan → Salju turun, and WAM 2026's own "Kurangi gerak" stops it there
+ * (season.module.css). `tv`: the office board, which nobody operates.
  */
 export function Snowfall({ tv = false, apples = false }: { tv?: boolean; /** A few small apples among the flakes: a nod to Batu, the apple town where WAM is held. */ apples?: boolean }) {
   const [phase, setPhase] = useState<"off" | "burst" | "light">("off");

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, ScanFace, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -10,6 +10,7 @@ import type { FieldView } from "@/lib/main-wam/access";
 import type { FieldAction, FieldBoard, FieldItem, FieldReview } from "@/lib/main-wam/lapangan";
 import type { AttentionItem } from "@/lib/main-wam/panitia/attention";
 import { clock } from "@/lib/main-wam/panitia/format";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useServerState } from "./api";
 import { RankingSwitch } from "./RankingSwitch";
@@ -17,18 +18,19 @@ import css from "./field.module.css";
 
 /** Every control, one tap away. The count is what waits for a person there. */
 const MENU: { key: string; label: string; icon: IconProp; href: string; review?: FieldReview["key"] }[] = [
-  { key: "gts", label: "Game di kereta", icon: <Compass />, href: mainWamPath.gameControl("gts") },
+  { key: "gts", label: "Games on Board", icon: <Compass />, href: mainWamPath.gameControl("gts") },
   { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
   { key: "karaoke", label: "Karaoke", icon: <Mic />, href: mainWamPath.gameControl("karaoke") },
   { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
   { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
   { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
-  { key: "olympics", label: "WAM Olympics", icon: <Medal />, href: mainWamPath.gameControl("olympics") },
+  { key: "olympics", label: EVENT_NAME, icon: <Medal />, href: mainWamPath.gameControl("olympics") },
   { key: "galeri", label: "Unggah ke Galeri", icon: <ImageUp />, href: mainWamPath.teamGallery },
   { key: "moderasi", label: "Moderasi", icon: <Flag />, href: mainWamPath.moderation(), review: "momen" },
 ];
 /** Monitoring only. */
-const COMMITTEE_MENU: { label: string; icon: IconProp; href: string }[] = [
+const COMMITTEE_MENU: { label: string; icon: IconProp; href: string; needs?: "absen" }[] = [
+  { label: "Absen wajah", icon: <ScanFace />, href: mainWamPath.attendanceTablet(), needs: "absen" },
   { label: "Pengumuman", icon: <Megaphone />, href: mainWamPath.announce },
   { label: "Rundown live", icon: <CalendarClock />, href: mainWamPath.rundownLive() },
   { label: "Kelompok", icon: <UsersRound />, href: mainWamPath.groupsManage },
@@ -74,11 +76,13 @@ function GameCard({ item, busy, sample, onAct }: { item: FieldItem; busy: boolea
  * control as a menu that counts what waits (owner, 26 Dec 2026: the lists were too long). Monitoring (Panitia WAM) is the same board with who opened each game, plus the
  * tools only the panitia has. Several people hold it at once, so it reads itself again while it is on screen.
  */
-export function FieldHub({ view, initial, missions = true, attention = [], rankingOpen }: {
+export function FieldHub({ view, initial, missions = true, attendance = false, attention = [], rankingOpen }: {
   view: FieldView;
   initial: FieldBoard;
   /** Module Misi is on: its photos have a control. */
   missions?: boolean;
+  /** Module Absen is on: Monitoring can start a check-in. */
+  attendance?: boolean;
   /** Monitoring only. */
   attention?: AttentionItem[];
   rankingOpen?: boolean;
@@ -153,7 +157,7 @@ export function FieldHub({ view, initial, missions = true, attention = [], ranki
           {attention.map(item => <ListRow key={item.key} leading={<IconBox icon={<Lock />} tone="warning" />} title={item.title} sub={item.sub} href={item.href} />)}
         </List>}
         <ShortcutGrid label="Khusus panitia" className={css.menu}>
-          {COMMITTEE_MENU.map(tile => <ShortcutTile key={tile.href} {...tile} />)}
+          {COMMITTEE_MENU.filter(tile => attendance || tile.needs !== "absen").map(({ label, icon, href }) => <ShortcutTile key={href} label={label} icon={icon} href={href} />)}
         </ShortcutGrid>
         {rankingOpen !== undefined && <RankingSwitch initial={rankingOpen} />}
       </section>}

@@ -2,6 +2,7 @@ import "server-only";
 import { KUIS_AGENDA_MIGRATION } from "@/lib/main-wam/kuis/admin";
 import type { QuizPhase } from "@/lib/main-wam/kuis/types";
 import { createPrivilegedClient } from "../../supabase/admin";
+import { adhocIds } from "../absen-dadakan";
 import { mwFail, mwMissing } from "../errors";
 import { ServiceError } from "../../config";
 import { isId, notFound } from "./store";
@@ -20,12 +21,13 @@ export type QuizAgenda = { migrated: boolean; sessionId: string | null; sessions
 /** Admin: the item this quiz is tied to, and the rundown to choose from (the sessions, earliest first). */
 export async function quizAgenda(quizId: string): Promise<QuizAgenda> {
   if (!isId(quizId)) throw notFound();
-  const [quiz, sessions] = await Promise.all([
+  const [quiz, sessions, adhoc] = await Promise.all([
     db().from("mw_quizzes").select("id,session_id").eq("id", quizId).maybeSingle(),
     db().from("mw_sessions").select("id,title,starts_at,status").eq("kind", "sesi").neq("status", "batal").order("starts_at").limit(200),
+    adhocIds(),
   ]);
   if (sessions.error) mwFail(sessions.error);
-  const list = ((sessions.data ?? []) as { id: string; title: string; starts_at: string; status: string }[]).map(row => ({ id: row.id, title: row.title, startsAt: row.starts_at, status: row.status }));
+  const list = ((sessions.data ?? []) as { id: string; title: string; starts_at: string; status: string }[]).filter(row => !adhoc.has(row.id)).map(row => ({ id: row.id, title: row.title, startsAt: row.starts_at, status: row.status }));
   if (quiz.error) {
     if (mwMissing(quiz.error)) {
       // The column is not there yet: the quiz exists, nothing is tied.

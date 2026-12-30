@@ -15,7 +15,7 @@ export type RecapGame = (typeof RECAP_GAMES)[number];
 export const isRecapGame = (value: unknown): value is RecapGame => (RECAP_GAMES as readonly unknown[]).includes(value);
 
 export const RECAP_TITLES: Record<RecapGame, string> = {
-  "guess-the-spot": "Game di kereta",
+  "guess-the-spot": "Games on Board",
   "night-bingo": "BNS Bingo Thriller",
   karaoke: "Karaoke Night",
   wahana: "Jatim Park Time Bank Race",

@@ -44,9 +44,9 @@ export function AdminSchedule({ date, today, dates, rooms, bookings, people, meI
       <button type="button" className={css.btn} disabled={!first} onClick={() => first && setForm({ draft: draft("", first) })}><CalendarPlus size={18} aria-hidden />Booking atas nama</button>
     </div>
     <div className={css.dateBar}>
-      <Link href={bookingPath.manage(shift(date, -1))} className={css.iconBtn} aria-label="Hari sebelumnya"><ChevronLeft size={20} aria-hidden /></Link>
+      <Link href={bookingPath.manage(shift(date, -1))} onClick={() => setSaved(null)} className={css.iconBtn} aria-label="Hari sebelumnya"><ChevronLeft size={20} aria-hidden /></Link>
       <span className={css.dateName}>{date === today && <span className={css.dateToday}>Hari ini · </span>}{dayLabel(date)}</span>
-      <Link href={bookingPath.manage(shift(date, 1))} className={css.iconBtn} aria-label="Hari berikutnya"><ChevronRight size={20} aria-hidden /></Link>
+      <Link href={bookingPath.manage(shift(date, 1))} onClick={() => setSaved(null)} className={css.iconBtn} aria-label="Hari berikutnya"><ChevronRight size={20} aria-hidden /></Link>
       <input type="date" className={css.dateInput} aria-label="Pilih tanggal" value={date} onChange={event => event.target.value && router.push(bookingPath.manage(event.target.value))} />
       {date !== today && <Link href={bookingPath.manage()} className={css.btnQuiet}>Hari ini</Link>}
     </div>

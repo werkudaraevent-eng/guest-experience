@@ -10,6 +10,7 @@ import type { RundownChange } from "@/lib/main-wam/types";
 import { newQrToken } from "@/lib/pra-wam/attendance";
 import { mainWamPath } from "@/lib/routes";
 import { isSupabaseConfigured, ServiceError } from "../../config";
+import { adhocIds } from "../absen-dadakan";
 import { mwMissing, type Read } from "../errors";
 import { trySendMainWamNote } from "../notes";
 import { mainWamSettingsState } from "../settings";
@@ -50,15 +51,16 @@ async function usageOf(ids?: readonly string[]): Promise<Map<string, SessionUsag
  */
 export async function adminSessions({ usage: withUsage = true }: { usage?: boolean } = {}): Promise<Read<AdminSession[]>> {
   if (!isSupabaseConfigured()) return { data: [], migrated: false };
-  const [{ data, error }, usage, checklists] = await Promise.all([
+  const [{ data, error }, usage, checklists, adhoc] = await Promise.all([
     db().from("mw_sessions").select(`${SESSION_COLUMNS},updated_at`).order("starts_at").order("sort").limit(500),
     withUsage ? usageOf() : null,
     // Only the Rundown page edits checklists; a failed read leaves them out (null), never the rundown.
     withUsage ? adminChecklists().catch(() => null) : null,
+    adhocIds(),
   ]);
   if (error) { if (mwMissing(error)) return { data: [], migrated: false }; adminFail(error); }
   return {
-    data: ((data ?? []) as Record<string, unknown>[]).map(row => {
+    data: ((data ?? []) as Record<string, unknown>[]).filter(row => !adhoc.has(row.id as string)).map(row => {
       const session = sessionFromRow(row);
       const base = { ...session, version: typeof row.updated_at === "string" ? row.updated_at : null, usage: usage?.get(session.id) ?? null };
       return withUsage ? { ...base, checklist: checklists ? checklists.get(session.id) ?? { items: [] } : null } : base;

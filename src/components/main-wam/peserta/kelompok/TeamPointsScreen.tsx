@@ -6,6 +6,7 @@ import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { BINGO_LINE_POINTS } from "@/lib/main-wam/bingo";
 import { number } from "@/lib/main-wam/i18n";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { AVERAGE_EXAMPLE, BINGO_EXAMPLE, RIDE_EXAMPLE, type PointRange, type TeamPointSources } from "@/lib/main-wam/poin-kelompok";
 import css from "./poin-kelompok.module.css";
 
@@ -32,8 +33,8 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
   const photos = side * BINGO_EXAMPLE.points;
 
   const together: Item[] = [
-    ...(bingo ? [{ icon: Camera, name: "BNS DOSE Experience", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
-    ...(rides ? [{ icon: RollerCoaster, name: "The Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
+    ...(bingo ? [{ icon: Camera, name: "BNS Bingo Thriller", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
+    ...(rides ? [{ icon: RollerCoaster, name: "Jatim Park Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
     ...(free ? [{ icon: Images, name: t("poin.tim.free"), note: t("poin.tim.freeSub", { max: n(free.max) }), value: n(free.points) }] : []),
     ...(karaoke ? [{
       icon: MicVocal, name: "Werkudara Got Talent: Karaoke Night", value: upTo(karaoke.max),
@@ -41,7 +42,7 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
       extra: karaoke.bodWeight === null ? undefined : <span className={css.share} aria-hidden><i style={{ flexGrow: karaoke.bodWeight }} /><i style={{ flexGrow: 100 - karaoke.bodWeight }} /></span>,
     }] : []),
     ...votes.map(vote => ({ icon: Vote, name: vote.title, note: t("poin.tim.vote"), value: upTo(vote.max) })),
-    ...(olympics ? [{ icon: Medal, name: "WAM Olympics", note: t("poin.tim.olympics", { one: n(olympics[0]), two: n(olympics[1]), three: n(olympics[2]) }), value: upTo(olympics[0]) }] : []),
+    ...(olympics ? [{ icon: Medal, name: EVENT_NAME, note: t("poin.tim.olympics", { one: n(olympics[0]), two: n(olympics[1]), three: n(olympics[2]) }), value: upTo(olympics[0]) }] : []),
     ...(missionTeam ? [{ icon: Target, name: t("poin.guide.misiKelompok"), note: t("poin.tim.missionTeam"), value: range(missionTeam) }] : []),
   ];
   const alone: Item[] = [

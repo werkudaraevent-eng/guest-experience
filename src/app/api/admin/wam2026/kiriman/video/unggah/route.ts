@@ -5,7 +5,7 @@ import { startWrappedVideo } from "@/lib/server/main-wam/wrapped";
 
 export const dynamic = "force-dynamic";
 
-/** POST {part: video|poster, mime, size, name}: where to upload Wrapped's closing BOD video or its cover, and the token to confirm it with. */
+/** POST {slot?: wrapped|undangan, part: video|poster, mime, size, name}: where to upload Wrapped's closing BOD video (or the invitation's) or its cover, and the token to confirm it with. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();

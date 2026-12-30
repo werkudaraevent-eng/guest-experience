@@ -11,6 +11,7 @@ import { NavigatorCarbonScreen } from "@/components/main-wam/navigator/karbon/Na
 import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { ManualScreen } from "@/components/main-wam/panitia/nilai/ManualScreen";
 import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScreen";
+import { SportScreen } from "@/components/main-wam/panitia/nilai/SportScreen";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
 import { RecapControlScreen } from "@/components/main-wam/game/rekap/RecapControlScreen";
@@ -25,7 +26,7 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, olympicsSample, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -124,13 +125,15 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       const extras = { ...carbonExtraSample, ...(varian === "kosong" ? { rows: [] } : varian === "menunggu" ? { rows: [], storage: "waiting" as const } : {}) };
       return { path: mainWamPath.carbonManage, peran: "panitia", body: <NavigatorCarbonScreen initial={carbonListSample} top={<CarbonExtras initial={extras} canEdit initialSheet={kind} />} /> };
     },
-    // WAM Olympics, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
+    // Gelanggang Nusantara, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
     // Hasil dan rekap satu game. ?varian=jalan (one kelompok done early), habis (time is up, photos still waiting), selesai, diumumkan; -buka opens a kelompok's photos.
     rekap: () => {
       const [state, open] = varian.split("-");
       return { path: mainWamPath.gameResults("bingo"), peran: "panitia", body: <RecapControlScreen initial={sampleRecapBoard("night-bingo", (["jalan", "habis", "selesai", "diumumkan"] as const).find(item => item === state) ?? "selesai")} openTeam={open ? 1 : null} /> };
     },
+    // The matches of one sport. ?varian=badminton (over), renang (not drawn yet), or none (basket, being played).
+    skor: () => { const sportId = varian === "badminton" || varian === "renang" ? varian : "basket"; return { path: mainWamPath.sportControl(sportId), peran: "panitia", body: <SportScreen initial={matchesSample()} sportId={sportId} /> }; },
     nilai: () => ({ path: mainWamPath.manualPoints, peran: "panitia", body: <ManualScreen initial={manualSample} /> }),
   };
   const screen = (screens[layar] ?? screens.hub)();

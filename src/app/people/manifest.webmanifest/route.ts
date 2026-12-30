@@ -2,7 +2,7 @@ import { HR_PATH } from "@/lib/routes";
 
 /*
  * WG People as an installable app ("Tambahkan ke layar utama", 20 Nov 2026): its own name, icon
- * and scope, so it opens full screen at /hr, apart from WAM and Booking Kantor.
+ * and scope, so it opens full screen at /hr, apart from WAM and Booking Ruangan.
  */
 export const dynamic = "force-static";
 

@@ -42,8 +42,8 @@ async function readCore(now: Date): Promise<Core> {
     try { return await promise; } catch { missing.push(name); return null; }
   };
   const [rundown, gts, vote, karaoke, bingo, wahana, jatimPark, free, bns, recaps] = await Promise.all([
-    read("Rundown", shownSessions()), read("Game di kereta", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
-    read("BNS DOSE Experience", layarView("night-bingo", now) as Promise<BingoLayar>), read("The Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), wahanaHours(now.getTime()),
+    read("Rundown", shownSessions()), read("Games on Board", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
+    read("BNS Bingo Thriller", layarView("night-bingo", now) as Promise<BingoLayar>), read("Jatim Park Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), wahanaHours(now.getTime()),
     read("Foto wahana di luar daftar", freeWaiting()),
     // The live view is shared for a few seconds; the button's answer has to show at once.
     bingoHours(now.getTime()),

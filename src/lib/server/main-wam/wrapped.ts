@@ -6,9 +6,9 @@ import { TAGGED_CAP } from "@/lib/main-wam/momen/tagged";
 import { perPersonKg } from "@/lib/main-wam/peserta/carbon";
 import { personalCarbonEstimate } from "@/lib/main-wam/peserta/carbon-saya";
 import {
-  EMPTY_WRAPPED_VIDEO, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, summarizeAttendance, teamPlace, topPhoto,
-  WRAPPED_BOD_VIDEO, WRAPPED_VIDEO_MANIFEST_KEY, wrappedVideoAdminOf, wrappedVideoKey, wrappedVideoOf,
-  type WrappedAttendance, type WrappedData, type WrappedMediaFile, type WrappedMomen, type WrappedTeam, type WrappedVideoAdmin,
+  EMPTY_WRAPPED_VIDEO, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, teamPlace, topPhoto,
+  videoManifestKey, WRAPPED_BOD_VIDEO, wrappedVideoAdminOf, wrappedVideoKey, wrappedVideoOf,
+  type VideoSlot, type WrappedData, type WrappedMediaFile, type WrappedMomen, type WrappedTeam, type WrappedVideoAdmin,
   type WrappedVideoConfirm, type WrappedVideoManifest, type WrappedVideoPart, type WrappedVideoStart,
 } from "@/lib/main-wam/wrapped";
 import { currentAdmin } from "../admin-actor";
@@ -20,13 +20,12 @@ import { groupStandings } from "./klasemen";
 import { pointTotals } from "./misi/read";
 import { viewAddress } from "./momen/storage";
 import { loadCarbonModel } from "./peserta/carbon";
-import { attendanceOf, shownSessions } from "./read";
+import { shownSessions } from "./read";
 
 /*
  * WAM 2026 Wrapped v2 for the person asking, from what is saved. Each part is read on its own and fails soft: a table
  * that is not there yet, a failed read or nothing saved makes that part null (the screen says so), the others still
  * show. Only the person's own numbers and the event's totals leave here, never another person's.
- *   Kehadiran  mw_attendance against the published sessions with Absen; the most lively = the most Momen photos
  *   Momen      their shown photos (mw_photos), the reactions of others on them, the tags on others' photos (mw_photo_tags)
  *   Tim        the Klasemen (groupStandings), Riwayat poin (pointTotals), Jejak karbon (loadCarbonModel)
  */
@@ -41,16 +40,6 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
 }
 async function soft<T>(work: () => Promise<T | null>): Promise<T | null> {
   try { return await work(); } catch { return null; }
-}
-
-async function attendancePart(employeeId: string): Promise<WrappedAttendance | null> {
-  const [sessions, attended] = await Promise.all([shownSessions(), attendanceOf({ employeeId })]);
-  if (!sessions.migrated || !attended.migrated) return null;
-  const ids = [...new Set(attended.data.map(row => row.sessionId))];
-  // Photos per attended session, for "paling seru" (a failed read leaves it out, the rest still shows).
-  const reads = await Promise.all(chunks(ids).map(part => rows<{ session_id: string | null }>(db().from("mw_photos").select("session_id").eq("status", "tampil").in("session_id", part).limit(20_000))));
-  const photoSessions = reads.flatMap(read => (read ?? []).map(row => row.session_id));
-  return summarizeAttendance(sessions.data, ids, photoSessions);
 }
 
 async function momenPart(employeeId: string): Promise<WrappedMomen | null> {
@@ -107,16 +96,15 @@ async function teamPart(context: Pick<MainWamContext, "settings" | "viewer">, no
 /** The person's Wrapped; never throws (each part is null when it has nothing to tell). */
 export async function loadWrapped(context: Pick<MainWamContext, "settings" | "viewer">, now = new Date()): Promise<WrappedData> {
   const { viewer } = context;
-  const [attendance, momen, team, video] = await Promise.all([
-    soft(() => attendancePart(viewer.id)),
+  const [momen, team, video] = await Promise.all([
     soft(() => momenPart(viewer.id)),
     soft(() => teamPart(context, now)),
     soft(async () => wrappedVideoOf(await readWrappedVideo())),
   ]);
-  return { name: viewer.name, attendance, momen, team, video: video ?? WRAPPED_BOD_VIDEO };
+  return { name: viewer.name, momen, team, video: video ?? WRAPPED_BOD_VIDEO };
 }
 
-/* ── Video penutup BOD (src/lib/main-wam/wrapped.ts) ─────────────────────────────────────────────── */
+/* ── Video penutup BOD and the invitation's opening video, by slot (src/lib/main-wam/wrapped.ts) ─────────────────────────────────────────────── */
 
 /** Two hours to finish a 300 MB upload before the confirm token runs out (the storage address itself must start within 10 minutes). */
 const VIDEO_TOKEN_SECONDS = 2 * 60 * 60;
@@ -125,20 +113,20 @@ const PLAY_SECONDS = 6 * 60 * 60;
 const storageNotReady = () => new ServiceError(503, "Video belum bisa diunggah karena penyimpanan berkas belum disiapkan. Hubungi tim CoE.");
 
 /** What is kept (empty without storage, before the first upload, or when it cannot be read). */
-export async function readWrappedVideo(): Promise<WrappedVideoManifest> {
+export async function readWrappedVideo(slot: VideoSlot = "wrapped"): Promise<WrappedVideoManifest> {
   if (!isR2Configured()) return EMPTY_WRAPPED_VIDEO;
-  const found = await readObject(WRAPPED_VIDEO_MANIFEST_KEY);
+  const found = await readObject(videoManifestKey(slot));
   if (!found) return EMPTY_WRAPPED_VIDEO;
-  try { return parseWrappedVideoManifest(JSON.parse(new TextDecoder().decode(found.bytes))); } catch { return EMPTY_WRAPPED_VIDEO; }
+  try { return parseWrappedVideoManifest(JSON.parse(new TextDecoder().decode(found.bytes)), slot); } catch { return EMPTY_WRAPPED_VIDEO; }
 }
 
-async function writeWrappedVideo(manifest: WrappedVideoManifest): Promise<void> {
-  await putObject(WRAPPED_VIDEO_MANIFEST_KEY, new TextEncoder().encode(JSON.stringify(manifest)), "application/json");
+async function writeWrappedVideo(manifest: WrappedVideoManifest, slot: VideoSlot): Promise<void> {
+  await putObject(videoManifestKey(slot), new TextEncoder().encode(JSON.stringify(manifest)), "application/json");
 }
 
 /** Admin's card: what is uploaded and whether storage is there. */
-export async function wrappedVideoAdmin(): Promise<WrappedVideoAdmin> {
-  return wrappedVideoAdminOf(await readWrappedVideo(), isR2Configured());
+export async function wrappedVideoAdmin(slot: VideoSlot = "wrapped"): Promise<WrappedVideoAdmin> {
+  return wrappedVideoAdminOf(await readWrappedVideo(slot), isR2Configured(), slot);
 }
 
 function videoSignature(key: string, input: WrappedVideoStart, expires: number): string {
@@ -157,8 +145,8 @@ export function wrappedVideoTokenMatches(token: string, key: string, input: Wrap
 /** Step one: where to put the file, and a token to confirm it with. A cover needs a video first. */
 export async function startWrappedVideo(input: WrappedVideoStart): Promise<{ key: string; uploadUrl: string; token: string }> {
   if (!isR2Configured()) throw storageNotReady();
-  if (input.part === "poster" && !(await readWrappedVideo()).video) throw new ServiceError(422, "Unggah videonya dulu, lalu gambar sampulnya.");
-  const key = wrappedVideoKey(input.part, randomUUID(), input.mime);
+  if (input.part === "poster" && !(await readWrappedVideo(input.slot)).video) throw new ServiceError(422, "Unggah videonya dulu, lalu gambar sampulnya.");
+  const key = wrappedVideoKey(input.part, randomUUID(), input.mime, input.slot);
   const expires = Math.floor(Date.now() / 1000) + VIDEO_TOKEN_SECONDS;
   return { key, uploadUrl: await presignUpload(key, input.mime, input.size), token: `${expires}.${videoSignature(key, input, expires)}` };
 }
@@ -167,7 +155,8 @@ export async function startWrappedVideo(input: WrappedVideoStart): Promise<{ key
 export async function confirmWrappedVideo(input: WrappedVideoConfirm): Promise<WrappedVideoAdmin> {
   if (!isR2Configured()) throw storageNotReady();
   const { key, token, ...agreed } = input;
-  if (!isWrappedVideoKey(key, agreed.part) || !wrappedVideoTokenMatches(token, key, agreed)) throw new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
+  const slot = agreed.slot ?? "wrapped";
+  if (!isWrappedVideoKey(key, agreed.part, agreed.slot) || !wrappedVideoTokenMatches(token, key, agreed)) throw new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
   const discard = () => removeObjects([key]).catch(() => undefined);
   try {
     if (agreed.part === "video") {
@@ -177,30 +166,30 @@ export async function confirmWrappedVideo(input: WrappedVideoConfirm): Promise<W
       await verifyUpload(key, agreed.size, ["webp", "png", "jpeg"]);
     }
   } catch (error) { await discard(); throw error; }
-  const current = await readWrappedVideo();
+  const current = await readWrappedVideo(slot);
   if (agreed.part === "poster" && !current.video) { await discard(); throw new ServiceError(409, "Video sudah dihapus. Unggah videonya dulu."); }
   const file: WrappedMediaFile = { key, mime: agreed.mime, size: agreed.size, name: agreed.name, version: String(Date.now()), uploadedAt: new Date().toISOString() };
   const next: WrappedVideoManifest = { ...current, [agreed.part]: file };
-  try { await writeWrappedVideo(next); } catch (error) { await discard(); throw error; }
+  try { await writeWrappedVideo(next, slot); } catch (error) { await discard(); throw error; }
   const old = current[agreed.part]?.key;
   if (old && old !== key) await removeObjects([old]).catch(() => undefined);
-  return wrappedVideoAdminOf(next, true);
+  return wrappedVideoAdminOf(next, true, slot);
 }
 
 /** Remove the video (its cover goes with it) or only the cover; the closing slide then says the video is coming. */
-export async function removeWrappedVideo(part: WrappedVideoPart): Promise<WrappedVideoAdmin> {
+export async function removeWrappedVideo(part: WrappedVideoPart, slot: VideoSlot = "wrapped"): Promise<WrappedVideoAdmin> {
   if (!isR2Configured()) throw storageNotReady();
-  const current = await readWrappedVideo();
+  const current = await readWrappedVideo(slot);
   const next: WrappedVideoManifest = part === "video" ? EMPTY_WRAPPED_VIDEO : { ...current, poster: null };
-  await writeWrappedVideo(next);
+  await writeWrappedVideo(next, slot);
   const gone = (part === "video" ? [current.video?.key, current.poster?.key] : [current.poster?.key]).filter((item): item is string => !!item);
   if (gone.length) await removeObjects(gone).catch(() => undefined);
-  return wrappedVideoAdminOf(next, true);
+  return wrappedVideoAdminOf(next, true, slot);
 }
 
 /** A short-lived storage address for the current file of one part; null when there is none or `version` is not the current one. */
-export async function wrappedVideoAddress(part: WrappedVideoPart, version: string | null): Promise<string | null> {
-  const file = (await readWrappedVideo())[part];
+export async function wrappedVideoAddress(part: WrappedVideoPart, version: string | null, slot: VideoSlot = "wrapped"): Promise<string | null> {
+  const file = (await readWrappedVideo(slot))[part];
   if (!file || !version || version !== file.version) return null;
   return presignDownload(file.key, { seconds: PLAY_SECONDS });
 }

@@ -50,6 +50,11 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
   // A new line or the full board is celebrated once per phone, after the square's sheet is closed.
   const [seen, markSeen] = useBingoSeen(board.group?.id ?? null);
   const news = seen && !openId && !busy ? bingoNews(cells, seen) : null;
+  // A line that is gone (a photo taken back, or Reset hasil uji) is celebrated again when it comes back.
+  useEffect(() => {
+    const there = bingoMarks(cells), kept = seen?.filter(mark => there.includes(mark));
+    if (seen && kept && kept.length < seen.length) markSeen(kept);
+  }, [cells, seen, markSeen]);
 
   // The panitia's decisions: on coming back to the screen and every 15 seconds while it is open. An answer that
   // was asked for before a photo was sent is dropped, or the square would fall back to its old state.

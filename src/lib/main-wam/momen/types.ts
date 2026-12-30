@@ -81,7 +81,15 @@ export type UploadStart =
 export type UploadDone = { id: string; visibleAt: string };
 
 /** One tile of the Mozaik. */
-export type MosaicTile = { cell: number; id: string; src: string | null; mine: boolean };
+export type MosaicTile = {
+  cell: number; id: string; src: string | null; mine: boolean;
+  /** Its number, when the pictures come in sheets (manifest.sheets): where its picture is. */
+  seq?: number;
+  /** How light it is, 0 to 255 (missing: not known). */
+  lum?: number;
+  /** Not a Momen photo (a game's, a photographer's): its details and file have their own address. */
+  other?: boolean;
+};
 /**
  * The Mozaik as the app (and later the venue TV) draws it. `cells` has one character per cell, row
  * by row: the letter it belongs to ("W", "2"), "#" inside a picture mask, "." outside the letters.
@@ -92,7 +100,10 @@ export type MosaicManifest = {
   rows: number;
   cells: string;
   tiles: MosaicTile[];
+  /** The addresses of the sheets of small pictures, by sheet number (null: no photo on it); missing while each tile has its own `src`. */
+  sheets?: (string | null)[];
   filled: number;
+  /** The goal, which may be more than the grid shown now has cells. */
   total: number;
   /** How many people's photos are in it. */
   people: number;

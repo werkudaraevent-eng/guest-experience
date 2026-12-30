@@ -142,13 +142,13 @@ describe("the hours on the Wahana screen", () => {
 
 describe("slots are taken only while the session runs", () => {
   const START = NOW, END = NOW + 210 * MIN;
-  beforeEach(() => { state.sessions = [{ title: "Team Building: The Time Bank Race", description: "", status: "terbit", startsAt: iso(START), endsAt: iso(END) }]; });
+  beforeEach(() => { state.sessions = [{ title: "Team Building: Jatim Park Time Bank Race", description: "", status: "terbit", startsAt: iso(START), endsAt: iso(END) }]; });
 
   it("refuses a slot before the start and from the end on, and takes one in between", async () => {
     const early = await refusal(wahana.claimWahanaSlot(context(), RIDE, START - 1));
     expect(early).toMatchObject({ status: 409, message: "Slot baru bisa diambil setelah sesi dimulai." });
     const late = await refusal(wahana.claimWahanaSlot(context(), RIDE, END));
-    expect(late).toMatchObject({ status: 409, message: "Waktu The Time Bank Race sudah habis. Slot tidak bisa diambil lagi." });
+    expect(late).toMatchObject({ status: 409, message: "Waktu Jatim Park Time Bank Race sudah habis. Slot tidak bisa diambil lagi." });
     expect(slots()).toHaveLength(0);
     await wahana.claimWahanaSlot(context(), RIDE, END - 1);
     expect(liveSlotsOf(ME)).toHaveLength(1);

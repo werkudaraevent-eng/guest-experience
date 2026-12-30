@@ -2,8 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { UMUM } from "@/lib/main-wam/momen/types";
-import { SAMPLE_MOSAIC_GRID } from "@/lib/main-wam/momen/sample";
-import { cellOrder, letterCells } from "@/lib/main-wam/momen/mosaic";
+import { boldCells, MOSAIC_GOAL, stageFor } from "@/lib/main-wam/momen/mosaic-stages";
 import type { MainWamContext } from "./gate";
 
 /* Mode demo's Momen: the gallery has 24 photos with pictures (local files), made-up names, sessions and reactions; the Mozaik's tiles show them too. */
@@ -57,13 +56,12 @@ describe("Mode demo's gallery", () => {
 
 describe("Mode demo's Mozaik", () => {
   it("fills about two thirds of the letters' cells with the sample pictures", async () => {
-    const { columns, rows } = SAMPLE_MOSAIC_GRID;
-    const empty = { version: "kosong", columns, rows, cells: letterCells(columns, rows, "WAM 2026"), tiles: [], filled: 0, total: columns * rows, people: 0, mine: 0, updatedAt: "2027-01-05T03:00:00Z", complete: false, migrated: false };
+    const { columns, rows } = stageFor(0);
+    const empty = { version: "kosong", columns, rows, cells: boldCells({ columns, rows }), tiles: [], filled: 0, total: MOSAIC_GOAL, people: 0, mine: 0, updatedAt: "2027-01-05T03:00:00Z", complete: false, migrated: false };
     const manifest = await demoMosaic(empty);
     expect(manifest!.tiles.length).toBeGreaterThan(100);
     expect(manifest!.tiles.every(tile => /^\/wam\/demo\/foto-\d\d\.svg$/.test(tile.src!))).toBe(true);
     expect(new Set(manifest!.tiles.map(tile => tile.src)).size).toBe(24);
-    expect(cellOrder(columns, rows, "WAM 2026").length).toBe(columns * rows);
   });
 });
 

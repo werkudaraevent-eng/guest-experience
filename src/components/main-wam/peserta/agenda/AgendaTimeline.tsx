@@ -11,12 +11,14 @@ import css from "./agenda.module.css";
 /** The icon of each kind of entry (still exported for SessionScreen kicker). */
 export const KIND_ICONS: Record<AgendaKind, LucideIcon> = { sesi: CalendarDays, makan: Utensils, perjalanan: Bus, jeda: Sparkles };
 
+const isPrepTitle = (title: string): boolean => /siapkan untuk award(ing)? night/i.test(title);
+
 function tempFor(row: AgendaRow, dayNumber: number): { icon: "sun" | "cloud" | "rain" | "partly"; label: string } | null {
   if (dayNumber === 0 || row.kind === "perjalanan") return null;
   const lowerTitle = row.title.toLowerCase();
   const lowerPlace = (row.place ?? "").toLowerCase();
-  if (lowerTitle.includes("siapkan untuk award night") || lowerPlace.includes("kamarmu")) return null;
-  if (lowerTitle.includes("bns dose") || lowerTitle.includes("night bingo") || lowerTitle.includes("karaoke") || lowerTitle.includes("batu night")) return null;
+  if (isPrepTitle(row.title) || lowerPlace.includes("kamarmu")) return null;
+  if (lowerTitle.includes("bns bingo") || lowerTitle.includes("bns dose") || lowerTitle.includes("night bingo") || lowerTitle.includes("karaoke") || lowerTitle.includes("batu night")) return null;
   if (lowerTitle.includes("wahana") || lowerTitle.includes("jatim park")) return null;
   const hour = Number.parseInt(row.start.split(".")[0] ?? row.start.split(":")[0] ?? "12", 10);
   if (dayNumber === 1) return hour < 17 ? null : hour < 20 ? { icon: "rain", label: "18°C" } : { icon: "partly", label: "18°C" };
@@ -46,7 +48,7 @@ export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow
   return <ol className={css.timeline} aria-label={label}>
     {rows.map(row => {
       const cancelled = row.status === "cancelled";
-      const isPrep = row.title.toLowerCase().includes("siapkan untuk award night");
+      const isPrep = isPrepTitle(row.title);
       // The train keeps "Perjalanan" though a game is played on board.
       const kindLabel = row.game && row.kind !== "perjalanan" ? "Game" : isPrep ? "Persiapan" : t(`peserta.session.kind.${row.kind}`);
       const weather = tempFor(row, dayNumber);

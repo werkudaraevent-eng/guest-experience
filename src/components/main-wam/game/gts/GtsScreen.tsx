@@ -118,6 +118,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   function resetBoard(target: GtsLevelView, sessionId: string) {
     setBoard(shuffleBoard(target.grid));
     setSelected(null);
+    // A level not started yet has no peeks behind it: what this phone still remembers is from before a Reset hasil uji.
+    if (!view.sample && !target.attempt) savePeeks(sessionId, target.level, 0);
     setPeeksLeft(Math.max(0, peeksFor(target.grid) - (view.sample ? 0 : peeksUsed(sessionId, target.level))));
     setPeeking(false);
     setSolved(false);
@@ -265,13 +267,13 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
               {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
                 <p className={css.kicker}>GAME 1</p>
-                <h2 className={css.heading}>Game di kereta</h2>
+                <h2 className={css.heading}>Games on Board</h2>
               </div>
             </div>
             <Pill tone="primary">{points} poin</Pill>
           </div>
           {view.sample && <Banner tone="warning">Mode demo · data contoh. Hasil tidak disimpan.</Banner>}
-          {!view.migrated && <Banner tone="warning">Game di kereta menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+          {!view.migrated && <Banner tone="warning">Games on Board menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
           {view.migrated && !view.sample && !view.canPlay && view.sessions.length > 0 && (
             <Banner tone="info">Game ini dimainkan oleh anggota kelompok. Hubungi panitia bila kelompokmu belum tercatat.</Banner>
           )}

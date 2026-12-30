@@ -8,6 +8,7 @@ import { Button, EmptyState, IconButton, List, ListRow, Pill, PhotoFill, TextLin
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { number as formatNumber } from "@/lib/main-wam/i18n";
 import { cellLabel, mosaicPercent } from "@/lib/main-wam/momen/mosaic";
+import { SHEET_SIDE, sheetOf, sheetSpot, SHEET_TILE_PX } from "@/lib/main-wam/momen/mosaic-stages";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
 import type { FeedPhoto, MosaicManifest, MosaicTile } from "@/lib/main-wam/momen/types";
 import type { PhotoStatus } from "@/lib/main-wam/types";
@@ -81,8 +82,9 @@ export function Mosaic({ initial, mark: markAtStart, title, demo, own = [], ownT
   // A tap on a cell opens that photo large. A sample tile (Mode demo, previews) is a local picture with made-up details; a real one is asked of the server.
   const openTile = useCallback((tile: MosaicTile) => {
     const local = demo || isDemoFile(tile.src);
-    setViewingOwn(tile.mine ? "tampil" : null);
-    setViewing(local ? { id: tile.id, file: isDemoFile(tile.src) ? tile.src : demoPicture(tile.cell), detail: demoTileDetail(tile, "") } : { id: tile.id });
+    // A game's photo belongs to the game: it opens, but is not deleted from here.
+    setViewingOwn(tile.mine && !tile.other ? "tampil" : null);
+    setViewing(local ? { id: tile.id, file: isDemoFile(tile.src) ? tile.src : demoPicture(tile.cell), detail: demoTileDetail(tile, "") } : { id: tile.id, other: tile.other });
   }, [demo]);
 
   // One of Fotoku (also a photo not in the mosaic yet): its viewer with Hapus foto.
@@ -169,6 +171,7 @@ export function Mosaic({ initial, mark: markAtStart, title, demo, own = [], ownT
               <PhotoFill tone={((index % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6} className={css.fill} />
               {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage address */}
               {tile.src && <img className={css.mineImg} src={tile.src} alt="" loading="lazy" />}
+              {!tile.src && <SheetPicture tile={tile} sheets={manifest.sheets} />}
               {pressed && <CircleCheck aria-hidden className={css.check} />}
             </button>
             <span className={css.mineLabel}>{where}</span>
@@ -195,4 +198,13 @@ export function Mosaic({ initial, mark: markAtStart, title, demo, own = [], ownT
     <DeletePhotoDialog open={confirm} busy={deleting} mozaik={mozaik} onCancel={() => setConfirm(false)} onConfirm={removeMine} />
     <QueuedSheet item={queued} onClose={() => setQueued(null)} />
   </ScreenContent>;
+}
+
+/** One's own photo in the strip, cut from its sheet. */
+function SheetPicture({ tile, sheets }: { tile: MosaicTile; sheets: MosaicManifest["sheets"] }) {
+  const sheet = tile.seq === undefined ? null : sheets?.[sheetOf(tile.seq)];
+  if (!sheet || tile.seq === undefined) return null;
+  const spot = sheetSpot(tile.seq);
+  const at = (px: number) => `${(px / SHEET_TILE_PX / (SHEET_SIDE - 1)) * 100}%`;
+  return <span aria-hidden className={css.mineImg} style={{ backgroundImage: `url("${sheet}")`, backgroundSize: `${SHEET_SIDE * 100}%`, backgroundPosition: `${at(spot.x)} ${at(spot.y)}` }} />;
 }

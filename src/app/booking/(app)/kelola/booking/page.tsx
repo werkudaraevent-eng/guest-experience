@@ -59,6 +59,6 @@ export default async function AllBookings({ searchParams }: { searchParams: Prom
       </div>
     </form>
     <p className={css.lead} role="status">{shown.length} booking{wanted !== to ? " · rentang dipotong menjadi enam minggu" : ""}.</p>
-    <BookingList manage bookings={shown} rooms={rooms} empty="Tidak ada booking yang cocok." />
+    <BookingList bookings={shown} rooms={rooms} empty="Tidak ada booking yang cocok." />
   </>;
 }

@@ -9,7 +9,7 @@ import { LockWatch } from "@/components/main-wam/game/kunci/LockWatch";
 import { lockOf } from "@/lib/server/main-wam/kunci";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Game di kereta · WAM", robots: { index: false } };
+export const metadata = { title: "Games on Board · WAM", robots: { index: false } };
 
 export default async function GtsPage() {
   const context = await requireMainWamPage("/wam2026/game/guess-the-spot");

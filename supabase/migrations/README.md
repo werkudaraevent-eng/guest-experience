@@ -9,7 +9,7 @@ Semua migrasi ada di folder ini, satu folder per aplikasi (aturan 27 Nov 2026):
 | `wam/` | Aplikasi Pra WAM (`pra_wam_*`, `pw_*`, kuesioner, kartu tokoh) |
 | `wam-2026/` | Aplikasi selama acara WAM 2026 (`main_wam_*`) |
 | `tv/` | TV kantor / signage (`pw_tv_*`) |
-| `booking/` | Booking Kantor |
+| `booking/` | Booking Ruangan |
 | `wlm/` | WLM (wellbeing) |
 | `people/` | WG People (HR: absensi, cuti) |
 | `coffee/` | Werkudara Coffee |

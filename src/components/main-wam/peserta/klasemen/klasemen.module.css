@@ -196,4 +196,6 @@
 .raporRow + .raporRow { border-top: 1px solid var(--mw-outline); }
 .raporRow:last-child { padding-bottom: 0; }
 .raporRow dt { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.raporLink { display: inline-flex; align-items: center; gap: var(--mw-space-4); min-height: 24px; color: var(--mw-primary); text-decoration: underline; text-underline-offset: 3px; }
+.raporLink > svg { width: 16px; height: 16px; }
 .raporRow dd { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }

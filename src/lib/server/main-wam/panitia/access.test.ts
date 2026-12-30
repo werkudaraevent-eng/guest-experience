@@ -24,7 +24,7 @@ vi.mock("@/lib/server/pra-wam/session", () => ({ currentMember: async () => null
 vi.mock("./common", async importOriginal => ({ ...(await importOriginal<typeof import("./common")>()), limitPerPerson: async () => undefined }));
 vi.mock("./rundown", () => ({ rundownLiveData: async () => ({}), changeSession: async () => ({ changed: 1, notified: false, recipients: 0, versions: {} }), rundownHistory: async () => ({ migrated: true, history: [] }) }));
 vi.mock("./attendance", () => ({ attendanceData: async () => ({ session: null }), sessionRows: async () => ({ rows: [], migrated: true }), setAttendance: async () => ({ rows: [] }) }));
-vi.mock("./face-tablet", () => ({ tabletData: async () => ({ migrated: true, sessions: [], sessionId: null, rows: [], enrolled: 0, now: "2027-01-05T03:00:00.000Z" }), identifyFaces: async () => ({ faces: [{ kind: "tidak-dikenali" }], present: 0, total: 0 }) }));
+vi.mock("./face-tablet", () => ({ tabletData: async () => ({ migrated: true, sessions: [], sessionId: null, rows: [], enrolled: 0, expected: 0, adhocReady: true, now: "2027-01-05T03:00:00.000Z" }), identifyFaces: async () => ({ faces: [{ kind: "tidak-dikenali" }], present: 0, total: 0 }) }));
 vi.mock("./announce", () => ({ announceData: async () => ({}), listSent: async () => ({ migrated: true, sent: [] }), sendAnnouncement: async () => 3, unpinAnnouncement: async () => undefined, removeAnnouncement: async () => undefined }));
 vi.mock("./moderation", () => ({ moderationData: async () => ({}), moderatePhoto: async () => undefined, waitingCounts: async () => ({ photos: 0, comments: 0 }) }));
 vi.mock("./moderation-comments", () => ({ moderateCommentBy: async () => undefined }));

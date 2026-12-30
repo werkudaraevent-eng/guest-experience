@@ -160,11 +160,11 @@ describe("Nonaktif names the WAM places still held (28 Des 2026)", () => {
     return fetch;
   };
   it("asks only once the switch is off, and links each place", async () => {
-    const fetch = open(() => reply({ ok: true, message: "", data: [{ label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" }, { label: "Meja 9 Award Night, kursi 2", href: "/admin/wam2026/meja-award-night" }] }));
+    const fetch = open(() => reply({ ok: true, message: "", data: [{ label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" }, { label: "Meja 9 Awarding Night, kursi 2", href: "/admin/wam2026/meja-award-night" }] }));
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
     expect((await screen.findByRole("link", { name: "Kamar 90" })).getAttribute("href")).toBe("/admin/wam/kuesioner/kamar");
-    expect(screen.getByRole("link", { name: "Meja 9 Award Night, kursi 2" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Meja 9 Awarding Night, kursi 2" })).toBeTruthy();
     expect(fetch.mock.calls[0][0]).toBe(`/api/admin/employees/${person.id}/penempatan`);
     // On again: the warning goes.
     fireEvent.click(screen.getByRole("switch", { name: "Nonaktif" }));
@@ -483,7 +483,7 @@ describe("Akun WAM", () => {
 
 it("gives a person added by hand their sign-in at once, and says so (27 Nov 2026)", async () => {
   const added = { ...person, id: "6a000000-0000-4000-8000-000000000011", full_name: "Orang Baru", department: "Corporate", position: "Staff", email: "baru@contoh.id" };
-  const note = "Akun login dibuat untuk 1 orang: satu akun untuk WAM, Booking Kantor, WG People, WG Coffee, dan Wellbeing, dengan password awal.";
+  const note = "Akun login dibuat untuk 1 orang: satu akun untuk WAM, Booking Ruangan, WG People, WG Coffee, dan Wellbeing, dengan password awal.";
   const fetch = vi.fn(async (_url: string, init: RequestInit) => init.method === "PATCH" ? jobsReply(added, JSON.parse(init.body as string))
     : reply({ ok: true, message: `Orang Baru ditambahkan. ${note}`, data: { ...added, accounts: { created: 1, withAccount: [added.id], note } } }));
   vi.stubGlobal("fetch", fetch);

@@ -164,7 +164,7 @@ async function bingoLayar(now: Date): Promise<BingoLayar> {
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
     waiting: rows.length - sah.length,
     finished: bingoTeams(cells.map(cell => ({ id: str(cell.id) })), groups, sah.map(row => ({ cell_id: str(row.cell_id), group_id: str(row.group_id), status: "sah" }))).filter(team => team.finishedAt !== null).map(team => team.name),
-    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS DOSE Experience", groups),
+    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS Bingo Thriller", groups),
   };
 }
 

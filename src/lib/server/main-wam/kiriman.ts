@@ -3,6 +3,7 @@ import {
   SPECIAL_KINDS, fillName, hasNameSlot, specialStatus, welcomeTextOf, withoutName,
   type KirimanData, type KirimanInput, type SpecialAudience, type SpecialCard, type SpecialKind, type SpecialSend, type WelcomeText,
 } from "@/lib/main-wam/kiriman";
+import { isAwardNight } from "@/lib/main-wam/award-session";
 import { isNavigatorPosition } from "@/lib/main-wam/navigator";
 import type { NoteKind } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -78,8 +79,8 @@ async function recipientsOf(row: SendRow, audience: SpecialAudience): Promise<st
 /** Admin: every kiriman with their counts. Delivers any that are due first. */
 export async function loadKiriman(): Promise<KirimanData> {
   await deliverDue().catch(() => undefined);
-  const [{ migrated, sends }, penguji, semua, video] = await Promise.all([
-    rows(), audienceParts("penguji"), audienceParts("semua"), wrappedVideoAdmin().catch(() => null),
+  const [{ migrated, sends }, penguji, semua, video, invitationVideo] = await Promise.all([
+    rows(), audienceParts("penguji"), audienceParts("semua"), wrappedVideoAdmin().catch(() => null), wrappedVideoAdmin("undangan").catch(() => null),
   ]);
   const reach = { penguji: penguji.guests.length, semua: semua.guests.length };
   const internReach = { penguji: penguji.interns.length, semua: semua.interns.length };
@@ -102,7 +103,7 @@ export async function loadKiriman(): Promise<KirimanData> {
       ...(kind === "kamar" ? { card: welcomeTextOf(row?.card), interns: row?.interns ?? false } : {}),
     };
   });
-  return { migrated: true, sends: out, reach, internReach, video };
+  return { migrated: true, sends: out, reach, internReach, video, invitationVideo };
 }
 
 /** The note's text: the bell's row is one for everybody, so a name in it is said on each person's phone only. */
@@ -263,7 +264,9 @@ export type AwardNightInfo = { sessionId: string | null; startsAt: string | null
 /** The published Award Night session (by its title, as Detail sesi tells it apart), for the invitation. */
 export async function awardNightInfo(): Promise<AwardNightInfo> {
   const { data, error } = await db().from("mw_sessions").select("id,title,starts_at,ends_at,place,dresscode")
-    .eq("status", "terbit").or("title.ilike.%award night%,title.ilike.%gala%").order("starts_at").limit(1);
-  const row = !error ? (data ?? [])[0] as { id: string; starts_at: string | null; ends_at: string | null; place: string | null; dresscode: string | null } | undefined : undefined;
+    .eq("status", "terbit").or("title.ilike.%award night%,title.ilike.%awarding night%,title.ilike.%gala%").order("starts_at");
+  type Row = { id: string; title: string; starts_at: string | null; ends_at: string | null; place: string | null; dresscode: string | null };
+  // The free time before it names the evening too and starts earlier: the title tells them apart.
+  const row = error ? undefined : ((data ?? []) as Row[]).find(item => isAwardNight(item.title));
   return { sessionId: row?.id ?? null, startsAt: row?.starts_at ?? null, endsAt: row?.ends_at ?? null, place: row?.place ?? "", dresscode: row?.dresscode ?? "" };
 }

@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import bk from "@/components/booking/booking.module.css";
 import pw from "@/components/pra-wam/pra-wam.module.css";
 import { AppLoading } from "@/components/ui/AppLoading";
 import { WlmSplash } from "@/components/wellbeing/WlmSplash";
@@ -17,7 +16,9 @@ export default async function DevLoadingPage({ searchParams }: { searchParams: P
     <div className={pw.app}><AppLoading tone="wam" name="WAM" /></div>
   </div>;
   if (app === "wam2026") return <AppLoading tone="main-wam" name="WAM" />;
-  if (app === "booking") return <div className={bk.app}><AppLoading tone="booking" name="Booking Kantor" /></div>;
+  if (app === "booking") return <div data-wam-look="natal" data-wam-theme="dark" style={{ display: "contents" }}>
+    <div className={pw.app}><AppLoading tone="wam" name="Booking Ruangan" /></div>
+  </div>;
   if (app === "tv") return <AppLoading tone="tv" name="Werkudara" label="Memuat papan TV" />;
   return <WlmSplash />;
 }

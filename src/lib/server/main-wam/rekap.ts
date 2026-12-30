@@ -325,7 +325,7 @@ export async function recapView(context: MainWamContext, game: RecapGame, now = 
   return { game, title: RECAP_TITLES[game], headline: recapHeadline(game, sum), team: teams.find(team => team.number === context.viewer.group?.number) ?? null, mine: own, ranking: ranking ?? [], favorit: favorit ?? null };
 }
 
-/** Game di kereta is played alone: how this person did in each of its games. */
+/** Games on Board is played alone: how this person did in each of its games. */
 async function ownGuesses(employeeId: string): Promise<RecapFact[]> {
   const [sessionsR, attemptsR] = await Promise.all([
     db().from("mw_gts_sessions").select("id,title").order("sort").limit(50),

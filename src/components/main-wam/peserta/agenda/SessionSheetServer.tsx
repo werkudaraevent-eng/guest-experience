@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { AgendaScreen } from "./AgendaScreen";
 import { SessionSheet } from "./SessionSheet";
+import { isAwardNight } from "@/lib/main-wam/award-session";
+import { isLabSession } from "@/lib/main-wam/ai-lab";
+import { isPasarSession } from "@/lib/main-wam/pasar";
 import { gameOfSession } from "@/lib/main-wam/games";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
@@ -19,6 +22,7 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { recapsOnPhones } from "@/lib/server/main-wam/rekap";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
+import { pasarAccess } from "@/lib/server/main-wam/pasar";
 import { mySpecial } from "@/lib/server/main-wam/kiriman";
 import { myAwardPlan } from "@/lib/server/main-wam/meja-award";
 import { AwardSeatBox } from "@/components/main-wam/peserta/meja-award/AwardSeat";
@@ -52,13 +56,15 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const played = isOlympicsSession(data.view.title) ? "olympics" : game?.key;
   const recap = isRecapGame(played) && !isNavigator(context.viewer) && (await recapsOnPhones()).has(played) ? played : null;
   // Kiriman spesial: the Award Night session links to the invitation once it reached this person.
-  const awardNight = /award night|gala/i.test(data.view.title);
+  const awardNight = isAwardNight(data.view.title);
   const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
   // Meja Award Night: the guest's table and the plan; nothing for Navigator WAM or before the plan exists.
   const seatPlan = awardNight ? await myAwardPlan(context.viewer) : null;
+  const pasar = isPasarSession(data.view.title), lab = isLabSession(data.view.title);
+  const told = pasar || lab ? await pasarAccess(context) : null;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
-    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null}
+    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null} pasarHref={told && pasar ? mainWamPath.pasar : null} labHref={told && lab ? mainWamPath.aiLab : null}
       gameLocked={gameLocked} recapHref={recap && mainWamPath.gameRecap(recap)}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{

@@ -47,7 +47,7 @@ const APPS: SampleApp[] = [
     sections: [{ key: "ringkasan", label: "Ringkasan", icon: LayoutDashboard }, { key: "absen", label: "Absen harian", icon: Clock }, { key: "laporan", label: "Laporan", icon: ClipboardCheck }] },
   { key: "coffee", name: "WG Coffee", logo: "/coffee/icon-192.png", mark: "C", tone: "#2f6b5a", status: "3 klaim menunggu", badge: "3", badgeLabel: "klaim menunggu", open: "/coffee",
     sections: [{ key: "ringkasan", label: "Ringkasan", icon: LayoutDashboard }, { key: "klaim", label: "Klaim minuman", icon: ClipboardCheck, badge: "3" }, { key: "rapat", label: "Pesanan rapat", icon: CalendarDays }, { key: "menu", label: "Menu minuman", icon: LayoutGrid }] },
-  { key: "booking", name: "Booking Kantor", mark: "B", tone: "#0d9488", status: "5 booking hari ini", open: "/booking",
+  { key: "booking", name: "Booking Ruangan", mark: "B", tone: "#0d9488", status: "5 booking hari ini", open: "/booking",
     sections: [{ key: "hari-ini", label: "Jadwal hari ini", icon: CalendarDays }, { key: "semua", label: "Semua booking", icon: ClipboardCheck }, { key: "ruang", label: "Ruangan", icon: LayoutGrid }] },
   { key: "tv", name: "TV kantor", mark: "TV", tone: "#ea580c", status: "3 TV tayang", open: "/tv",
     sections: [{ key: "tv", label: "Daftar TV", icon: LayoutGrid }, { key: "pengumuman", label: "Gambar pengumuman", icon: Images }] },

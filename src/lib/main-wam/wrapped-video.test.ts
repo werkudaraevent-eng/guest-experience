@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  fileSizeLabel, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, WRAPPED_VIDEO_BYTES, wrappedVideoAdminOf,
+  fileSizeLabel, INVITATION_VIDEO_BYTES, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, videoManifestKey, videoSlotOf,
+  WRAPPED_VIDEO_BYTES, wrappedVideoAdminOf,
   wrappedVideoConfirmSchema, wrappedVideoKey, wrappedVideoOf, wrappedVideoStartSchema,
 } from "./wrapped";
 
@@ -84,5 +85,27 @@ describe("sniffVideo and fileSizeLabel", () => {
     expect(fileSizeLabel(52_428_800)).toBe("50 MB");
     expect(fileSizeLabel(134_637_158)).toBe("128,4 MB");
     expect(fileSizeLabel(300_000)).toBe("293 KB");
+  });
+});
+
+describe("the invitation's slot", () => {
+  const kept = { video: { ...video, key: `main-wam/undangan/video-${id}.mp4` } };
+
+  it("keeps its own keys, JSON and addresses, never Wrapped's", () => {
+    expect(videoManifestKey("undangan")).toBe("main-wam/undangan/video.json");
+    expect(videoManifestKey()).toBe("main-wam/wrapped/video.json");
+    expect(wrappedVideoKey("video", id, "video/mp4", "undangan")).toBe(kept.video.key);
+    expect(isWrappedVideoKey(kept.video.key, "video")).toBe(false);
+    expect(parseWrappedVideoManifest({ video }, "undangan").video).toBeNull();
+    expect(wrappedVideoOf(parseWrappedVideoManifest(kept, "undangan"), "undangan")?.src).toBe("/api/wam/acara/kiriman/video/video?slot=undangan&v=1767225600000");
+    expect(videoSlotOf(null)).toBe("wrapped");
+    expect(videoSlotOf("lain")).toBe("wrapped");
+  });
+
+  it("takes a video of at most 40 MB", () => {
+    const input = { slot: "undangan", part: "video", mime: "video/mp4", name: "undangan.mp4" };
+    expect(wrappedVideoStartSchema.safeParse({ ...input, size: INVITATION_VIDEO_BYTES }).success).toBe(true);
+    const tooBig = wrappedVideoStartSchema.safeParse({ ...input, size: INVITATION_VIDEO_BYTES + 1 });
+    expect(tooBig.error?.issues[0]?.message).toBe("Video undangan lebih dari 40 MB. Perkecil dulu, lalu unggah lagi.");
   });
 });

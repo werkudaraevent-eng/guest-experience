@@ -49,6 +49,15 @@ describe("Night Bingo on the participant's phone", () => {
     expect(moment()).toBeNull();
   });
 
+  it("celebrates the same line again after the board was emptied (Reset hasil uji)", () => {
+    const first = render(<BingoScreen initial={board([0, 1, 2, 3])} />);
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke papan" }));
+    first.unmount();
+    render(<BingoScreen initial={board([])} />).unmount();
+    render(<BingoScreen initial={board([0, 1, 2, 3])} />);
+    expect(moment()).not.toBeNull();
+  });
+
   it("waits until the square's sheet is closed", async () => {
     request.mockResolvedValue({ data: board([0, 1, 2, 3]) });
     render(<BingoScreen initial={board([0, 1, 2])} />);

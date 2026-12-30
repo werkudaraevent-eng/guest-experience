@@ -24,7 +24,7 @@ describe("Kiriman spesial (admin)", () => {
   it("shows both kiriman with their audience and sends a test to the penguji", async () => {
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: data({ testSentAt: "2027-01-07T07:00:00.000Z" }), message: "Uji coba terkirim ke 5 penguji." }), { status: 200 }));
     render(<KirimanAdmin initial={data()} />);
-    expect(screen.getByRole("heading", { name: "Undangan Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "WAM 2026 Wrapped" })).toBeTruthy();
     expect(screen.getByText("Semua peserta (60 orang)")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Kirim ke penguji" })[0]);
@@ -157,5 +157,17 @@ describe("Video penutup BOD (admin)", () => {
     render(<KirimanAdmin initial={{ ...data(), video: { storage: false, video: null, poster: null } }} />);
     expect(screen.getByText(/Penyimpanan berkas belum disiapkan/)).toBeTruthy();
     expect((screen.getByLabelText("Unggah video penutup BOD") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("the invitation has its own video, without a cover, removed at its own address", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(noVideo, "Video undangan dihapus."));
+    render(<KirimanAdmin initial={{ ...data(), video: noVideo, invitationVideo: { ...withVideo, video: { ...withVideo.video!, name: "undangan.mp4" } } }} />);
+    const slot = screen.getByRole("region", { name: "Video pembuka undangan" });
+    expect(within(slot).getByText("undangan.mp4")).toBeTruthy();
+    expect(within(slot).queryByText(/sampul/i)).toBeNull();
+    fireEvent.click(within(slot).getByRole("button", { name: "Hapus video" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Hapus video" }));
+    await waitFor(() => expect(screen.getByText("Video undangan dihapus.")).toBeTruthy());
+    expect(String(fetcher.mock.calls[0][0])).toBe("/api/admin/wam2026/kiriman/video/video?slot=undangan");
   });
 });

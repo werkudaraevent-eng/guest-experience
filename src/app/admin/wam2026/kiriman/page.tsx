@@ -16,7 +16,7 @@ export default async function KirimanAdminPage() {
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const initial = await loadKiriman().catch(() => null);
   return <WamAcaraFrame current="kiriman">
-    <PageHeader crumbs={wamAcaraCrumbs("kiriman")} title="Kiriman spesial" subtitle="Kartu selamat datang di kamar, Undangan Award Night, dan WAM 2026 Wrapped: dikirim lewat notifikasi, lalu tampil sebagai kartu khusus di Beranda sampai dibuka." />
+    <PageHeader crumbs={wamAcaraCrumbs("kiriman")} title="Kiriman spesial" subtitle="Kartu selamat datang di kamar, Undangan Awarding Night, dan WAM 2026 Wrapped: dikirim lewat notifikasi, lalu tampil sebagai kartu khusus di Beranda sampai dibuka." />
     <KirimanAdmin initial={initial} />
   </WamAcaraFrame>;
 }

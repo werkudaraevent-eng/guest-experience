@@ -8,8 +8,6 @@
 .wrap[data-tone="wam"] { --al-bg: var(--pw-app); --al-ink: var(--pw-text); --al-accent: var(--pw-primary); --al-font: var(--pw-display); }
 /* Main WAM: its theme (MainWamTheme) when it is shown; WAM's colours otherwise. */
 .wrap[data-tone="main-wam"] { --al-bg: var(--mw-bg, #F6F7F9); --al-ink: var(--mw-text-1, #111827); --al-accent: var(--mw-primary, #2F6FEB); --al-font: var(--mw-display-font, var(--mw-font-sans, system-ui, sans-serif)); }
-/* Booking Kantor: inside its .app (booking.module.css), light or dark as the device is. */
-.wrap[data-tone="booking"] { --al-bg: var(--bk-bg); --al-ink: var(--bk-ink); --al-accent: var(--bk-accent); --al-font: 'Inter', system-ui, sans-serif; }
 /* The office TV: its dark board. */
 .wrap[data-tone="tv"] { --al-bg: #0A0F2E; --al-ink: #F4F6FA; --al-accent: #FFBA00; min-height: 100vh; }
 

@@ -4,7 +4,7 @@ import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { moduleAllows } from "@/lib/main-wam/access";
 import { DEFAULT_AI_PROMPTS, type AiPromptConfig } from "@/lib/main-wam/admin/ai-prompts";
 import { visibleSessions } from "@/lib/main-wam/ceklis/ceklis";
-import { DRESSCODE_ACTIVITIES, DRESSCODE_PACK } from "@/lib/main-wam/dresscode";
+import { DRESSCODE_ACTIVITIES, DRESSCODE_DAYS, DRESSCODE_OTHER, DRESSCODE_PACK } from "@/lib/main-wam/dresscode";
 import { t } from "@/lib/main-wam/i18n";
 import { sortStandings, standingTotal } from "@/lib/main-wam/klasemen";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
@@ -126,7 +126,7 @@ export function appHelp(role: TanyaRole): { menu: string; cara: string }[] {
     { menu: "Kamar", cara: `Di Saya, Kamar: teman sekamarmu, dan nomor kamar yang dibagikan saat check-in. Ada ${CONTACTS_VISIBLE ? "jam check-in, check-out, dan kontak bantuan kamar" : "jam check-in dan check-out"}.` },
     { menu: "Perjalanan", cara: `Di Saya, Perjalanan: langkah berangkat dan pulang, jam kumpul, tiket kereta, dan kursimu lewat Detail kursi${CONTACTS_VISIBLE ? ", serta koordinatornya" : ""}.` },
     { menu: "Dresscode", cara: "Menu Dresscode: pakaian untuk setiap kegiatan beserta contoh foto, dan daftar barang yang perlu dibawa." },
-    { menu: "Award Night", cara: "Undangan Award Night datang lewat kartu di Beranda. Meja dan kursimu ada di Detail sesi Award Night di Agenda.", navigator: false },
+    { menu: "Awarding Night", cara: "Undangan Awarding Night datang lewat kartu di Beranda. Meja dan kursimu ada di Detail sesi Awarding Night di Agenda.", navigator: false },
     { menu: "Jejak karbon", cara: "Isi jejak karbon perjalananmu sekali, tidak harus lengkap. Panduannya ada di Panduan dan bantuan." },
     { menu: "Panduan dan bantuan", cara: CONTACTS_VISIBLE ? "Semua panduan (denah, hotel), pertanyaan umum, Tanya AI, dan kontak panitia." : "Semua panduan (denah, hotel), pertanyaan umum, dan Tanya AI." },
     { menu: "Notifikasi", cara: t("id", "peserta.help.q.notif.text") },
@@ -216,15 +216,17 @@ function specsFor(context: MainWamContext, role: TanyaRole, now: Date, sources: 
       const detail = picked.length <= 15;
       return { jumlah: picked.length, peserta: picked.slice(0, 80).map(row => ({ nama: row.fullName, departemen: row.department, peran: row.role, kelompok: row.groupName, mbti: row.mbti, kuesionerSelesai: row.questionnaireDone, jawaban: detail ? row.answers.map(item => `${item.question}: ${item.answer}`) : undefined })) };
     } },
-    meja_award_semua: { name: "meja_award_semua", description: "Khusus BOD: semua meja Award Night dengan nomor, label, dan tamu di tiap meja (nama, kelompok).", run: () => sources.awardAll() },
+    meja_award_semua: { name: "meja_award_semua", description: "Khusus BOD: semua meja Awarding Night dengan nomor, label, dan tamu di tiap meja (nama, kelompok).", run: () => sources.awardAll() },
     info_acara: { name: "info_acara", description: "Fakta acara: nama, tanggal mulai dan selesai, kota, hotel, alamat hotel, jam check-in dan check-out.", run: async () => {
       const e = settings.event;
       return { nama: e.name, mulai: e.startDate, selesai: e.endDate, kota: e.venue, hotel: e.hotel || null, alamat: e.address || null, checkIn: when(e.checkInAt), checkOut: when(e.checkOutAt) };
     } },
     agenda: { name: "agenda", description: `Agenda yang sudah diterbitkan: judul, jam mulai dan selesai, tempat, dresscode, bawaan, konsumsi${CONTACTS_VISIBLE ? ", nama PIC" : ""}. Saring per tanggal atau kata.`, input: dayInput, run: agenda },
     cara_pakai: { name: "cara_pakai", description: "Cara memakai setiap menu aplikasi WAM.", run: async () => ({ menu: appHelp(role) }) },
-    dresscode: { name: "dresscode", description: "Dresscode setiap kegiatan dan barang yang perlu dibawa.", run: async () => ({
+    dresscode: { name: "dresscode", description: "Outfit utama per hari, dresscode setiap kegiatan, dan barang yang perlu dibawa.", run: async () => ({
       kegiatan: DRESSCODE_ACTIVITIES.map(item => ({ kegiatan: item.title.id, kapan: item.when.id, tema: item.theme.id, saran: item.description.id, langkah: item.steps?.map(step => step.id), hindari: item.avoid?.map(step => step.id) })),
+      outfitUtama: DRESSCODE_DAYS.map(item => ({ kapan: item.day.id, outfit: item.outfit.id, keterangan: item.detail.id })),
+      kegiatanLain: DRESSCODE_OTHER.id,
       bawa: DRESSCODE_PACK.map(item => item.text.id),
     }) },
     kontak_bantuan: { name: "kontak_bantuan", description: "Nama panitia yang bisa dihubungi untuk bantuan umum, kamar, dan perjalanan (tanpa nomor; tombol Hubungi ada di aplikasi).", run: () => sources.helpContacts(context) },
@@ -238,7 +240,7 @@ function specsFor(context: MainWamContext, role: TanyaRole, now: Date, sources: 
       return { catatan: await Promise.all(picked.map(async session => ({ sesi: session.title, mulai: when(session.startsAt), catatan: await sources.note(viewer, session.id) }))) };
     } },
     kelompokku: { name: "kelompokku", description: "Kelompok penanya: nama, tagline, motto, anggota (nama panggilan, departemen, peran tim).", run: () => sources.group(viewer) },
-    meja_award_night: { name: "meja_award_night", description: "Meja dan kursi penanya di Award Night, dan nama depan teman semejanya.", run: () => sources.awardTable(viewer) },
+    meja_award_night: { name: "meja_award_night", description: "Meja dan kursi penanya di Awarding Night, dan nama depan teman semejanya.", run: () => sources.awardTable(viewer) },
     misi_dan_poin: { name: "misi_dan_poin", description: "Misi penanya (judul, status, poin), poinnya, poin kelompoknya, peringkat bila dibuka, dan riwayat poin terakhir.", run: async () => ({ misi: await sources.missions(context, now), riwayat: await sources.points(viewer) }) },
     klasemen: { name: "klasemen", description: "Klasemen keenam kelompok: urutan dan total poin.", run: () => sources.standings() },
     ringkasan_panitia: { name: "ringkasan_panitia", description: "Yang tab Panitia tampilkan: sesi yang berjalan, hal yang perlu perhatian, jumlah laporan foto.", run: () => sources.panitia(context, now) },
@@ -318,7 +320,7 @@ const realSources: TanyaSources = {
   },
   awardTable: async viewer => {
     const plan = await myAwardPlan(viewer);
-    if (!plan?.mine) return { meja: null, catatan: "Meja Award Night penanya belum dibagikan." };
+    if (!plan?.mine) return { meja: null, catatan: "Meja Awarding Night penanya belum dibagikan." };
     return { meja: plan.mine.table, kursi: plan.mine.seat, label: plan.mine.label || null, teman: plan.mates.filter(mate => !mate.me).map(mate => mate.name) };
   },
   missions: async (context, now) => {
@@ -362,7 +364,7 @@ const realSources: TanyaSources = {
   participants: () => loadAdminParticipants(),
   awardAll: async () => {
     const data = await loadAwardAdmin();
-    if (!data.migrated) return { meja: null, catatan: "Meja Award Night belum tersedia." };
+    if (!data.migrated) return { meja: null, catatan: "Meja Awarding Night belum tersedia." };
     return { tamu: data.guests, belumDapatMeja: data.unseated.length, meja: data.tables.map(table => ({ nomor: table.number, label: table.label || null, tamu: table.seats.map(seat => ({ nama: seat.name, kelompok: seat.group || null, bod: seat.bod || undefined })) })) };
   },
   bod: async () => {

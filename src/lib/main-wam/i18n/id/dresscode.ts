@@ -5,6 +5,7 @@
 export const idDresscode = {
   "dresscode.screen": "Dresscode",
   "dresscode.lead": "Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.",
+  "dresscode.days": "Outfit highlights",
   "dresscode.pack": "Yang dibawa",
   "dresscode.packNote": "Bawa seperlunya dan pastikan tidak ada yang ketinggalan.",
   "dresscode.jump": "Kegiatan",
@@ -15,7 +16,7 @@ export const idDresscode = {
   "dresscode.steps": "Cara tampil",
   "dresscode.avoid": "Hindari",
   "dresscode.me.sub": "{n} kegiatan",
-  "dresscode.home.sub": "Retro 90an, olahraga, Wastra Couture",
+  "dresscode.home.sub": "Retro 90s, sporty, Wastra Couture",
   "dresscode.session.link": "Lihat contoh gaya",
   "dresscode.view.open": "Perbesar foto {n} dari {total}",
   "dresscode.view.close": "Tutup foto",

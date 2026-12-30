@@ -150,7 +150,7 @@ export function mayOpenEvent(grant: AdminGrant, staffIds: ReadonlySet<string>, e
 
 /**
  * Which app cards the admin home shows (Aplikasi): everything for the super admin (grant null);
- * for a personal admin only WAM, TV kantor and Wellbeing when given. Booking Kantor is never theirs here: it
+ * for a personal admin only WAM, TV kantor and Wellbeing when given. Booking Ruangan is never theirs here: it
  * is managed inside the booking app by Admin Booking.
  */
 export function showsAppCard(grant: Pick<AdminGrant, "apps"> | null, key: string): boolean {

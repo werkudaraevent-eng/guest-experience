@@ -1,0 +1,20 @@
+/* Pools, heats and scores of Gelanggang Nusantara, on the participants' and the interns' phones. Tokens only. */
+.tables { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-20); }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.team { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; }
+.team > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+.table { width: 100%; border-collapse: collapse; font: var(--mw-type-body); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.table caption { padding-bottom: var(--mw-space-4); font: var(--mw-type-body-strong); color: var(--mw-text-1); text-align: start; }
+.table th, .table td { padding: var(--mw-space-8) 0; text-align: center; }
+.table thead th { width: 56px; font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+.table tbody tr { border-top: 1px solid var(--mw-outline); }
+.table .pos { width: 32px; color: var(--mw-text-2); }
+.table .who { width: auto; padding-inline-start: var(--mw-space-8); text-align: start; }
+.table tbody .who, .table .strong { font: var(--mw-type-body-strong); }
+.table .time { width: 84px; }
+@media (max-width: 359px) {
+  .table thead th { width: 46px; }
+  .table .pos { width: 24px; }
+  .table .who { width: auto; padding-inline-start: var(--mw-space-4); }
+}

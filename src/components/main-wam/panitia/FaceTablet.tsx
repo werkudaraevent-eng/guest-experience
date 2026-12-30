@@ -1,25 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CameraOff, ChevronDown, CircleCheck, Clock, LogOut, Maximize, Minimize, ScanFace, Search, SwitchCamera, WifiOff } from "lucide-react";
+import { AlertTriangle, CameraOff, ChevronDown, CircleCheck, Clock, ListChecks, LogOut, Maximize, Minimize, ScanFace, Search, SwitchCamera, WifiOff } from "lucide-react";
 import { loadFaceEngine, MIN_EYE_DISTANCE, MIN_SHARPNESS, type FaceEngine, type FaceReading } from "@/components/hr/faceEngine";
 import { useLang, useT } from "@/components/main-wam/i18n";
-import { Avatar, Banner, Button, Segmented, Sheet, SrOnly, Text, TextField, useToast } from "@/components/main-wam/ui";
+import { Avatar, Button, Segmented, Sheet, SrOnly, Text, TextField, useToast } from "@/components/main-wam/ui";
 import { average, cosine } from "@/lib/hr/face-match";
 import { clock as formatClock } from "@/lib/main-wam/i18n";
 import { searchAttendees, splitAttendance, type AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import {
   addToFaceQueue, faceProblem, FACE_QUEUE_KEY, matchSpots, pushRecent, readFaceQueue, recall, spotOf, STILL_SAME, TABLET_MAX_FACES, TABLET_TIMING, windowOf,
-  type QueuedFace, type RecentEntry, type Remembered, type Spot, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletRequest, type TabletRole, type WindowState,
+  startChoices, type AdhocInput, type QueuedFace, type RecentEntry, type Remembered, type Spot, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletRequest, type TabletRole, type TabletSession, type WindowState,
 } from "@/lib/main-wam/panitia/face-tablet";
 import { wibTime } from "@/lib/main-wam/rundown";
-import { mainWamApi } from "@/lib/routes";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { errorText, PanitiaError, panitiaRequest, useOnline, usePanitiaApi, useLiveRefresh } from "./api";
+import { Fold } from "./Fold";
+import { NewAbsen, SessionOptions } from "./StartAbsen";
 import { canFullscreen, enterFullscreen, fullscreenOn, leaveFullscreen } from "./fullscreen";
 import css from "./face-tablet.module.css";
 
 /*
- * Absen mode tablet (KONTRAK §9 #39): face check-in on panitia's tablet, full screen, landscape (it
+ * Absen mode tablet (KONTRAK §9 #39, start screen #43): it opens on "Mulai absen", where one tap on a session (or a
+ * name for an absen dadakan) opens the camera. Then: face check-in on panitia's tablet, full screen, landscape (it
  * also works upright and on a phone). The camera stays on and follows every face (up to six) with
  * corner brackets; a face that looks at the tablet, near enough and sharp, is turned into SFace's
  * numbers here (two looks, averaged) and only the numbers go to the server, which says who it is and
@@ -36,7 +39,7 @@ export const serverFaceClient: FaceTabletClient = { identify: input => panitiaRe
 
 type Props = {
   data: TabletData;
-  /** Where "Selesai" goes (Absen sesi). */
+  /** Where "Kembali" goes (Monitoring). */
   backHref: string;
   client?: FaceTabletClient;
   /** Tests and the preview give their own engine and camera. */
@@ -113,12 +116,16 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
   const video = useRef<HTMLVideoElement>(null);
   const offset = useRef(Date.parse(data.now) - Date.now());
   const [sessionId, setSessionId] = useState(data.sessionId);
+  // An absen dadakan started here, until the page's own list has it.
+  const [made, setMade] = useState<TabletSession[]>([]);
+  const sessions = useMemo(() => [...data.sessions, ...made.filter(item => !data.sessions.some(session => session.id === item.id))], [data.sessions, made]);
   const [rows, setRows] = useState<AttendeeRow[]>(data.rows);
   const [counts, setCounts] = useState(() => ({ present: data.rows.filter(row => row.checkedInAt).length, total: data.rows.length }));
   const [now, setNow] = useState(() => Date.parse(data.now));
   const [override, setOverride] = useState<{ sessionId: string; state: WindowState } | null>(null);
   const [running, setRunning] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<ProblemKind | null>(null);
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [faces, setFaces] = useState<DrawnFace[]>([]);
@@ -143,7 +150,7 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
     sessionId: data.sessionId, open: false, flushing: false, starting: false,
   });
 
-  const session = data.sessions.find(item => item.id === sessionId) ?? null;
+  const session = sessions.find(item => item.id === sessionId) ?? null;
   const computed: WindowState = session ? windowOf(session, new Date(now)) : "belum";
   const state: WindowState = override && override.sessionId === sessionId ? override.state : computed;
   const open = state === "buka";
@@ -176,10 +183,15 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
   }
   useEffect(() => () => { live.current.stopped = true; stopCamera(); leaveFullscreen(); }, []);
 
+  // The face reader is a few megabytes: fetched while the session is being chosen, so the camera opens at once. A failure is told at the start.
+  const warm = useRef(loadEngine);
+  useEffect(() => { warm.current().catch(() => undefined); }, []);
+
   /* ── The count and the list of people ────────────────────────────────────────────────────── */
+  const show = (list: AttendeeRow[]) => { setRows(list); setCounts({ present: list.filter(row => row.checkedInAt).length, total: list.length }); };
   const poll = useCallback(() => {
     if (!sessionId) return;
-    api.attendance(sessionId).then(answer => { setRows(answer.rows); setCounts({ present: answer.rows.filter(row => row.checkedInAt).length, total: answer.rows.length }); }, () => undefined);
+    api.attendance(sessionId).then(answer => { if (live.current.sessionId === sessionId) show(answer.rows); }, () => undefined);
   }, [api, sessionId]);
   useLiveRefresh(poll, 20_000, !running || manual);
   // The sessions and their absen windows are the page's: when panitia move a session (Rundown live) or the admin edits
@@ -476,7 +488,32 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
     s.tracks = []; s.outbox = []; s.remembered = [];
     s.sessionId = id;
     setSessionId(id); setOverride(null); setRecent([]); setFaces([]);
-    api.attendance(id).then(answer => { setRows(answer.rows); setCounts({ present: answer.rows.filter(row => row.checkedInAt).length, total: answer.rows.length }); }, () => setRows([]));
+    // The people are the same for every session; who is present is read again.
+    show(rows.map(row => ({ ...row, checkedInAt: null, method: null })));
+    api.attendance(id).then(answer => { if (live.current.sessionId === id) show(answer.rows); }, () => undefined);
+  }
+
+  /** A session tapped: the tablet is on it, and the camera opens when it was not running. */
+  function pick(id: string) {
+    chooseSession(id);
+    if (!running) void start();
+  }
+
+  /** Absen dadakan: made on the server, then the same as a tapped session. Answers what went wrong. */
+  async function startNew(input: AdhocInput): Promise<string | null> {
+    if (creating) return null;
+    setCreating(true);
+    // Full screen while the tap still counts.
+    enterFullscreen();
+    try {
+      const created = await api.startAdhoc(input);
+      setMade(list => [...list.filter(item => item.id !== created.id), created]);
+      pick(created.id);
+      return null;
+    } catch (error) {
+      if (!running) leaveFullscreen();
+      return errorText(error);
+    } finally { setCreating(false); }
   }
 
   async function record(person: AttendeeRow) {
@@ -505,6 +542,8 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
     ...recent,
   ];
   const stateWord = (value: WindowState) => t(value === "buka" ? "tablet.session.open" : value === "tutup" ? "tablet.session.closed" : "tablet.session.notYet");
+  const choices = startChoices(sessions, new Date(now));
+  const missing = Math.max(0, data.expected - data.enrolled);
   const canRecord = open || state === "tutup";
 
   const problemText: Record<ProblemKind, [string, string]> = {
@@ -515,7 +554,7 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
     failed: [t("tablet.problem.failedTitle"), t("tablet.problem.failedBody")],
   };
 
-  const picker = <button type="button" className={css.sessionButton} onClick={() => setPicking(true)} aria-haspopup="dialog" disabled={!data.sessions.length}>
+  const picker = <button type="button" className={css.sessionButton} onClick={() => setPicking(true)} aria-haspopup="dialog" disabled={!sessions.length}>
     <span className={css.sessionText}>
       <strong>{session?.title ?? t("tablet.session.none")}</strong>
       {session && <small>{session.day} · {session.time} · {stateWord(state)}</small>}
@@ -527,17 +566,11 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
 
   const sheets = <>
     <Sheet open={picking} onClose={() => setPicking(false)} title={t("tablet.session.pick")} history={false}>
-      <ul className={css.sessionList}>
-        {data.sessions.map(option => {
-          const optionState = windowOf(option, new Date(now));
-          return <li key={option.id}>
-            <button type="button" className={css.sessionOption} aria-current={option.id === sessionId ? "true" : undefined} onClick={() => chooseSession(option.id)}>
-              <span className={css.sessionText}><strong>{option.title}</strong><small>{option.day} · {option.time} · {stateWord(optionState)}</small></span>
-              {option.id === sessionId && <CircleCheck aria-hidden />}
-            </button>
-          </li>;
-        })}
-      </ul>
+      <div className={css.pickSheet}>
+        {choices.first.length > 0 && <section><h3>{t("tablet.start.today")}</h3><SessionOptions sessions={choices.first} now={now} label={t("tablet.start.today")} current={running ? sessionId : null} onPick={pick} /></section>}
+        {running && <section><h3>{t("tablet.new.title")}</h3><NewAbsen ready={data.adhocReady} busy={creating} onStart={startNew} /></section>}
+        {choices.rest.length > 0 && <section><h3>{t("tablet.start.rest")}</h3><SessionOptions sessions={choices.rest} now={now} label={t("tablet.start.rest")} showDay current={running ? sessionId : null} onPick={pick} /></section>}
+      </div>
     </Sheet>
     <Sheet open={manual} onClose={() => setManual(false)} title={t("tablet.manual.title")} history={false}>
       <div className={css.manual}>
@@ -564,34 +597,54 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
   if (!running) {
     return <div className={css.tablet} data-sample={isSample || undefined}>
       <div className={css.intro}>
-        <div className={css.card}>
-          <span className={css.kicker}><ScanFace aria-hidden /> {t("tablet.kicker")}</span>
-          <h1 className={css.title}>{t("tablet.title")}</h1>
-          <p className={css.lead}>{t("tablet.intro.lead")}</p>
-          <p className={css.phone} role="note"><strong>{t("tablet.intro.phoneTitle")}.</strong> {t("tablet.intro.phoneBody")}</p>
-          {data.sessions.length ? <>
-            {picker}
-            <dl className={css.stats}>
-              <div><dt>{t("tablet.intro.enrolled")}</dt><dd>{t("tablet.intro.enrolledOf", { n: data.enrolled, total: counts.total })}</dd></div>
-              <div><dt>{t("tablet.panel.present")}</dt><dd>{t("tablet.intro.enrolledOf", { n: counts.present, total: counts.total })}</dd></div>
-            </dl>
-            <Segmented<"user" | "environment"> label={t("tablet.camera.label")} value={facing} onChange={setFacing}
-              options={[{ value: "user", label: t("tablet.camera.front") }, { value: "environment", label: t("tablet.camera.back") }]} />
-          </> : <Banner tone="info" title={t("tablet.session.none")}>{t("tablet.session.noneSub")}</Banner>}
+        <div className={css.start}>
+          <header className={css.startHead}>
+            <span className={css.kicker}><ScanFace aria-hidden /> {t("tablet.kicker")}</span>
+            <h1 className={css.title}>{t("tablet.title")}</h1>
+            <p className={css.lead}>{t("tablet.intro.lead")}</p>
+          </header>
           {problem && <div role="alert" className={css.problem}>
             <CameraOff aria-hidden />
-            <div><strong>{problemText[problem][0]}</strong><p>{problemText[problem][1]}</p></div>
+            <div>
+              <strong>{problemText[problem][0]}</strong><p>{problemText[problem][1]}</p>
+              {session && <div className={css.actions}>
+                <Button size="m" loading={starting} loadingLabel={t("tablet.intro.starting")} onClick={() => void start()}>{t("tablet.problem.retry")}</Button>
+                <Button size="m" variant="secondary" icon={Search} onClick={() => setManual(true)}>{t("tablet.panel.manual")}</Button>
+              </div>}
+            </div>
           </div>}
-          {state !== "buka" && session && <p className={css.note} role="status"><Clock aria-hidden /> {state === "belum" ? t("tablet.window.belum") : t("tablet.window.tutup")}. {t(state === "belum" ? "tablet.window.belumSub" : "tablet.window.tutupSub", { time: clockOf(state === "belum" ? session.opens : session.closes) })}</p>}
-          <div className={css.actions}>
-            {sessionId && <Button variant="primary" icon={problem ? undefined : ScanFace} loading={starting} loadingLabel={t("tablet.intro.starting")} onClick={() => void start()}>{problem ? t("tablet.problem.retry") : t("tablet.intro.start")}</Button>}
-            {problem && sessionId && <Button variant="secondary" icon={Search} onClick={() => setManual(true)}>{t("tablet.panel.manual")}</Button>}
+          <div className={css.startGrid}>
+            <section className={css.startPart} aria-labelledby="mw-absen-sesi">
+              <h2 id="mw-absen-sesi">{t("tablet.start.today")}</h2>
+              {choices.first.length > 0
+                ? <SessionOptions sessions={choices.first.slice(0, 5)} now={now} label={t("tablet.start.today")} starting={starting ? sessionId : null} onPick={pick} />
+                : <p className={css.note}>{t("tablet.start.none")}</p>}
+              {(choices.rest.length > 0 || choices.first.length > 5) && <Button variant="text" icon={ListChecks} onClick={() => setPicking(true)}>{t("tablet.start.other")}</Button>}
+            </section>
+            <section className={css.startPart} aria-labelledby="mw-absen-baru">
+              <h2 id="mw-absen-baru">{t("tablet.new.title")}</h2>
+              <p className={css.note}>{t("tablet.new.lead")}</p>
+              <NewAbsen ready={data.adhocReady} busy={creating} onStart={startNew} />
+            </section>
           </div>
-          <ul className={css.limits} aria-label={t("tablet.intro.limitsTitle")}>
-            {(["liveness", "privacy", "manual", "unsure"] as const).map(key => <li key={key}>{t(`tablet.limit.${key}` as "tablet.limit.liveness")}</li>)}
-          </ul>
+          <div className={css.startFoot}>
+            <div className={css.enrolled}>
+              <strong>{t("tablet.intro.enrolledOf", { n: data.enrolled, total: data.expected })}</strong>
+              {missing > 0 && <span>{t("tablet.intro.missing", { n: missing })}</span>}
+            </div>
+            <Segmented<"user" | "environment"> label={t("tablet.camera.label")} value={facing} onChange={setFacing}
+              options={[{ value: "user", label: t("tablet.camera.front") }, { value: "environment", label: t("tablet.camera.back") }]} />
+          </div>
+          <Fold title={t("tablet.intro.limitsTitle")}>
+            <ul className={css.limits} aria-label={t("tablet.intro.limitsTitle")}>
+              {(["liveness", "privacy", "manual", "unsure"] as const).map(key => <li key={key}>{t(`tablet.limit.${key}` as "tablet.limit.liveness")}</li>)}
+            </ul>
+          </Fold>
           {isSample && <p className={css.note} role="note">{t("tablet.demo")}</p>}
-          <Button variant="text" href={backHref}>{t("tablet.intro.back")}</Button>
+          <div className={css.startLinks}>
+            <Button variant="text" href={backHref}>{t("tablet.intro.back")}</Button>
+            <Button variant="text" href={mainWamPath.attendanceManual()}>{t("tablet.intro.list")}</Button>
+          </div>
         </div>
       </div>
       {sheets}
@@ -642,13 +695,14 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
         <span className={css.big} aria-live="off"><strong>{counts.present}</strong> <small>{t("tablet.panel.of", { total: counts.total })}</small></span>
         <div className={css.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={t("tablet.panel.present")}><span style={{ width: `${percent}%` }} /></div>
         <span className={css.caption}>{t("tablet.panel.percent", { percent, title: session?.title ?? "" })}</span>
+        {missing > 0 && <span className={css.caption}><ScanFace aria-hidden /> {t("tablet.intro.missing", { n: missing })}</span>}
         {queue.length > 0 && <span className={css.caption}><WifiOff aria-hidden /> {t("tablet.panel.queued", { n: queue.length })}</span>}
       </div>
       {manualButton}
       <div className={css.tools}>
         {fullAvailable && <Button variant="secondary" icon={full ? Minimize : Maximize} block onClick={() => (full ? leaveFullscreen() : enterFullscreen())} aria-pressed={full}>{t(full ? "tablet.panel.exitFullscreen" : "tablet.panel.fullscreen")}</Button>}
         <Button variant="secondary" icon={SwitchCamera} block onClick={switchCamera}>{t(facing === "user" ? "tablet.panel.cameraFront" : "tablet.panel.cameraBack")}</Button>
-        <Button variant="text" icon={LogOut} block href={backHref}>{t("tablet.panel.stop")}</Button>
+        <Button variant="text" icon={LogOut} block href={mainWamPath.attendanceManual(sessionId ?? undefined)}>{t("tablet.panel.stop")}</Button>
       </div>
       {isSample && <p className={css.note} role="note">{t("tablet.demo")}</p>}
     </aside>

@@ -10,7 +10,7 @@ import { LockWatch } from "@/components/main-wam/game/kunci/LockWatch";
 import { lockOf } from "@/lib/server/main-wam/kunci";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "The Time Bank Race · WAM", robots: { index: false } };
+export const metadata = { title: "Jatim Park Time Bank Race · WAM", robots: { index: false } };
 
 export default async function WahanaPage() {
   const context = await requireMainWamPage("/wam2026/game/wahana");

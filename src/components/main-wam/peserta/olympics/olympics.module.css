@@ -1,4 +1,4 @@
-/* Hasil WAM Olympics (peserta). Tokens only, but for the three metals. */
+/* Gelanggang Nusantara (peserta). Tokens only, but for the three metals. */
 .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
 .note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
@@ -10,6 +10,7 @@
 .board.board { padding: var(--mw-space-8) var(--mw-space-12); }
 .table { width: 100%; border-collapse: collapse; font: var(--mw-type-body); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
 .table th, .table td { padding: var(--mw-space-8) 0; text-align: center; }
+.table tbody .who { padding-block: 0; }
 .table thead th { width: 34px; font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
 .table thead th:last-child { width: 44px; }
 .table tbody tr { border-top: 1px solid var(--mw-outline); }
@@ -17,7 +18,11 @@
 .table .pos { width: 32px; color: var(--mw-text-2); }
 .table .who { width: auto; padding-inline-start: var(--mw-space-8); text-align: start; }
 .table tbody .who { font: var(--mw-type-body-strong); }
-.who > span { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; }
+.open { display: flex; align-items: center; gap: var(--mw-space-8); width: 100%; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.open:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; border-radius: var(--mw-radius-12); }
+.chevron { flex: none; width: 18px; height: 18px; color: var(--mw-text-2); transition: transform 160ms ease; }
+.open[aria-expanded="true"] > .chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 .table td[data-none] { color: var(--mw-text-2); }
 .table .total { font: var(--mw-type-body-strong); }
 /* The narrowest phones: thinner columns, so a kelompok's name stays on one line. */
@@ -26,7 +31,18 @@
   .table thead th:last-child { width: 36px; }
   .table .pos { width: 24px; }
   .table .who { width: auto; padding-inline-start: var(--mw-space-4); }
+  .chevron { display: none; }
 }
+
+/* One kelompok opened: all it played, under its row. */
+.table .detailRow { border-top: 0; }
+.table .detailRow > td { padding: 0 0 var(--mw-space-12); text-align: start; }
+.details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-16); padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.played { display: flex; align-items: center; gap: var(--mw-space-8); padding-block: var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); }
+.played + .played { border-top: 1px solid var(--mw-outline); }
+.versus { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.versus > strong { font: var(--mw-type-body-strong); }
+.stage { font: var(--mw-type-caption); color: var(--mw-text-2); }
 
 .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
 .name { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
@@ -37,3 +53,25 @@
 .place { display: flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .team { min-width: 0; overflow-wrap: anywhere; }
 .waiting { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }
+
+/* A match being played. */
+.live { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.liveHead { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); font: var(--mw-type-label); color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
+.liveHead > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.duel { display: grid; gap: var(--mw-space-4); }
+.duelSide { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.big { flex: none; font: var(--mw-type-stat-l); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.swim, .list { display: grid; margin: 0; padding: 0; list-style: none; }
+.swim { gap: var(--mw-space-8); }
+.swim > li { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-height: 32px; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.result { flex: none; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; color: var(--mw-text-1); white-space: nowrap; }
+
+/* The scores of one sport: the round above, both kelompok around the score. */
+.matches { display: grid; gap: var(--mw-space-4); padding-top: var(--mw-space-8); }
+.sub { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 0 var(--mw-space-12); padding-block: var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-2); }
+.match + .match { border-top: 1px solid var(--mw-outline); }
+.round { grid-column: 1 / -1; font: var(--mw-type-caption); color: var(--mw-text-2); text-align: center; }
+.home { text-align: end; }
+.home, .away { min-width: 0; overflow-wrap: anywhere; }
+.match [data-won] { font: var(--mw-type-body-strong); color: var(--mw-text-1); }

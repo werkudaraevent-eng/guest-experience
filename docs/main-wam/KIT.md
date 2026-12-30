@@ -389,7 +389,7 @@ Sheet pilih sesi (contoh di galeri):
 </Sheet>
 ```
 
-**Gerak dan gulir (21 Nov 2026).** Semua scrollbar disembunyikan di aplikasi (halaman dan area gulir dalam; layar tetap bisa digulir dengan sentuhan, roda, dan tombol). Pengaturan, Kurangi gerak (cookie `mw_motion`, atribut `data-mw-reduce` di akar tema) memotong semua animasi dan transisi, di atas `prefers-reduced-motion` yang tetap dihormati. Sakelar di baris yang punya keterangan sejajar dengan judul barisnya, bukan tengah dua baris.
+**Gerak dan gulir (21 Nov 2026).** Semua scrollbar disembunyikan di aplikasi (halaman dan area gulir dalam; layar tetap bisa digulir dengan sentuhan, roda, dan tombol). Pengaturan, Kurangi gerak (cookie `mw_motion`, atribut `data-mw-reduce` di akar tema) memotong semua animasi dan transisi, juga menghentikan salju tema Natal (29 Des 2026; aturannya di `season.module.css` karena salju dipasang di luar akar tema), di atas `prefers-reduced-motion` yang tetap dihormati. Sakelar di baris yang punya keterangan sejajar dengan judul barisnya, bukan tengah dua baris.
 
 ### Layar penuh dengan kamera dan wajah (Absen mode tablet, 25 Nov 2026)
 

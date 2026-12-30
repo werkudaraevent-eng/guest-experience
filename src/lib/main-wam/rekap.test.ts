@@ -1,9 +1,12 @@
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { keepPhotoUrls, type BingoLayar } from "./layar";
 import { sampleLayar } from "./layar-sample";
 import { recapCandidate } from "./peserta/home";
-import { mcLine, photoGameDoor, phonesFrom, pressInForce, recapBlocked, recapHeadline, recapOfControl } from "./rekap";
+import { mcLine, photoGameDoor, phonesFrom, pressInForce, RECAP_CONTROL, RECAP_GAMES, recapBlocked, recapHeadline, recapOfControl } from "./rekap";
 import { sampleRecapTv } from "./rekap-sample";
+import { mainWamScreen } from "./screen";
+import { mainWamPath } from "@/lib/routes";
 
 const at = (time: string) => `2027-01-06T${time}:00+07:00`;
 const iso = (time: string) => new Date(at(time)).toISOString();
@@ -43,6 +46,17 @@ describe("the phones", () => {
     const told = new Map([["guess-the-spot", iso("19:00")], ["night-bingo", iso("20:00")]] as const);
     expect(recapCandidate(told, new Date(at("23:50")))).toMatchObject({ kind: "rekap", game: "night-bingo" });
     expect(recapCandidate(told, new Date("2027-01-07T00:10:00+07:00"))).toBeNull();
+  });
+});
+
+describe("where the results open", () => {
+  it.each(RECAP_GAMES)("%s: its own results page, with the same title", game => {
+    const control = RECAP_CONTROL[game];
+    expect(mainWamScreen(mainWamPath.gameResults(control))?.title).toBe("Hasil dan rekap");
+    // A control with a folder named [..] of its own (game/olympics/[cabang]) would take "hasil" for one of those.
+    const own = `src/app/wam/acara/(app)/kelola/game/${control}`;
+    const taken = existsSync(own) && readdirSync(own).some(name => name.startsWith("["));
+    if (taken) expect(existsSync(`${own}/hasil/page.tsx`)).toBe(true);
   });
 });
 

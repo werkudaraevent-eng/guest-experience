@@ -14,7 +14,7 @@ import css from "./tv.module.css";
 
 type Row = Omit<AwardRow, "id">;
 const points = (total: number) => total.toLocaleString("id-ID");
-const EVENING = { lead: "Award Night", text: "Malam apresiasi untuk semua tim." };
+const EVENING = { lead: "Awarding Night", text: "Malam apresiasi untuk semua tim." };
 const SCORES = { lead: "Klasemen WAM 2026", text: "Poin dari game, misi, Momen, dan jejak karbon." };
 const Name = ({ name }: { name: string }) => <h1 className={cx(css.plateName, name.length > 9 && css.plateNameLong)}>{name}</h1>;
 
@@ -55,7 +55,7 @@ export function AwardTv({ view, stale }: { view: AwardLayar; stale?: boolean }) 
   switch (scene.kind) {
     case "karaoke":
       return (
-        <TvFrame game="Award Night" sub="Werkudara Got Talent: Karaoke Night" band={{ lead: "Karaoke Night", text: "Tiga kelompok dengan nilai tertinggi tampil lagi malam ini." }} stale={stale}>
+        <TvFrame game="Awarding Night" sub="Werkudara Got Talent: Karaoke Night" band={{ lead: "Karaoke Night", text: "Tiga kelompok dengan nilai tertinggi tampil lagi malam ini." }} stale={stale}>
           <div className={css.board}>
             <h1 className={css.title}>Top {scene.teams.length} tampil lagi</h1>
             <ul className={css.encore}>
@@ -66,7 +66,7 @@ export function AwardTv({ view, stale }: { view: AwardLayar; stale?: boolean }) 
       );
     case "tampil":
       return (
-        <TvFrame game="Award Night" sub="Werkudara Got Talent: Karaoke Night" tag={{ text: "Giliran tampil", live: true }} band={{ lead: "Karaoke Night", text: `${scene.team.name} tampil lagi. Beri semangat dari mejamu.` }} stale={stale}>
+        <TvFrame game="Awarding Night" sub="Werkudara Got Talent: Karaoke Night" tag={{ text: "Giliran tampil", live: true }} band={{ lead: "Karaoke Night", text: `${scene.team.name} tampil lagi. Beri semangat dari mejamu.` }} stale={stale}>
           <div key={scene.team.number} className={cx(css.main, css.mainWide, css.reveal)}>
             <div className={css.stagePlate}>
               <p className={css.plateLabel}>Di panggung</p>
@@ -77,10 +77,10 @@ export function AwardTv({ view, stale }: { view: AwardLayar; stale?: boolean }) 
         </TvFrame>
       );
     case "peringkat":
-      return <TvFrame game="Award Night" sub="Klasemen kelompok" band={SCORES} stale={stale}><Reveal scene={scene} /></TvFrame>;
+      return <TvFrame game="Awarding Night" sub="Klasemen kelompok" band={SCORES} stale={stale}><Reveal scene={scene} /></TvFrame>;
     case "final":
-      return <TvFrame game="Award Night" sub="Klasemen kelompok" band={SCORES} stale={stale}><Final rows={scene.rows} /></TvFrame>;
+      return <TvFrame game="Awarding Night" sub="Klasemen kelompok" band={SCORES} stale={stale}><Final rows={scene.rows} /></TvFrame>;
     default:
-      return <TvFrame game="Werkudara Annual Meeting" band={EVENING} stale={stale}><div className={css.center}><h1 className={css.title}>Award Night</h1></div></TvFrame>;
+      return <TvFrame game="Werkudara Annual Meeting" band={EVENING} stale={stale}><div className={css.center}><h1 className={css.title}>Wastra Couture Awarding Night</h1></div></TvFrame>;
   }
 }

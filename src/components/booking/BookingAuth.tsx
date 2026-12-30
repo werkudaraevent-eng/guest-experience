@@ -11,7 +11,7 @@ import { bookingPath, praWamApi } from "@/lib/routes";
 import css from "./booking.module.css";
 
 /*
- * Booking Kantor's own sign-in, "Lupa password" and first new password (11 Nov 2026): its own name
+ * Booking Ruangan's own sign-in, "Lupa password" and first new password (11 Nov 2026): its own name
  * and look, nothing of WAM's. Behind them is the employee's one account (the same email and
  * password as WAM), so nobody gets a second password and the same APIs do the work.
  * The three flows are hooks (useSignIn, useForgot, useNewPassword) so WG People's own sign-in
@@ -84,7 +84,7 @@ export function useNewPassword(next: string, onDone?: () => void) {
   return { form, set, busy, error, fields, rules, ready, submit };
 }
 
-const booking = { name: "Booking Kantor", home: bookingPath.home, login: bookingPath.login, forgot: bookingPath.forgot, newPassword: bookingPath.newPassword };
+const booking = { name: "Booking Ruangan", home: bookingPath.home, login: bookingPath.login, forgot: bookingPath.forgot, newPassword: bookingPath.newPassword };
 
 /** The card every sign-in page sits on, with the app's mark and name. */
 export function AuthCard({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
@@ -116,7 +116,7 @@ function Secret({ id, label, value, onChange, autoComplete, error }: { id: strin
 
 const Problem = ({ text }: { text: string }) => <p className={css.noteBad} role="alert"><AlertTriangle size={18} aria-hidden />{text}</p>;
 
-/** Booking Kantor's Masuk. */
+/** Booking Ruangan's Masuk. */
 export function BookingLogin({ next }: { next: string | null }) {
   const { email, setEmail, password, setPassword, busy, error, submit } = useSignIn(next, booking);
 
@@ -134,7 +134,7 @@ export function BookingLogin({ next }: { next: string | null }) {
   </AuthCard>;
 }
 
-/** Booking Kantor's Lupa password. */
+/** Booking Ruangan's Lupa password. */
 export function BookingForgot() {
   const { email, setEmail, note, setNote, busy, error, done, submit } = useForgot();
 
@@ -161,7 +161,7 @@ export function BookingForgot() {
   </AuthCard>;
 }
 
-/** Booking Kantor's first new password, or skip. */
+/** Booking Ruangan's first new password, or skip. */
 export function BookingNewPassword({ next }: { next: string }) {
   const { form, set, busy, error, fields, rules, ready, submit } = useNewPassword(next);
 

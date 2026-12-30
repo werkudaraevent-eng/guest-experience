@@ -10,8 +10,8 @@ ala Spotify Wrapped, dibuat dari data yang sudah ada di aplikasi. Hanya data mil
 
 ## Isi yang dicatat pemilik
 
-- **Kehadiran:** "Kamu hadir di 14 dari 16 sesi", sesi pertama dan terakhirmu, dan sesi favorit (yang paling banyak
-  punya foto atau reaksi).
+- **Kehadiran: tidak dipakai** (pemilik, 29 Des 2026: "Absen ini tidak semuanya di pake mungkin beberapa kali saja jadi
+  jangan masuk wrap"). Bagiannya dan baris "Sesi hadir" di kartu bagikan sudah dihapus dari layar.
 - **Momen:** jumlah foto yang kamu ambil, foto yang paling banyak mendapat reaksi, berapa kali kamu ditandai, dan
   teman yang paling sering muncul bersamamu di foto.
 - **Misi:** total poin, misi yang selesai, peringkat akhir, dan misi paling berkesan.
@@ -24,7 +24,7 @@ ala Spotify Wrapped, dibuat dari data yang sudah ada di aplikasi. Hanya data mil
 
 ## Catatan teknis dan hal yang perlu diputuskan nanti
 
-- Sumber data: kehadiran (`mw_attendance`), foto Momen dan reaksinya, tag, misi dan peringkat, Jejak karbon pribadi,
+- Sumber data: foto Momen dan reaksinya, tag, misi dan peringkat, Jejak karbon pribadi,
   skor Kuis, sel Mozaik. Foto fotografer luar tidak punya tag orang, jadi tidak ikut dihitung per orang.
 - Privasi: hanya data milik sendiri; perbandingan hanya dengan rata-rata; tidak memakai jawaban kuesioner yang
   sensitif; kartu yang dibagikan keluar tidak memuat foto atau nama orang lain tanpa izin.

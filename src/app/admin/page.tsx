@@ -22,7 +22,7 @@ export default async function AdminPage() {
   // An admin never receives events they may not open, not even in the page payload: hidden ones,
   // and for a personal admin (13 Nov 2026) everything outside their grant.
   const events = actor ? eventsFor(actor, all, hidden.ids) : [];
-  // A personal admin sees only the apps they were given. Booking Kantor is not one of them (it is
+  // A personal admin sees only the apps they were given. Booking Ruangan is not one of them (it is
   // managed in the booking app by Admin Booking), so it shows to the super admin only.
   const grant = actor?.kind === "person" ? actor.grant : null;
   const questionnaireOnly = !!grant && !grant.apps.includes("wam");

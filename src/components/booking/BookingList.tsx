@@ -11,11 +11,11 @@ import { bookingApi, bookingPath, praWamPath } from "@/lib/routes";
 import css from "./booking.module.css";
 
 /**
- * Bookings as a list, by day: Booking saya (`manage` false: the person's own, to change or cancel)
- * and Kelola (`manage` true: everyone's, with the booker's full name, to cancel). A booking made
- * in WAM is also a WAM session, so it is changed and cancelled there; here it only links to it.
+ * Kelola → Semua booking: everyone's bookings as a list, by day, with the booker's full name, to
+ * change or cancel. A booking made in WAM is also a WAM session, so it is changed and cancelled
+ * there; here one's own only links to it. (One's own list is MyBookings.)
  */
-export function BookingList({ bookings, rooms, manage = false, empty }: { bookings: OfficeBooking[]; rooms: { id: string; name: string }[]; manage?: boolean; empty: string }) {
+export function BookingList({ bookings, rooms, empty }: { bookings: OfficeBooking[]; rooms: { id: string; name: string }[]; empty: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,21 +41,20 @@ export function BookingList({ bookings, rooms, manage = false, empty }: { bookin
         const office = item.source === "kantor" && !item.isSession;
         const others = item.participants?.length ?? 0;
         return <li key={item.id} className={css.item}>
-          <div className={item.mine && !manage ? css.itemTimeMine : css.itemTime} aria-label={`${clockLabel(wibTime(item.startsAt))} sampai ${clockLabel(wibTime(item.endsAt))}`}>
+          <div className={css.itemTime} aria-label={`${clockLabel(wibTime(item.startsAt))} sampai ${clockLabel(wibTime(item.endsAt))}`}>
             {clockLabel(wibTime(item.startsAt))}<small>s.d. {clockLabel(wibTime(item.endsAt))}</small>
           </div>
           <div className={css.itemMain}>
             <h3>{item.title}</h3>
             <div className={css.itemMeta}>
               <span><DoorOpen size={16} aria-hidden />{bookingWhere(item, rooms)}</span>
-              {(manage || !item.mine) && <span><User size={16} aria-hidden />{manage ? item.bookedBy.fullName ?? item.bookedBy.name : item.bookedBy.name}{manage && item.bookedBy.department ? ` · ${item.bookedBy.department}` : ""}</span>}
+              <span><User size={16} aria-hidden />{item.bookedBy.fullName ?? item.bookedBy.name}{item.bookedBy.department ? ` · ${item.bookedBy.department}` : ""}</span>
               {item.participants && <span><Users size={16} aria-hidden />{others + 1} orang</span>}
             </div>
             <div className={css.itemTags}>
               {item.audience === "eksternal" && <span className={css.chipWarn}><Handshake size={14} aria-hidden />Eksternal{item.externalNote ? ` · ${item.externalNote}` : ""}</span>}
               {item.isSession ? <span className={css.chipInfo}>Sesi WAM</span> : !office && <span className={css.chipInfo}>Dibuat di WAM</span>}
               {item.createdBy && <span className={css.chip}>Dibuat oleh {item.createdBy}</span>}
-              {!manage && (item.mine ? <span className={css.chipMine}>Booking saya</span> : <span className={css.chip}>Diundang</span>)}
             </div>
           </div>
           <div className={css.itemActs}>
@@ -66,8 +65,8 @@ export function BookingList({ bookings, rooms, manage = false, empty }: { bookin
               <button type="button" className={css.btnDanger} disabled={busy || (!item.mine && reason.trim().length < 3)} onClick={() => void cancel(item.id)}>{busy ? "Membatalkan…" : "Ya, batalkan"}</button>
               <button type="button" className={css.btnQuiet} disabled={busy} onClick={() => { setAsking(null); setReason(""); }}>Tidak</button>
             </div> : office ? <>
-              {(item.mine || manage) && <Link href={manage ? bookingPath.manage(date, item.id) : bookingPath.rooms({ date, edit: item.id })} className={css.btnQuiet}><Pencil size={16} aria-hidden />Ubah</Link>}
-              {(item.mine || manage) && <button type="button" className={css.btnDanger} onClick={() => { setAsking(item.id); setResult(null); }}><X size={16} aria-hidden />Batal</button>}
+              <Link href={bookingPath.manage(date, item.id)} className={css.btnQuiet}><Pencil size={16} aria-hidden />Ubah</Link>
+              <button type="button" className={css.btnDanger} onClick={() => { setAsking(item.id); setResult(null); }}><X size={16} aria-hidden />Batal</button>
             </> : !item.isSession && item.mine && <Link href={praWamPath.appraisal(date, item.id)} className={css.btnQuiet}>Buka di WAM</Link>}
           </div>
         </li>;
