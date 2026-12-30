@@ -615,7 +615,7 @@ export const mainWamPath = {
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
   /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Panduan dan bantuan and Panduan misi only. */
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
-  /** Hasil WAM Olympics (owner, 29 Dec 2026): the medal table and who won each sport, opened from Detail sesi. */
+  /** Gelanggang Nusantara (owner, 29 Dec 2026; first WAM Olympics): the live scores, the medal table and who won each sport, opened from Detail sesi. */
   olympicsResults: `${MAIN_WAM_PATH}/olympics`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
@@ -682,6 +682,8 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** The score and the time of one sport of Gelanggang Nusantara, kept at the court (Navigator WAM and Panitia WAM). */
+  sportControl: (sportId: string) => `${MAIN_WAM_PATH}/kelola/game/olympics/${enc(sportId)}`,
   /** Which games show Lihat live to participants (panitia). */
   liveManage: `${MAIN_WAM_PATH}/kelola/game`,
   /** Who has filled Jejak karbon, and filling it for someone (panitia). */
@@ -868,13 +870,17 @@ export const mainWamApi = {
   /** GET: the ones waiting; POST {id, status, note?}: decide on one (panitia). */
   freeReview: (venue: string) => `${MAIN_WAM_API}/kelola/foto-bebas/${enc(venue)}`,
 
-  /* WAM Olympics and Nilai manual */
+  /* Gelanggang Nusantara (WAM Olympics) and Nilai manual */
   /** GET: the medal table and who won each sport, for everyone signed in. */
   olympicsResults: `${MAIN_WAM_API}/olympics`,
   /** GET: the juara of each sport; PUT {sportId, winners}: those of one sport (Navigator WAM and Panitia WAM). */
   olympics: `${MAIN_WAM_API}/kelola/olympics`,
   /** PUT {points, sports}: the points of juara umum 1 to 3 and the sports (Panitia WAM). */
   olympicsSetup: `${MAIN_WAM_API}/kelola/olympics/atur`,
+  /** PUT {sportId, pools}: who is in which pool (Navigator WAM and Panitia WAM). */
+  sportPools: `${MAIN_WAM_API}/kelola/olympics/pool`,
+  /** PUT: the score and the clock of one match → that match as saved (Navigator WAM and Panitia WAM). */
+  sportBout: `${MAIN_WAM_API}/kelola/olympics/skor`,
   /** PUT {key, values}: points typed per kelompok, {} takes them away (Panitia WAM). */
   manualPoints: `${MAIN_WAM_API}/kelola/nilai`,
 

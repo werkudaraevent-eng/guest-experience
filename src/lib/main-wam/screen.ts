@@ -1,6 +1,7 @@
 import { MAIN_WAM_PATH, mainWamPath } from "@/lib/routes";
 import type { FieldView } from "./access";
 import { t, type Lang } from "./i18n";
+import { EVENT_NAME } from "./olympics-session";
 import { toActiveMainWamHref } from "./takeover";
 
 /*
@@ -152,6 +153,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       if (second === "absen" && third === "atur") return { tab: "panitia", level: "detail", title: "Atur absen per sesi", back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" } };
       if (second === "game") {
         if (!third) return { tab: "panitia", level: "detail", title: "Lihat live", back: hub };
+        if (third === "olympics" && fourth) return { tab: "panitia", level: "detail", title: "Pertandingan", back: { href: href(mainWamPath.gameControl("olympics")), title: EVENT_NAME } };
         // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
           gts: "Games on Board",
@@ -160,7 +162,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
           wahana: "Jatim Park Time Bank Race",
           vote: "Vote",
           misi: "Foto misi",
-          olympics: "Gelanggang Nusantara",
+          olympics: EVENT_NAME,
           "award-night": "Kendali Awarding Night",
         };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };

@@ -6,11 +6,11 @@ import { apiOnlyFor, limitPerPerson } from "@/lib/server/main-wam/panitia/common
 
 export const dynamic = "force-dynamic";
 
-/** GET: the juara of every sport and the points per kelompok (Panitia WAM and every Navigator WAM). */
+/** GET: the matches and the juara of every sport, the points per kelompok, and the server's clock (Panitia WAM and every Navigator WAM). */
 export async function GET() {
   return handle(async () => {
     apiOnlyFor(await requireMainWamApi(), "lapangan");
-    return success(await olympicsBoard(), "Hasil Gelanggang Nusantara dimuat.");
+    return success(await olympicsBoard(), "Hasil dimuat.");
   });
 }
 

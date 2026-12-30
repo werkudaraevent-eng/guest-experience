@@ -7,7 +7,7 @@ import { mainWamApi } from "@/lib/routes";
 import { ManualScreen } from "./ManualScreen";
 import { OlympicsScreen } from "./OlympicsScreen";
 
-/* WAM Olympics and Nilai manual on the panitia's phone. */
+/* Gelanggang Nusantara and Nilai manual on the panitia's phone. */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026" }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));

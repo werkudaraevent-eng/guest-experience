@@ -10,6 +10,7 @@ import type { FieldView } from "@/lib/main-wam/access";
 import type { FieldAction, FieldBoard, FieldItem, FieldReview } from "@/lib/main-wam/lapangan";
 import type { AttentionItem } from "@/lib/main-wam/panitia/attention";
 import { clock } from "@/lib/main-wam/panitia/format";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useServerState } from "./api";
 import { RankingSwitch } from "./RankingSwitch";
@@ -23,7 +24,7 @@ const MENU: { key: string; label: string; icon: IconProp; href: string; review?:
   { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
   { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
   { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
-  { key: "olympics", label: "Gelanggang Nusantara", icon: <Medal />, href: mainWamPath.gameControl("olympics") },
+  { key: "olympics", label: EVENT_NAME, icon: <Medal />, href: mainWamPath.gameControl("olympics") },
   { key: "galeri", label: "Unggah ke Galeri", icon: <ImageUp />, href: mainWamPath.teamGallery },
   { key: "moderasi", label: "Moderasi", icon: <Flag />, href: mainWamPath.moderation(), review: "momen" },
 ];

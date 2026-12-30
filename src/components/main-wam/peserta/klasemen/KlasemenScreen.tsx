@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { mainWamPath } from "@/lib/routes";
 import css from "../v2.module.css";
 import own from "./klasemen.module.css";
 
@@ -166,10 +169,10 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                 <dd>{myGroup.scores.vote.toLocaleString("id-ID")}</dd>
               </div>
             )}
-            {/* Only once its juara umum are known. */}
+            {/* Only once its juara umum are known; opens the result of every match. */}
             {myGroup.scores.olympics !== 0 && (
               <div className={own.raporRow}>
-                <dt>Gelanggang Nusantara</dt>
+                <dt><Link href={mainWamPath.olympicsResults} className={own.raporLink}>{EVENT_NAME}<ChevronRight aria-hidden /></Link></dt>
                 <dd>{myGroup.scores.olympics.toLocaleString("id-ID")}</dd>
               </div>
             )}

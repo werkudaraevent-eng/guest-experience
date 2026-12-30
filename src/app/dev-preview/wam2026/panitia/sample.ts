@@ -3,6 +3,8 @@ import type { NavigatorCarbonList } from "@/lib/main-wam/navigator-karbon";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
+import type { Bout, Slot, SportPlay } from "@/lib/main-wam/lomba";
 import { DEFAULT_SETUP, NO_WINNERS, type ManualBoard, type OlympicsBoard, type Winners } from "@/lib/main-wam/nilai";
 import { sampleGtsControlView } from "@/lib/main-wam/gts";
 import { sampleKaraokeView } from "@/lib/main-wam/karaoke";
@@ -206,9 +208,22 @@ export const carbonListSample: NavigatorCarbonList = {
 };
 
 const scoreGroups = sampleKelompok().map(({ id, number, name }) => ({ id, number, name }));
-/** WAM Olympics with the first `filled` sports done. */
+/** Gelanggang Nusantara with the first `filled` sports done. */
 export function olympicsSample(filled: number): OlympicsBoard {
   const winners = [[1, 0, 2], [1, 3, 0], [4, 1, 0]].map(places => places.map(place => scoreGroups[place].id) as Winners);
   return { groups: scoreGroups, points: DEFAULT_SETUP.points, sports: DEFAULT_SETUP.sports.map((sport, index) => ({ ...sport, winners: index < filled ? winners[index] : NO_WINNERS })), manual: false, locked: false };
 }
-export const manualSample: ManualBoard = { groups: scoreGroups, locked: false, items: [{ key: "olympics", title: "Gelanggang Nusantara", values: {} }, { key: "workshop", title: "Sesi Kelompok", values: Object.fromEntries(scoreGroups.map((group, index) => [group.id, 900 - index * 100])) }] };
+/** The same morning by its matches: badminton is over, basket is halfway its pools, renang has not begun. */
+export function matchesSample(now: number = Date.now()): OlympicsBoard {
+  const id = (at: number) => scoreGroups[at].id;
+  const bout = (one: number, two: number, score: [number, number], more: Partial<Bout> = {}): Bout => ({ rev: 1, teams: [id(one), id(two)], marks: score, elapsed: 300_000, at: null, done: true, ...more });
+  const pools: SportPlay["pools"] = [[id(0), id(1), id(2)], [id(3), id(4), id(5)]];
+  const badminton: Partial<Record<Slot, Bout>> = {
+    a1: bout(0, 1, [9, 15]), a2: bout(1, 2, [15, 11]), a3: bout(0, 2, [15, 13]), b1: bout(3, 4, [15, 12]), b2: bout(4, 5, [15, 8]), b3: bout(3, 5, [15, 6]),
+    s1: bout(1, 4, [15, 10]), s2: bout(3, 0, [12, 15]), p3: bout(4, 3, [9, 15]), f: bout(1, 0, [15, 13]),
+  };
+  const basket: Partial<Record<Slot, Bout>> = { a1: bout(0, 1, [7, 11]), b1: bout(3, 4, [11, 8]), a2: bout(1, 2, [6, 4], { done: false, elapsed: 131_000, at: now }), b2: bout(4, 5, [3, 5], { done: false, elapsed: 98_000 }) };
+  const plays: SportPlay[] = [{ pools, bouts: badminton }, { pools, bouts: basket }, { pools: null, bouts: {} }];
+  return { ...olympicsSample(0), now, sports: DEFAULT_SETUP.sports.map((sport, at) => ({ ...sport, play: plays[at], winners: at ? NO_WINNERS : [id(1), id(0), id(3)] })) };
+}
+export const manualSample: ManualBoard = { groups: scoreGroups, locked: false, items: [{ key: "olympics", title: EVENT_NAME, values: {} }, { key: "workshop", title: "Sesi Kelompok", values: Object.fromEntries(scoreGroups.map((group, index) => [group.id, 900 - index * 100])) }] };

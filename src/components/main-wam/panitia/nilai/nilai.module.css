@@ -25,3 +25,9 @@
 .sport { display: flex; align-items: end; gap: var(--mw-space-8); }
 .sport > :first-child { flex: 1; min-width: 0; }
 .error { margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-error-container); color: var(--mw-on-error-container); font: var(--mw-type-body-small); overflow-wrap: anywhere; }
+
+/* The draw: a kelompok and its pool on one line. */
+.draw { display: grid; gap: var(--mw-space-12); margin: 0; padding: 0; list-style: none; }
+.draw > li { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; }
+.draw > li > :last-child { flex: none; width: 176px; }
+.drawName { flex: 1; min-width: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }

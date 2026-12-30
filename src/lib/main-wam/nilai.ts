@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { CLOCK_MAX, countedWinners, MARK_MAX, NO_PLAY, rulesOf, SLOTS, TEAMS, type Bout, type Slot, type SportPlay } from "./lomba";
 import { MEDALS } from "./olympics-session";
 
 /*
- * Points the panitia give by hand (owner, 29 Dec 2026). WAM Olympics: juara 1, 2 and 3 of each sport, added up to
+ * Points the panitia give by hand (owner, 29 Dec 2026). Gelanggang Nusantara (first called WAM Olympics, as in the code): juara 1, 2 and 3 of each sport, added up to
  * three juara umum, the only ones who get points. Nilai manual: points typed per kelompok, in place of that count or
  * of the Workshop's jury, so nothing is counted twice. Saved by src/lib/server/main-wam/nilai.ts, counted by
  * klasemen.ts. Pure.
@@ -31,22 +32,30 @@ export const NO_WINNERS: Winners = [null, null, null];
 export type OlympicsBoard = {
   groups: ScoreGroup[];
   points: OlympicsSetup["points"];
-  sports: (Sport & { winners: Winners })[];
+  /** `typed`: its juara were filled in by hand, which goes before the count of its matches (`play`, src/lib/main-wam/lomba.ts). */
+  sports: (Sport & { winners: Winners; typed?: boolean; play?: SportPlay })[];
   /** Nilai manual is filled in, so the count here does not reach the Klasemen. */
   manual: boolean;
   /** The scores are locked in Admin: nothing can be changed. */
   locked: boolean;
+  /** The server's clock at this answer, for a match another phone keeps the time of. */
+  now?: number;
 };
 
 /** A line of the medal table: how many gold, silver and bronze, what they add up to (MEDALS) and the place that gives. */
 export type MedalRow = ScoreGroup & { won: Three<number>; total: number; place: number | null };
 /** What everyone may see (owner, 29 Dec 2026): the medal table and who won each sport. No Klasemen points, which are another number. */
-export type OlympicsResults = { table: MedalRow[]; sports: (Sport & { winners: Three<ScoreGroup | null> })[] };
+export type OlympicsResults = {
+  table: MedalRow[];
+  sports: (Sport & { winners: Three<ScoreGroup | null>; play?: SportPlay })[];
+  /** The server's clock at this answer, for the time of a match being played. */
+  now?: number;
+};
 export const olympicsResults = (groups: ScoreGroup[], sports: OlympicsBoard["sports"]): OlympicsResults => ({
   table: olympicsRows({ groups, sports, points: [0, 0, 0] }).map(({ id, number, name, medals, place }) => ({
     id, number, name, place, total: medals, won: [0, 1, 2].map(at => sports.filter(({ winners }) => winners[at] === id).length) as Three<number>,
   })),
-  sports: sports.map(({ id, name, winners }) => ({ id, name, winners: winners.map(won => groups.find(group => group.id === won) ?? null) as Three<ScoreGroup | null> })),
+  sports: sports.map(({ id, name, winners, play }) => ({ id, name, play, winners: winners.map(won => groups.find(group => group.id === won) ?? null) as Three<ScoreGroup | null> })),
 });
 
 export const MANUAL_KEYS = ["olympics", "workshop"] as const;
@@ -67,6 +76,19 @@ export const setupSchema = z.object({
     .refine(sports => new Set(sports.map(sport => sport.id)).size === sports.length && new Set(sports.map(sport => sport.name.toLowerCase())).size === sports.length, "Nama cabang tidak boleh sama."),
 }).strict();
 export const manualSchema = z.object({ key: z.enum(MANUAL_KEYS), values: z.record(z.uuid(), point) }).strict();
+const slot = z.enum([...new Set([...SLOTS.skor, ...SLOTS.waktu])] as [Slot, ...Slot[]]);
+const teams = z.array(z.uuid()).max(TEAMS / 2).refine(ids => new Set(ids).size === ids.length, "Kelompoknya tidak boleh sama.");
+const elapsed = z.number().int().min(0).max(CLOCK_MAX);
+/** A match as the phone at the court has it. `teams` empty: back to not begun. `device`: one opening of that screen, so its own late answer is no clash. */
+export const boutSchema = z.object({
+  sportId: z.string().regex(SPORT_ID), slot, rev: z.number().int().min(0), device: z.string().min(8).max(64),
+  teams, marks: z.array(z.number().int().min(0).max(CLOCK_MAX).nullable()).max(TEAMS / 2), order: teams.optional(), elapsed, running: z.boolean(), done: z.boolean(),
+}).strict().refine(bout => bout.teams.length === bout.marks.length, "Data pertandingan tidak lengkap.").refine(bout => !(bout.done && bout.running), "Hentikan waktunya dulu.")
+  .refine(({ order, teams, marks, done }) => !order || (done && order.length > 0 && order.every(id => teams.includes(id)) && marks.every(mark => mark === null)), "Urutan pemenang tidak bisa dibaca. Muat ulang halaman.");
+const pool = z.array(z.uuid()).length(TEAMS / 2);
+export const poolsSchema = z.object({ sportId: z.string().regex(SPORT_ID), pools: z.tuple([pool, pool]).refine(pools => new Set(pools.flat()).size === TEAMS, "Tiap kelompok masuk satu pool.") }).strict();
+export type BoutInput = z.infer<typeof boutSchema>;
+export type PoolsInput = z.infer<typeof poolsSchema>;
 export type ResultInput = z.infer<typeof resultSchema>;
 export type SetupInput = z.infer<typeof setupSchema>;
 export type ManualInput = z.infer<typeof manualSchema>;
@@ -101,17 +123,35 @@ export function olympicsRows({ groups, sports, points }: Pick<OlympicsBoard, "gr
 
 /* ── What is saved ────────────────────────────────────────────────────────────────────────────── */
 
-/** Keys of pw_settings: the setup, and one row per sport for its juara. */
+/** Keys of pw_settings: the setup, and per sport a row for its juara, one for its pools and one for each match. */
 export const SETUP_KEY = "mwo_atur";
 export const resultKey = (sportId: string) => `mwo_hasil_${sportId}`;
+export const poolsKey = (sportId: string) => `mwo_pool_${sportId}`;
+export const boutKey = (sportId: string, at: Slot) => `mwo_laga_${sportId}_${at}`;
 const object = (value: unknown) => (value && typeof value === "object" ? value as Record<string, unknown> : {});
 
-/** The rows as a setup and the juara of each sport. What does not read as one counts as not filled in; a removed sport's row is ignored. */
+/** Only what everyone may see: not who saved it, nor from which phone. */
+const savedBout = z.object({ rev: z.number().int(), teams, marks: z.array(z.number().min(0).nullable()), order: teams.min(1).optional(), elapsed, at: z.number().nullable(), done: z.boolean() }).refine(bout => bout.teams.length === bout.marks.length);
+function parsePlay(saved: ReadonlyMap<string, unknown>, sport: Sport): SportPlay {
+  const rules = rulesOf(sport);
+  if (!rules) return NO_PLAY;
+  const pools = poolsSchema.shape.pools.safeParse(object(saved.get(poolsKey(sport.id))).pools);
+  const bouts: Partial<Record<Slot, Bout>> = {};
+  for (const at of SLOTS[rules.kind]) { const bout = savedBout.safeParse(saved.get(boutKey(sport.id, at))); if (bout.success) bouts[at] = bout.data; }
+  return { pools: pools.success ? pools.data : null, bouts };
+}
+
+/** The rows as a setup and the juara of each sport: as filled in by hand, or else as its matches say. What does not read as one counts as not filled in; a removed sport's row is ignored. */
 export function parseOlympics(rows: readonly { key: string; value: unknown }[]): Pick<OlympicsBoard, "points" | "sports"> {
   const saved = new Map(rows.map(row => [row.key, row.value]));
   const setup = setupSchema.safeParse(saved.get(SETUP_KEY));
   const { points, sports } = setup.success ? setup.data : DEFAULT_SETUP;
-  return { points, sports: sports.map(sport => { const winners = winnersSchema.safeParse(object(saved.get(resultKey(sport.id))).winners); return { ...sport, winners: winners.success ? winners.data : NO_WINNERS }; }) };
+  return { points, sports: sports.map(sport => {
+    const byHand = winnersSchema.safeParse(object(saved.get(resultKey(sport.id))).winners);
+    const typed = byHand.success && byHand.data.some(Boolean);
+    const play = parsePlay(saved, sport);
+    return { ...sport, typed, play, winners: typed ? byHand.data : countedWinners(rulesOf(sport), play) };
+  }) };
 }
 
 /** What a typed row of mw_group_point_adjustments says it is for (`reason`). */
