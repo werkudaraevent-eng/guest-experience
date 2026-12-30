@@ -85,7 +85,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
       </div>
       {invitationHref && awardNight && !cancelled && (
         <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href={invitationHref}>
-          Undangan Awarding Night khusus untukmu. Buka amplopnya di sini.
+          Undangan Awarding Night khusus untukmu. Buka di sini.
         </Banner>
       )}
       {awardNight && !cancelled && slots.seat}

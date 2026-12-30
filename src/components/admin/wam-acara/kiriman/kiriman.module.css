@@ -5,7 +5,7 @@
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
 .card { display: grid; overflow: hidden; border: 1px solid var(--cs-line); border-radius: 20px; background: var(--cs-surface); }
 .cover { position: relative; display: grid; align-content: center; gap: 4px; min-height: 140px; padding: 20px 24px; color: #FFFFFF; background-color: #120A08; background-repeat: no-repeat; }
-.coverUndangan { background-image: url("/wam/kv/pintu-runway.webp"), radial-gradient(120% 120% at 85% 20%, #3B1A0F 0%, #120A08 62%); background-size: 260px auto, cover; background-position: right -40px center, center; }
+.coverUndangan { background-image: linear-gradient(90deg, rgb(12 26 46 / .9) 25%, rgb(12 26 46 / .1) 85%), url("/wam/undangan/kain-malam.webp"); background-size: cover; background-position: 100% 82%; }
 .coverWrapped { background-image: url("/wam/kv/pintu-runway.webp"), linear-gradient(140deg, #B8401F, #E2763A 55%, #F2C14E); background-size: 260px auto, cover; background-position: right -40px center, center; }
 /* The room card's painting on its own paper, so its words are ink. */
 .coverKamar { color: #2B2220; background-color: #FFFDF8; background-image: linear-gradient(90deg, #FFFDF8 32%, rgb(255 253 248 / 0) 66%), url("/wam/selamat-datang/kota-batu.webp"); background-size: cover, auto 210px; background-position: center, right -20px top 42%; border-bottom: 1px solid var(--cs-line); }
@@ -48,5 +48,6 @@
 .videoHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .videoHead h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); }
 .videoPreview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #120A08; object-fit: contain; }
+.videoPreview[data-slot="undangan"] { width: min(220px, 100%); aspect-ratio: 9 / 16; }
 .fileName strong { overflow-wrap: anywhere; }
 .uploading { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--cs-surface-2); }

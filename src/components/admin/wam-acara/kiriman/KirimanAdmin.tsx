@@ -19,7 +19,7 @@ import css from "./kiriman.module.css";
  * Admin WAM 2026 → Kiriman spesial (owner's decision, 23 Dec 2026): the Undangan Award Night and WAM 2026
  * Wrapped. Each card: what the notification says, who and when, until when the Beranda card stays, and after
  * it went out how many opened it (with one reminder for the rest). "Kirim ke penguji" sends a test; "Kirim
- * sekarang" sends for real, once. The Wrapped card also holds the BOD's closing video (WrappedVideoSlot).
+ * sekarang" sends for real, once. The Wrapped card also holds the BOD's closing video and the Undangan its opening video (WrappedVideoSlot).
  * Kartu selamat datang di kamar (owner, 28 Dec 2026): its card text is edited here too, seen as it is written, and
  * interns can be added to who receives it.
  */
@@ -77,7 +77,9 @@ export function KirimanAdmin({ initial, preview = false }: { initial: KirimanDat
       {data.sends.map(send => <KirimanCard key={send.kind} send={send} data={data} busy={busy}
         onEdit={() => setEditing(send.kind)} onAct={action => void act({ action, kind: send.kind })}
         extra={send.kind === "wrapped" ? <WrappedVideoSlot video={data.video} preview={preview}
-          onChange={(video: WrappedVideoAdmin) => setData(current => (current ? { ...current, video } : current))} /> : null} />)}
+          onChange={(video: WrappedVideoAdmin) => setData(current => (current ? { ...current, video } : current))} />
+          : send.kind === "undangan" && !send.waiting ? <WrappedVideoSlot slot="undangan" video={data.invitationVideo} preview={preview}
+            onChange={(invitationVideo: WrappedVideoAdmin) => setData(current => (current ? { ...current, invitationVideo } : current))} /> : null} />)}
     </ul>
     {current && <SheetError.Provider value={message?.bad ? message.text : null}>
       <EditSheet send={current} data={data} busy={busy} onClose={() => setEditing(null)}

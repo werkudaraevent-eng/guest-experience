@@ -20,9 +20,10 @@ export default async function DevAdminKiriman({ searchParams }: { searchParams: 
   };
   const data: KirimanData = {
     migrated: true, reach: { penguji: 5, semua: 60 }, internReach: { penguji: 1, semua: 10 },
+    video: { storage: true, video: null, poster: null }, invitationVideo: { storage: true, video: null, poster: null },
     sends: [
       kamar,
-      { ...draft, kind: "undangan", title: "Undanganmu sudah tiba", body: "Awarding Night malam ini pukul 18.00. Buka amplopmu di aplikasi WAM.", audience: "penguji" },
+      { ...draft, kind: "undangan", title: "Undanganmu sudah tiba", body: "Awarding Night malam ini pukul 18.00. Buka undanganmu di aplikasi WAM.", audience: "penguji" },
       { ...draft, kind: "wrapped", title: "WAM 2026 Wrapped-mu siap", body: "Empat hari di Kota Batu, terangkum khusus untukmu.", audience: "penguji" },
     ],
   };

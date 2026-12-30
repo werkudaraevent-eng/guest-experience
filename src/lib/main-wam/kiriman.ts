@@ -87,6 +87,8 @@ export type KirimanData = {
   internReach?: { penguji: number; semua: number };
   /** Wrapped's closing BOD video (Video penutup BOD); absent or null when it could not be read. */
   video?: WrappedVideoAdmin | null;
+  /** The Undangan Awarding Night's opening video; absent or null when it could not be read. */
+  invitationVideo?: WrappedVideoAdmin | null;
 };
 
 /** How many people this kiriman reaches with `audience`. */
@@ -128,9 +130,3 @@ export const kirimanInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("ingatkan"), kind: z.enum(SPECIAL_KINDS) }),
 ]);
 export type KirimanInput = z.infer<typeof kirimanInputSchema>;
-
-/** "No. 014 / 060": the invitation's running number. */
-export function serialLabel(seq: number, total: number): string {
-  const width = Math.max(3, String(total).length);
-  return `NO. ${String(seq).padStart(width, "0")} / ${String(total).padStart(width, "0")}`;
-}

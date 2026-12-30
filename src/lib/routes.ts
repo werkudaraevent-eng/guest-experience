@@ -956,8 +956,8 @@ export const mainWamApi = {
   missionDecision: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}`,
   /** GET (panitia): one mission photo, a short-lived address. */
   missionProofPhoto: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}/foto`,
-  /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. */
-  wrappedVideo: (part: "video" | "poster", version?: string) => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ v: version })}`,
+  /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. ?slot=undangan: the Undangan Awarding Night's. */
+  wrappedVideo: (part: "video" | "poster", version?: string, slot: "wrapped" | "undangan" = "wrapped") => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ slot: slot === "wrapped" ? undefined : slot, v: version })}`,
 };
 
 /**
@@ -1171,7 +1171,7 @@ export const mainWamAdminApi = {
   /** POST {part, mime, size, name, key, token}: the file is uploaded; check it and use it. */
   wrappedVideoConfirm: `${MAIN_WAM_ADMIN_API}/kiriman/video/simpan`,
   /** DELETE: remove the video (with its cover) or only the cover. */
-  wrappedVideoPart: (part: "video" | "poster") => `${MAIN_WAM_ADMIN_API}/kiriman/video/${enc(part)}`,
+  wrappedVideoPart: (part: "video" | "poster", slot: "wrapped" | "undangan" = "wrapped") => `${MAIN_WAM_ADMIN_API}/kiriman/video/${enc(part)}${mwQuery({ slot: slot === "wrapped" ? undefined : slot })}`,
 };
 
 /**

@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { WELCOME_TEXT, fillName, kirimanInputSchema, reachOf, serialLabel, specialStatus, welcomeTextOf, withoutName } from "./kiriman";
+import { WELCOME_TEXT, fillName, kirimanInputSchema, reachOf, specialStatus, welcomeTextOf, withoutName } from "./kiriman";
 
 describe("Kiriman spesial", () => {
-  it("numbers the invitation with three digits, or more when the total needs them", () => {
-    expect(serialLabel(14, 60)).toBe("NO. 014 / 060");
-    expect(serialLabel(3, 5)).toBe("NO. 003 / 005");
-    expect(serialLabel(7, 1200)).toBe("NO. 0007 / 1200");
-  });
-
   it("reads its status from when it went out or is scheduled", () => {
     expect(specialStatus({ sentAt: null, sendAt: null })).toBe("draf");
     expect(specialStatus({ sentAt: null, sendAt: "2027-01-07T08:00:00.000Z" })).toBe("terjadwal");
