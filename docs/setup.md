@@ -46,7 +46,7 @@ Yang bisa masuk hanya orang yang diberi akses oleh super admin di **Super admin 
 3. Untuk Acara, pilih **Semua acara** atau **Acara tertentu**. Acara yang dibuat admin itu sendiri otomatis masuk daftarnya.
 4. Acara yang **PIC**-nya orang itu selalu terbuka untuknya, asalkan anggota Tim Werkudara (Super admin → Tim Werkudara) dihubungkan ke orangnya di Data karyawan.
 
-Apa yang tidak diberikan tidak tampil sama sekali: acara, kartu aplikasi, dan menu Admin WAM di luar aksesnya disembunyikan, dan membuka alamatnya langsung menghasilkan halaman tidak ditemukan (API menjawab 403/404). Booking Kantor hanya tampil untuk super admin karena dikelola di aplikasi booking oleh Admin Booking. Mencabut akses, menonaktifkan akun WAM, atau mengganti password WAM langsung mengakhiri sesi admin orang itu pada permintaan berikutnya.
+Apa yang tidak diberikan tidak tampil sama sekali: acara, kartu aplikasi, dan menu Admin WAM di luar aksesnya disembunyikan, dan membuka alamatnya langsung menghasilkan halaman tidak ditemukan (API menjawab 403/404). Booking Ruangan hanya tampil untuk super admin karena dikelola di aplikasi booking oleh Admin Booking. Mencabut akses, menonaktifkan akun WAM, atau mengganti password WAM langsung mengakhiri sesi admin orang itu pada permintaan berikutnya.
 
 **Nama login.** Setiap akun WAM punya nama login dari nama panggilannya (huruf kecil, tanpa spasi; nama yang sama diberi angka: `dewi`, `dewi2`). Lihat di Admin WAM → Akun dan peran → detail orang → *Nama login*. Migrasi `202611130007` sempat memotong nama akun lama menjadi 2 huruf (`ad`, `mi2`); migrasi `202611140002_pw_login_name_fix.sql` mengembalikannya ke nama panggilan lengkap. Orang tanpa email (Intern/DW) hanya bisa masuk dengan nama login; lupa password mereka direset admin.
 

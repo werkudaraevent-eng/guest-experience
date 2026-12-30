@@ -24,7 +24,7 @@ export const defaultHomeMenu: HomeMenuItem[] = [
     description: "Semua kebutuhan Werkudara Annual Meeting dalam satu aplikasi: agenda, appraisal, absen, dan MoM." },
   { app: "wlm", shown: true, name: "WLM", what: "Werkudara Life Mode", account: "Akun WAM", tone: "#e0457b",
     description: "Catat olahraga dan kebiasaan sehat, kumpulkan poin, dan naik peringkat bersama tim." },
-  { app: "booking", shown: true, name: "Booking Kantor", what: "Ruang meeting", account: "Akun WAM", tone: "#0d9488",
+  { app: "booking", shown: true, name: "Booking Ruangan", what: "Ruang meeting", account: "Akun WAM", tone: "#0d9488",
     description: "Pesan ruang meeting kantor dan lihat jadwalnya, tanpa bentrok." },
   { app: "hr", shown: true, name: "WG People", what: "Absensi karyawan", account: "Akun WAM", tone: "#1551a0",
     description: "Absen masuk dan pulang dengan wajah dan titik kantor; nanti juga cuti dan lembur." },
@@ -39,7 +39,7 @@ export const defaultHomeMenu: HomeMenuItem[] = [
 ];
 /** What each app is, for the admin's list (fixed, not editable). */
 export const homeAppLabels: Record<HomeApp, string> = {
-  wam: "Aplikasi WAM (/wam)", wlm: "Aplikasi WLM (/wlm)", booking: "Booking Kantor (/booking)", hr: "Aplikasi HR (/hr)", coffee: "Aplikasi Coffee (/coffee)", hosting: "Aplikasi Hosting (/hosting)", signage: "Atur TV kantor (Admin WAM → TV)", admin: "Admin Journey (/admin)",
+  wam: "Aplikasi WAM (/wam)", wlm: "Aplikasi WLM (/wlm)", booking: "Booking Ruangan (/booking)", hr: "Aplikasi HR (/hr)", coffee: "Aplikasi Coffee (/coffee)", hosting: "Aplikasi Hosting (/hosting)", signage: "Atur TV kantor (Admin WAM → TV)", admin: "Admin Journey (/admin)",
 };
 
 const text = (label: string, max: number) => z.string().trim().min(1, `Isi ${label}.`).max(max, `${label[0].toUpperCase()}${label.slice(1)} paling banyak ${max} huruf.`);

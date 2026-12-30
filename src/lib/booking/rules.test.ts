@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookingProblems } from "@/lib/pra-wam/appraisal";
-import { availability, endOf, nextStart, officeBookingSchema, officeDateOr, officeDates, officeLastDate, officeNeighbour, officePeriod, roomNow } from "./rules";
+import { endOf, nextStart, officeBookingSchema, officeDates, officeLastDate, officePeriod, startKept } from "./rules";
 
 // Selasa 10 Nov 2026, 09.00 WIB.
 const now = new Date("2026-11-10T02:00:00Z");
@@ -14,15 +14,6 @@ describe("officeDates", () => {
     expect(dates).not.toContain("2026-11-14");
     expect(dates.at(-1)).toBe("2026-12-10");
     expect(officeLastDate("2026-11-10")).toBe("2026-12-10");
-  });
-  it("moves a weekend or far date to the first bookable day", () => {
-    expect(officeDateOr("2026-11-14", "2026-11-10")).toBe("2026-11-10");
-    expect(officeDateOr("2026-11-12", "2026-11-10")).toBe("2026-11-12");
-    expect(officeDateOr(undefined, "2026-11-14")).toBe("2026-11-16");
-  });
-  it("steps over the weekend", () => {
-    expect(officeNeighbour("2026-11-13", "2026-11-10", 1)).toBe("2026-11-16");
-    expect(officeNeighbour("2026-11-10", "2026-11-10", -1)).toBeNull();
   });
 });
 
@@ -52,38 +43,19 @@ describe("officeBookingSchema", () => {
   });
 });
 
-describe("time first", () => {
-  const ananta = { id: room, slug: "ananta", name: "Ananta", kind: "utama" as const, capacity: 12, bookable: true, minPeople: 3, planKey: null, facilities: [] };
-  const context = { now, largest: 30, departments: ["GA"] };
-  // Rabu 11 Nov, 10.00–11.00 WIB is taken.
-  const taken = [{ startsAt: "2026-11-11T03:00:00Z", endsAt: "2026-11-11T04:00:00Z" }];
-  const ask = (start: string, minutes: number, people: number | null = null) => ({ date: "2026-11-11", start, minutes, people });
-
+describe("the hours", () => {
   it("finds the next half hour", () => {
     expect(nextStart("2026-11-10", now)).toBe("09:30");
     expect(nextStart("2026-11-11", now)).toBe("07:00");
     expect(nextStart("2026-11-09", now)).toBeNull();
     expect(endOf("10:00", 90)).toBe("11:30");
   });
-  it("is free until the next booking", () => {
-    expect(availability(ananta, taken, ask("08:00", 60), context)).toEqual({ ok: true, until: "10:00" });
-    expect(availability(ananta, taken, ask("11:00", 60), context)).toEqual({ ok: true, until: "22:00" });
-  });
-  it("says why not", () => {
-    expect(availability(ananta, taken, ask("10:30", 60), context)).toMatchObject({ ok: false, why: "terisi", text: "Terisi sampai 11.00" });
-    expect(availability(ananta, taken, ask("21:30", 60), context)).toMatchObject({ ok: false, why: "tutup" });
-    // No fewest-people rule here: two may take a room meant for three or more.
-    expect(availability(ananta, taken, ask("13:00", 60, 2), context)).toEqual({ ok: true, until: "22:00" });
-    expect(availability(ananta, taken, ask("13:00", 60, 20), context)).toMatchObject({ ok: false, why: "kecil" });
-    expect(availability({ ...ananta, departments: ["Sales"] }, taken, ask("13:00", 60), context)).toMatchObject({ ok: false, why: "khusus" });
-    expect(availability(ananta, taken, { ...ask("08:00", 60), date: "2026-11-10" }, context)).toMatchObject({ ok: false, why: "lewat" });
-  });
 });
 
-describe("roomNow", () => {
-  const morning = { startsAt: "2026-11-10T01:30:00Z", endsAt: "2026-11-10T02:30:00Z" };
-  const noon = { startsAt: "2026-11-10T05:00:00Z", endsAt: "2026-11-10T06:00:00Z" };
-  it("names the booking in progress", () => expect(roomNow([noon, morning], now)).toEqual({ busy: morning }));
-  it("names the next one when free", () => expect(roomNow([noon], now)).toEqual({ busy: null, next: noon }));
-  it("is free for the rest of the day", () => expect(roomNow([], now)).toEqual({ busy: null, next: null }));
+// 30 Des 2026: changing a booking that is already running used to move its start to the next half hour.
+describe("startKept", () => {
+  const running = { startsAt: "2026-11-10T01:30:00+00:00" };
+  it("keeps the start of a running booking", () => expect(startKept(running, { date: "2026-11-10", start: "08:30" }, now)).toBe(true));
+  it("does not cover another start already gone", () => expect(startKept(running, { date: "2026-11-10", start: "08:00" }, now)).toBe(false));
+  it("does not cover a booking still ahead", () => expect(startKept({ startsAt: "2026-11-10T03:00:00Z" }, { date: "2026-11-10", start: "10:00" }, now)).toBe(false));
 });

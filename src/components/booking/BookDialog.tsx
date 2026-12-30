@@ -47,9 +47,12 @@ export function BookDialog({ initial, editId, whereKnown = false, rooms, dates, 
 
   useEffect(() => { const dialog = ref.current; if (dialog && !dialog.open) dialog.showModal(); }, []);
 
+  // A booking already running keeps its day and start (30 Des 2026); only an end still ahead can be picked.
+  const running = !!editId && new Date(wibInstant(initial.date, initial.start)) <= new Date(now);
   // Starts that have not passed (on today), and the lengths that fit from the chosen start.
-  const starts = useMemo(() => slotTimes().slice(0, -1).filter(time => new Date(wibInstant(draft.date, time)) > new Date(now)), [draft.date, now]);
-  const ends = useMemo(() => durationsFrom(draft.start).map(length => ({ time: minutesClock(clockMinutes(draft.start) + length), length })), [draft.start]);
+  const starts = useMemo(() => running ? [initial.start] : slotTimes().slice(0, -1).filter(time => new Date(wibInstant(draft.date, time)) > new Date(now)), [running, initial.start, draft.date, now]);
+  const ends = useMemo(() => durationsFrom(draft.start).map(length => ({ time: minutesClock(clockMinutes(draft.start) + length), length }))
+    .filter(option => !running || new Date(wibInstant(draft.date, option.time)) > new Date(now)), [draft.start, draft.date, running, now]);
   const start = starts.includes(draft.start) ? draft.start : starts[0] ?? draft.start;
   const end = ends.some(option => option.time === draft.end) ? draft.end : ends[1]?.time ?? ends[0]?.time ?? draft.end;
 
@@ -58,7 +61,7 @@ export function BookDialog({ initial, editId, whereKnown = false, rooms, dates, 
   const count = headcount(picked.size);
   const largest = largestCapacity(rooms);
   const room = rooms.find(item => item.id === draft.roomId);
-  // No fewest-people rule in Booking Kantor: only the capacity counts.
+  // No fewest-people rule in Booking Ruangan: only the capacity counts.
   const fit = room ? roomFit(withoutMinimum(room), count, largest) : null;
   // A room kept for some departments is checked against the booker's own; for someone else the server checks theirs.
   const kept = room && forId === meId ? roomKeptFrom(room, departments) : null;
@@ -119,16 +122,17 @@ export function BookDialog({ initial, editId, whereKnown = false, rooms, dates, 
 
         <div className={css.field}>
           <label className={css.label} htmlFor="book-date"><CalendarDays size={18} aria-hidden />Tanggal</label>
-          <select id="book-date" className={css.control} value={draft.date} onChange={event => set({ date: event.target.value })}>
+          <select id="book-date" className={css.control} value={draft.date} disabled={running} onChange={event => set({ date: event.target.value })}>
             {dates.map(date => <option key={date} value={date}>{dayLabel(date)}</option>)}
           </select>
           {fieldError("date") && <p className={css.error}>{fieldError("date")}</p>}
         </div>
 
+        {running && <p className={css.hint}>Booking ini sudah mulai, jadi tanggal dan jam mulainya tetap.</p>}
         <div className={css.cols}>
           <div className={css.field}>
             <label className={css.label} htmlFor="book-start"><Clock size={18} aria-hidden />Mulai</label>
-            <select id="book-start" className={css.control} value={start} onChange={event => set({ start: event.target.value })}>
+            <select id="book-start" className={css.control} value={start} disabled={running} onChange={event => set({ start: event.target.value })}>
               {starts.length ? starts.map(time => <option key={time} value={time}>{clockLabel(time)}</option>) : <option value={draft.start}>Sudah lewat</option>}
             </select>
             {fieldError("start") && <p className={css.error}>{fieldError("start")}</p>}
@@ -187,7 +191,7 @@ export function BookDialog({ initial, editId, whereKnown = false, rooms, dates, 
             <button type="button" className={css.btnQuiet} disabled={busy} onClick={() => { setConfirmed(true); void submit({ confirmed: true }); }}>Tetap simpan</button>
           </div>}
           {failure.conflict?.kind === "room" && <div className={css.alts}>
-            {failure.conflict.sameRoom?.map(option => <button key={option.start} type="button" className={css.btnQuiet} onClick={() => set({ start: option.start, end: option.end })}>{clockLabel(option.start)}–{clockLabel(option.end)}</button>)}
+            {!running && failure.conflict.sameRoom?.map(option => <button key={option.start} type="button" className={css.btnQuiet} onClick={() => set({ start: option.start, end: option.end })}>{clockLabel(option.start)}–{clockLabel(option.end)}</button>)}
             {failure.conflict.otherRooms?.map(id => rooms.find(item => item.id === id)).filter(item => !!item).map(item => <button key={item.id} type="button" className={css.btnQuiet} onClick={() => set({ roomId: item.id })}>{item.name}</button>)}
           </div>}
         </div></div>}

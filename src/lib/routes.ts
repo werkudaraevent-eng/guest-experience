@@ -1206,7 +1206,7 @@ export const photographerPortalApi = {
 };
 
 /*
- * Booking Kantor (10 Nov 2026): the office's own booking app, outside WAM, replacing
+ * Booking Ruangan (10 Nov 2026): the office's own booking app, outside WAM, replacing
  * booking.werkudaragroup.com. Rooms first; cars, Zoom and activities come later. It signs in with
  * the WAM account (praWamPath.login) and shares WAM's rooms and bookings (pw_*), so a room is never
  * taken twice. The administration staff (role "ga") manage it under /booking/kelola.
@@ -1221,7 +1221,7 @@ export const bookingPath = {
   /** Beranda: what can be booked, and the person's next bookings. */
   home: BOOKING_PATH,
   /**
-   * Masuk (11 Nov 2026): Booking Kantor's own sign-in page, with the same employee account as WAM
+   * Masuk (11 Nov 2026): Booking Ruangan's own sign-in page, with the same employee account as WAM
    * (one email, one password) but none of WAM's look or name. `next` is where to go afterwards.
    */
   login: (next?: string) => `${BOOKING_PATH}/masuk${next ? `?next=${enc(next)}` : ""}`,
@@ -1230,12 +1230,14 @@ export const bookingPath = {
   /** Right after signing in with the first password: pick a new one, or skip for now. */
   newPassword: (next?: string) => `${BOOKING_PATH}/password-baru${next ? `?next=${enc(next)}` : ""}`,
   /**
-   * Ruangan: every room on one day, for a start and a length (`start` "10:00", `menit` "60"). `new`
-   * opens the form (with a room), `edit` opens one of the person's own bookings.
+   * Timeline (30 Des 2026, was Ruangan): the calendar and every room on the day picked. `new` opens
+   * the form (with a room), `edit` opens it on one of the person's own bookings.
    */
-  rooms: (options: { date?: string; new?: string; edit?: string; start?: string; menit?: string } = {}) => `${BOOKING_PATH}/ruangan${query(options)}`,
-  /** Booking saya: made by or inviting the person, from today on. */
+  rooms: (options: { date?: string; new?: string; edit?: string } = {}) => `${BOOKING_PATH}/ruangan${query(options)}`,
+  /** Agenda (Booking saya): made by or inviting the person, from today on. */
   mine: `${BOOKING_PATH}/saya`,
+  /** Agenda with one booking open. */
+  booking: (id: string) => `${BOOKING_PATH}/saya${query({ booking: id })}`,
   /**
    * Kelola (administration staff), Ringkasan dan jadwal: the numbers and every room's day, any day;
    * tap an empty half hour to book for someone (`edit` opens a booking to change for its booker).
@@ -1255,6 +1257,10 @@ export const bookingPath = {
 export const bookingApi = {
   /** POST: a new booking (`forId`: for someone, administration staff only); with an id, PATCH changes it and DELETE {reason} cancels it. */
   bookings: (id?: string) => `${BOOKING_API}/bookings${id ? `/${id}` : ""}`,
+  /** GET: one day's rooms and bookings. */
+  day: (date: string) => `${BOOKING_API}/bookings${query({ date })}`,
+  /** GET: everything the booking form starts with, for a day (and room), or for a booking to change. */
+  form: (ask: { date?: string; room?: string; edit?: string } = {}) => `${BOOKING_API}/form${query(ask)}`,
   /** Kelola: POST {name, capacity} adds a room; with an id, PATCH saves it. */
   rooms: (id?: string) => `${BOOKING_API}/kelola/rooms${id ? `/${id}` : ""}`,
   /** Kelola: PUT {on} gives or takes one person's Admin Booking. */
@@ -1264,7 +1270,7 @@ export const bookingApi = {
 /*
  * WG People (/hr, 20 Nov 2026): the employees' own HR app, apart from WAM. Absensi first (masuk
  * and pulang with the face and the office point); cuti, lembur DW and more to come. It signs in
- * with the same employee account as WAM and Booking Kantor, on its own pages and in its own look.
+ * with the same employee account as WAM and Booking Ruangan, on its own pages and in its own look.
  * Its admin lives in Journey Admin (/admin/hr), given per person in Super admin → Akses admin.
  */
 export const HR_PATH = "/people";
@@ -1367,7 +1373,7 @@ export const hrAdminApi = {
 
 /*
  * WG Coffee (25 Nov 2026, docs/coffee/RENCANA-PENERAPAN.md): employees claim a drink of the
- * office JumpStart machine at /coffee (the same employee account as WAM, Booking Kantor and WG
+ * office JumpStart machine at /coffee (the same employee account as WAM, Booking Ruangan and WG
  * People, on its own sign-in pages), GA sends meeting orders from the tablet at /coffee/ga, and the
  * pengelola process them in Journey Admin (/admin/coffee, the "WG Coffee" grant of
  * Super admin → Akses admin). "COFFEE" holds an O, so it can never be an event's short code.

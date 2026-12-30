@@ -7,7 +7,7 @@ import type { Member } from "../pra-wam/session";
 
 /*
  * The office rooms for Hosting (10 Dec 2026): every room of the floor plan (pw_rooms, the ones WAM
- * Book and Booking Kantor use) and, for a visit's hours, the bookings and Pra WAM sessions that hold
+ * Book and Booking Ruangan use) and, for a visit's hours, the bookings and Pra WAM sessions that hold
  * a room then, read through WAM's own day schedule so the overlap rule is the one Book uses. Titles and
  * bookers are what Book already shows every employee; descriptions and participants never leave here.
  * Before the WAM tables exist the answer is empty and not ready: Hosting still works with typed rooms.

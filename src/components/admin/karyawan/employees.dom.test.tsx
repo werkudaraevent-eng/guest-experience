@@ -483,7 +483,7 @@ describe("Akun WAM", () => {
 
 it("gives a person added by hand their sign-in at once, and says so (27 Nov 2026)", async () => {
   const added = { ...person, id: "6a000000-0000-4000-8000-000000000011", full_name: "Orang Baru", department: "Corporate", position: "Staff", email: "baru@contoh.id" };
-  const note = "Akun login dibuat untuk 1 orang: satu akun untuk WAM, Booking Kantor, WG People, WG Coffee, dan Wellbeing, dengan password awal.";
+  const note = "Akun login dibuat untuk 1 orang: satu akun untuk WAM, Booking Ruangan, WG People, WG Coffee, dan Wellbeing, dengan password awal.";
   const fetch = vi.fn(async (_url: string, init: RequestInit) => init.method === "PATCH" ? jobsReply(added, JSON.parse(init.body as string))
     : reply({ ok: true, message: `Orang Baru ditambahkan. ${note}`, data: { ...added, accounts: { created: 1, withAccount: [added.id], note } } }));
   vi.stubGlobal("fetch", fetch);

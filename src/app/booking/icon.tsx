@@ -4,5 +4,5 @@ export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
 export default function Icon() {
-  return appSquareIcon("BK", { bg: "#0F766E", accent: "#99F6E4", ink: "#F8FAFC" }, 64, true);
+  return appSquareIcon("BR", { bg: "#006EC1", accent: "#FFBA00", ink: "#FFFFFF" }, 64, true);
 }

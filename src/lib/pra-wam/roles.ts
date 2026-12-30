@@ -16,7 +16,7 @@ export const seesAllParticipants = (who: WithRoles) => has(who, "panitia", "bod"
 /** May cancel someone else's booking (for a forum that needs the room, say). */
 export const cancelsAnyBooking = (who: WithRoles) => has(who, "panitia", "admin", "ga");
 /**
- * Booking Kantor (/booking, 10 Nov 2026): the administration staff ("ga", migration 202611100006)
+ * Booking Ruangan (/booking, 10 Nov 2026): the administration staff ("ga", migration 202611100006)
  * and Admin WAM see and cancel every booking in /booking/kelola.
  */
 export const managesFacilities = (who: WithRoles) => has(who, "ga", "admin");

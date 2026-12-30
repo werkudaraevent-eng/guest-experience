@@ -17,7 +17,7 @@ import styles from "./auth.module.css";
 
 /*
  * WG People's own sign-in, Lupa password and first new password (21 Nov 2026; the owner found the
- * shared card too ordinary). The same account and APIs as Booking Kantor and WAM (the hooks in
+ * shared card too ordinary). The same account and APIs as Booking Ruangan and WAM (the hooks in
  * BookingAuth), in WG People's look: Werkudara blue on top with a short line about the app and the day line
  * with the sun at the time it is now, then the form on a white sheet. One action per screen, in
  * yellow. On a wide screen the same column sits in the middle.

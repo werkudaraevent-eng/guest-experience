@@ -15,7 +15,7 @@ import { nowIso, shortName, useCoffeeStore, type Claim } from "./store";
 
 /*
  * Werkudara Coffee, employee side, as a clickable prototype (25 Nov 2026). Employees sign in with
- * their Journey employee account (the one WG People and Booking Kantor use). A claim goes to everyone
+ * their Journey employee account (the one WG People and Booking Ruangan use). A claim goes to everyone
  * who holds the Werkudara Coffee access (HR and admins); whoever takes it buys it in JumpStart.
  * Nothing is saved or sent: that side is simulated from the scenario panel. Names are made up.
  */
@@ -207,7 +207,7 @@ function Activation({ step, setStep, onSignIn, onDone }: {
           <p>Klaim jatah kopi bulanan dari HP. Pengajuanmu diproses HR atau admin, kamu tinggal ambil di mesin pantry.</p>
           <ul className={styles.facts}>
             <li><Check aria-hidden size={18} />Masuk dengan akun karyawan Journey</li>
-            <li><Check aria-hidden size={18} />Akun yang sama dengan WG People dan Booking Kantor</li>
+            <li><Check aria-hidden size={18} />Akun yang sama dengan WG People dan Booking Ruangan</li>
           </ul>
           <button type="button" className={styles.primary} onClick={() => setStep("login")}>Masuk</button>
         </section>
@@ -235,7 +235,7 @@ function Activation({ step, setStep, onSignIn, onDone }: {
   );
 }
 
-/** Masuk, as WG People and Booking Kantor sign in: office email and the employee account's password. */
+/** Masuk, as WG People and Booking Ruangan sign in: office email and the employee account's password. */
 function SignIn({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: (person: Person) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

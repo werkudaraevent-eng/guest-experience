@@ -118,6 +118,17 @@ lama dari Data karyawan, jadi **departemen tetap mengikuti Data karyawan**.
 | Tampilan | Kalender hanya kalender; Denah hanya denah. Kartu ruang punya satu status: Kosong / Sisa X jam / Penuh / Sudah lewat. Desktop: Hari / Minggu / Bulan. Minggu = satu ruang, Senin–Jumat; tombol ruang turun baris, tidak boleh melebarkan kartu. Bulan = Minggu–Sabtu, per hari maks. 3 booking + "+N lagi", Semua ruang atau satu ruang; tanggal membuka harinya (data lewat `GET /api/wam/appraisal?from=&to=`, maks. 6 minggu). |
 | Denah | Di dalam kotak hanya kursi; nama dan spesifikasi muncul saat diketuk (kartu tip yang bisa ditutup ×). Ruang aktif bergaris biru; yang tidak bisa dipilih pudar dan tidak bisa diketuk. Ketuk ruang lain untuk mengganti pilihan. Di desktop denah tampil melintang (landscape). Tanpa legenda dan tanpa indikator keterisian. |
 
+## 6a. Booking Ruangan (`/booking`, dulu Booking Kantor)
+
+Keputusan pemilik 30 Des 2026: tampilan, alur, dan warnanya sama dengan Pra WAM (gelap dan terang), isinya **hanya booking ruangan**.
+
+- Menu: Beranda, Agenda (Booking saya), Timeline (kalender dan ruang per hari), Kelola (hanya bagian administrasi). Alamat lama tetap: `/booking/saya`, `/booking/ruangan`, `/booking/kelola`.
+- Book ruang: empat langkah lalu ringkasan, seperti Pra WAM (`src/components/booking/RoomForm.tsx`), ditambah Internal/Eksternal. Tanpa agenda acara, absen, notulen, dokumen, HOD, ITEM, dan "Di luar kantor".
+- Tanpa periode: hari ini sampai 30 hari ke depan, jam dan batas ruang seperti bagian 6 (`src/lib/booking/rules.ts`). Akun, ruang, dan booking berbagi tabel dengan WAM, jadi tidak bisa bentrok.
+- Warna mengikuti tema WAM yang dipasang admin; gelap/terang dipilih orangnya (cookie `wam_theme` dengan Path `/booking`).
+- Booking yang sedang berjalan boleh diubah: tanggal dan jam mulainya tetap, jam selesai harus masih di depan (form dan server, `startKept`).
+- Saran ruang saat bentrok hanya ruang yang boleh dan muat untuk pemesannya (`roomTaken`).
+
 ## 7. Absen
 
 - **Satu cara per sesi.** Sesi dari booking: hanya tombol "Saya hadir" (scan QR ditolak). Sesi buatan
@@ -415,7 +426,7 @@ Rancangan lengkapnya ada di `docs/rancangan-mom-telegram.md`. Migrasi: `20261112
 - Dashboard hanya angka yang penting dan jalan pintas; detail ada di halaman masing-masing.
 - **Daftar Acara admin Journey (`/admin`), bagian Aplikasi** (10 Nov 2026): di atas Tayang/Draf, satu bagian
   "Aplikasi" untuk aplikasi mandiri di luar acara, masing-masing kartu seperti kartu acara dengan warna dan
-  ikonnya sendiri: **WAM 2026** (fase, permintaan reset password, Kelola di Admin Pra WAM / Buka aplikasi), **WAM 2026 (acara)** (mode acara, Kelola di Admin WAM 2026 / Buka WAM 2026; hanya untuk pemegang aksesnya), **Booking Kantor**
+  ikonnya sendiri: **WAM 2026** (fase, permintaan reset password, Kelola di Admin Pra WAM / Buka aplikasi), **WAM 2026 (acara)** (mode acara, Kelola di Admin WAM 2026 / Buka WAM 2026; hanya untuk pemegang aksesnya), **Booking Ruangan**
   (`/booking`, Kelola booking), **TV Announcement** (`/tv`, Atur TV: alamat tiap TV, jadwal ruang, gambar dan
   durasinya, mode, QR), dan panduan **Your Visit** (`/your-visit`). Menggantikan judul "Your Visit" dan kartu WAM
   di atas daftar (`standaloneApps`).

@@ -9,7 +9,7 @@ pemeriksaan) tetap mengikuti `docs/aturan-wam.md` §1–§2.
 
 | Tempat | Alamat | Siapa | Untuk apa |
 | --- | --- | --- | --- |
-| Aplikasi karyawan | `/coffee` (Menu), `/coffee/pesanan` (Pesanan saya), `/coffee/masuk` | Semua karyawan aktif yang punya akun (akun yang sama dengan WAM, Booking Kantor, WG People) | Mengajukan klaim, melihat status, membatalkan yang belum diproses |
+| Aplikasi karyawan | `/coffee` (Menu), `/coffee/pesanan` (Pesanan saya), `/coffee/masuk` | Semua karyawan aktif yang punya akun (akun yang sama dengan WAM, Booking Ruangan, WG People) | Mengajukan klaim, melihat status, membatalkan yang belum diproses |
 | Tablet GA | `/coffee/ga` (Mode GA), `/coffee/ga/masuk` (masuk khusus tablet) | Kelompok GA (kategori `dw`), Admin Booking, dan pemegang akses WG Coffee | Pesanan rapat: minuman tamu dan tim di ruangan, buku menu untuk tamu |
 | Pengelola | `/admin/coffee` (Antrean), `/admin/coffee/rekap`, `/admin/coffee/menu`, `/admin/coffee/pengaturan` | Super admin, dan orang yang dicentang **WG Coffee** di Super admin → Akses admin | Membeli di mesin, menekan Selesai atau Tolak, Catat manual, Rekap, Menu, Pengaturan |
 

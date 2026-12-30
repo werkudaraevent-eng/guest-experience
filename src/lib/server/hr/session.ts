@@ -7,7 +7,7 @@ import type { AdminActorRef } from "./attendance";
 
 /*
  * Who is signed in to WG People (/hr, 20 Nov 2026). The account is the employee's own (the same
- * one WAM and Booking Kantor use: one email, one password, one session cookie), but a stranger is
+ * one WAM and Booking Ruangan use: one email, one password, one session cookie), but a stranger is
  * sent to HR's own sign-in page. HR's admin is in Journey Admin (/admin/hr), behind the admin
  * sign-in and the "WG People" grant of Super admin → Akses admin.
  */

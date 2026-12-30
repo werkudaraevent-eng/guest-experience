@@ -2,7 +2,7 @@ import { COFFEE_PATH, coffeePath } from "@/lib/routes";
 
 /*
  * WG Coffee as an installable app ("Pasang di layar utama", 26 Nov 2026): its own name,
- * icon and scope, so it opens full screen at /coffee, apart from WAM, Booking Kantor and WG People.
+ * icon and scope, so it opens full screen at /coffee, apart from WAM, Booking Ruangan and WG People.
  * The scope is the app's address without a slash at the end: the app's first page is /coffee
  * itself, which "/coffee/" would leave outside (the phone would then show a browser bar on it).
  * The service worker has the same scope (coffeePath.scope).
