@@ -26,10 +26,11 @@
   width: min(100%, calc(100dvh * 9 / 16)); margin: 0 auto; padding: 0 12px; pointer-events: none;
 }
 .bar button { pointer-events: auto; }
-.sound, .skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 0; border-radius: 999px; background: rgb(12 26 46 / .62); color: var(--film-cream); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.sound { width: 44px; padding: 0; }
-.sound svg { width: 20px; height: 20px; }
-.skip { padding: 0 18px; }
+.round, .skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 0; border-radius: 999px; background: rgb(12 26 46 / .62); color: var(--film-cream); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.round { width: 44px; padding: 0; }
+.round svg { width: 20px; height: 20px; }
+.skip { gap: 8px; padding: 0 18px; }
+.skip svg { width: 18px; height: 18px; }
 .waiting { position: absolute; z-index: 2; margin: 0; font-size: 15px; color: var(--film-cream); animation: come .4s ease .6s both; }
 
 .closing { position: absolute; z-index: 2; inset: 6.2% 5% auto; display: grid; justify-items: center; text-align: center; font-family: var(--font-undangan), Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; text-shadow: 0 1px 10px rgb(6 14 26 / .7); }
@@ -57,18 +58,16 @@
 .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .primary { border: 0; background: var(--film-cream); color: var(--film-ink); }
 .secondary { border: 1px solid rgb(255 244 226 / .55); background: rgb(12 26 46 / .72); color: var(--film-cream); }
-.primary:hover, .secondary:hover, .replay:hover, .skip:hover, .sound:hover { filter: brightness(1.08); }
+.primary:hover, .secondary:hover, .skip:hover, .round:hover { filter: brightness(1.08); }
 .primary:active, .secondary:active { transform: translateY(1px); }
 :is(.film, .stage) :is(button, a):focus-visible { outline: 3px solid var(--film-gold); outline-offset: 3px; }
 
-.replay { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(12 26 46 / .72); color: var(--film-cream); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.replay svg { width: 18px; height: 18px; }
-
-/* The screen: the film's last picture as a still. Before it is opened only the cloth and its stars show, not the ending. */
-.stage { position: relative; overflow: hidden; width: 100%; max-width: 440px; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 24px; container-type: inline-size; background-image: url("/wam/undangan/kain-malam.webp"); background-size: cover; background-position: center; }
-.stage:not([data-phase="undangan"]) { background-size: 190% auto; background-position: 50% 0; }
+/* The screen under the film, laid out the same: its last picture as a still. Before it is opened only the cloth and its stars show, not the ending. */
+.stage { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; overflow: hidden; }
+.still { position: absolute; inset: 0; background: url("/wam/undangan/kain-malam.webp") center / cover; }
+.stage:not([data-phase="undangan"]) .still { background-size: 190% auto; background-position: 50% 0; }
 .stage:not([data-arriving]) :is(.closing > *, .actions) { animation: none; }
-.cover { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: 0 6% 8%; text-align: center; font-family: var(--font-undangan), Georgia, serif; font-weight: 600; text-shadow: 0 1px 10px rgb(6 14 26 / .7); }
+.cover { position: absolute; z-index: 2; inset: 0; display: grid; align-content: center; justify-items: center; padding: 0 6% 8%; text-align: center; font-family: var(--font-undangan), Georgia, serif; font-weight: 600; text-shadow: 0 1px 10px rgb(6 14 26 / .7); }
 .cover > * { animation: come .8s ease both; }
 .cover > :nth-child(2) { animation-delay: .3s; }
 .cover > :nth-child(3) { animation-delay: .55s; }

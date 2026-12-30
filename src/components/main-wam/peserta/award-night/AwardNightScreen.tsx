@@ -1,8 +1,12 @@
 "use client";
 
 import { noteChange } from "@/lib/main-wam/changes";
+import { ChevronLeft, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ScreenContent } from "@/components/main-wam/shell";
+import { ShellChrome } from "@/components/main-wam/shell";
+import { hasTrail } from "@/components/main-wam/shell/trail";
 import { mainWamApi } from "@/lib/routes";
 import { Closing, InvitationFilm } from "./InvitationFilm";
 import { filmSerif } from "./font";
@@ -18,6 +22,8 @@ export type AwardNightProps = {
   sessionHref: string | null;
   /** The menu Dresscode dan bawaan, at its Awarding Night part. */
   dresscodeHref: string;
+  /** Beranda, when it was opened from outside the app (a notification). */
+  homeHref: string;
   /** Already opened once: straight to the invitation. */
   opened: boolean;
   /** The film (Admin WAM 2026 → Kiriman spesial); null: Buka undangan leads to the invitation itself. */
@@ -29,11 +35,12 @@ export type AwardNightProps = {
 /**
  * Undangan Awarding Night (owner, 30 Dec 2026: "tidak usah lagi yang lama"; it replaces the envelope and the KV card
  * of 23 Dec): one look from start to end, the film's night cloth. The person's name with Buka undangan (phones only
- * play sound from a tap), the film, then its last picture with the invitation written on it, which stays on this
- * screen. Everyone attends, so there is no RSVP. Opening it tells the server (its Beranda card goes).
+ * play sound from a tap), the film, then its last picture with the invitation written on it, which stays. It fills the
+ * phone without the app's title bar or menu (owner, same day: "tanpa title bar"); ‹ in the corner leads back. Everyone attends, so there is no RSVP. Opening it tells the server (its Beranda card goes).
  */
-export function AwardNightScreen({ fullName, dateLine, place, sessionHref, dresscodeHref, opened, video, preview }: AwardNightProps) {
+export function AwardNightScreen({ fullName, dateLine, place, sessionHref, dresscodeHref, homeHref, opened, video, preview }: AwardNightProps) {
   const [phase, setPhase] = useState<"pembuka" | "film" | "undangan">(opened ? "undangan" : "pembuka");
+  const router = useRouter();
   const film = useRef<HTMLVideoElement | null>(null);
   const stage = useRef<HTMLElement | null>(null);
   const [broken, setBroken] = useState(false);
@@ -81,17 +88,25 @@ export function AwardNightScreen({ fullName, dateLine, place, sessionHref, dress
   }
 
   const closing = { fullName, dateLine, place, dresscodeHref, sessionHref };
-  return <ScreenContent>
+  return <>
+    <ShellChrome hideTopBar hideNav />
     <section ref={stage} tabIndex={-1} className={`${css.stage} ${filmSerif.variable}`} data-phase={phase} data-arriving={arriving || undefined} aria-label="Undangan Awarding Night">
-      {phase === "pembuka" && <div className={css.cover}>
-        <img className={css.coverIcon} src="/wam/kv/pegasus-putih.webp" width={419} height={477} alt="Werkudara" />
-        <p className={css.coverFor}>Untukmu</p>
-        <h1 className={css.name} data-long={longName(fullName)}>{fullName}</h1>
-        <button type="button" className={css.primary} onClick={open}>Buka undangan</button>
-      </div>}
-      {phase === "undangan" && <Closing {...closing} onReplay={hasFilm ? playFilm : undefined} />}
+      <div className={css.frame}>
+        <div className={css.still} aria-hidden />
+        {phase === "pembuka" && <div className={css.cover}>
+          <img className={css.coverIcon} src="/wam/kv/pegasus-putih.webp" width={419} height={477} alt="Werkudara" />
+          <p className={css.coverFor}>Untukmu</p>
+          <h1 className={css.name} data-long={longName(fullName)}>{fullName}</h1>
+          <button type="button" className={css.primary} onClick={open}>Buka undangan</button>
+        </div>}
+        {phase === "undangan" && <Closing {...closing} />}
+      </div>
+      <div className={css.bar}>
+        <Link className={css.round} href={homeHref} aria-label="Kembali" onClick={event => { if (hasTrail()) { event.preventDefault(); router.back(); } }}><ChevronLeft aria-hidden /></Link>
+        {phase === "undangan" && hasFilm && <button type="button" className={css.skip} onClick={playFilm}><RotateCcw aria-hidden />Putar lagi</button>}
+      </div>
     </section>
     {video && !broken && <InvitationFilm src={video} on={phase === "film"} videoRef={film} muted={muted} onMuted={setMuted} eager={phase !== "undangan"}
       onBroken={() => { setBroken(true); endFilm(); }} onDone={endFilm} closing={closing} />}
-  </ScreenContent>;
+  </>;
 }

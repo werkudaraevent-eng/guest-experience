@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
 import { longName } from "./name";
 import { filmSerif } from "./font";
 import css from "./film.module.css";
@@ -15,8 +15,8 @@ export type FilmClosing = { fullName: string; dateLine: string; place: string; d
  * The Undangan Awarding Night's film (owner, 30 Dec 2026, "Kain yang jadi kota"): the uploaded video over the whole
  * screen with its music, then the person's own name, the time and the place written by the app on its last picture.
  * It stays mounted and hidden, so the tap on Buka undangan can start it with sound (phones refuse sound that no
- * tap asked for). Lewati, Tutup, and a video
- * that cannot play all lead to the same lines on the screen itself (`onDone`).
+ * tap asked for). Lewati, its end, and a video
+ * that cannot play all lead to the same picture and lines on the screen under it (`onDone`).
  */
 export function InvitationFilm({ src, on, videoRef, muted, onMuted, eager, onBroken, onDone, closing }: {
   src: string; on: boolean; videoRef: React.RefObject<HTMLVideoElement | null>; muted: boolean; onMuted: (muted: boolean) => void;
@@ -49,22 +49,22 @@ export function InvitationFilm({ src, on, videoRef, muted, onMuted, eager, onBro
     <div className={css.frame}>
       <video ref={videoRef} className={css.video} src={src} playsInline muted={muted} preload={eager ? "auto" : "none"} disablePictureInPicture width={1080} height={1920}
         aria-label="Kota Batu dari kain batik dan songket, para model di catwalk, lalu panggung penghargaan"
-        onTimeUpdate={event => tick(event.currentTarget)} onSeeked={event => tick(event.currentTarget)} onEnded={() => setClosed(true)}
+        onTimeUpdate={event => tick(event.currentTarget)} onSeeked={event => tick(event.currentTarget)} onEnded={() => { setClosed(true); onDone(); }}
         onWaiting={() => setWaiting(true)} onPlaying={() => setWaiting(false)} onError={onBroken} />
       {on && closed && <Closing {...closing} />}
     </div>
     {on && waiting && !closed && <p className={css.waiting} role="status">Menyiapkan video</p>}
     {on && <div className={css.bar}>
-      <button type="button" className={css.sound} onClick={() => onMuted(!muted)} aria-label={muted ? "Nyalakan suara" : "Matikan suara"}>
+      <button type="button" className={css.round} onClick={() => onMuted(!muted)} aria-label={muted ? "Nyalakan suara" : "Matikan suara"}>
         {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
       </button>
-      <button type="button" className={css.skip} onClick={onDone}>{closed ? "Tutup" : "Lewati"}</button>
+      {!closed && <button type="button" className={css.skip} onClick={onDone}>Lewati</button>}
     </div>}
   </div>;
 }
 
 /** The invitation itself, on the film's last picture: over the film, and on the screen once it is opened. */
-export function Closing({ fullName, dateLine, place, dresscodeHref, sessionHref, onReplay }: FilmClosing & { onReplay?: () => void }) {
+export function Closing({ fullName, dateLine, place, dresscodeHref, sessionHref }: FilmClosing) {
   return <>
     <div className={css.closing}>
       <img className={css.icon} src="/wam/kv/pegasus-putih.webp" width={419} height={477} alt="Werkudara" />
@@ -80,7 +80,6 @@ export function Closing({ fullName, dateLine, place, dresscodeHref, sessionHref,
     <div className={css.actions}>
       <a className={css.primary} href={dresscodeHref}>Lihat dress code</a>
       {sessionHref && <a className={css.secondary} href={sessionHref}>Detail acara</a>}
-      {onReplay && <button type="button" className={css.replay} onClick={onReplay}><RotateCcw aria-hidden />Putar video lagi</button>}
     </div>
   </>;
 }

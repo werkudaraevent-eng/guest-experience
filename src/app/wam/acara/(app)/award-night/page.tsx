@@ -31,6 +31,7 @@ export default async function AwardNightPage() {
     place={info?.place || settings.event.hotel || ""}
     sessionHref={info?.sessionId ? mainWamPath.session(info.sessionId) : null}
     dresscodeHref={mainWamPath.dresscode("award")}
+    homeHref={mainWamPath.home}
     opened={mine.opened}
     video={video?.src ?? null}
   />;

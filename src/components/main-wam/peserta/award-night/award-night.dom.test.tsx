@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const props: AwardNightProps = {
-  fullName: "Rani Pratiwi", place: "Ballroom Hotel", sessionHref: "/wam2026/agenda/s1", dresscodeHref: "/wam2026/dresscode#award",
+  fullName: "Rani Pratiwi", place: "Ballroom Hotel", sessionHref: "/wam2026/agenda/s1", dresscodeHref: "/wam2026/dresscode#award", homeHref: "/wam2026",
   opened: false, dateLine: "Kamis, 7 Januari 2027, 18.00 WIB",
 };
 
@@ -41,6 +41,12 @@ describe("Undangan Awarding Night", () => {
     expect(screen.getByRole("link", { name: "Detail acara" }).getAttribute("href")).toBe("/wam2026/agenda/s1");
     expect(screen.getByRole("link", { name: "Lihat dress code" }).getAttribute("href")).toBe("/wam2026/dresscode#award");
     expect(screen.queryByRole("button", { name: /Hadir|menyesuaikan|kendala/i })).toBeNull();
+  });
+
+  it("fills the phone without the title bar, and still leads back", () => {
+    const { container } = render(<AwardNightScreen {...props} />);
+    expect(container.querySelector("[data-mw-hide-topbar]")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe("/wam2026");
   });
 
   it("Beranda's card leads to the invitation", () => {
@@ -79,10 +85,11 @@ describe("Video undangan", () => {
     expect(screen.getByText("Kamis, 7 Januari 2027, 18.00 WIB")).toBeTruthy();
     expect(screen.getByText("Ballroom Hotel, Batu")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lihat dress code" }).getAttribute("href")).toBe("/wam2026/dresscode#award");
-    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByRole("button", { name: "Lewati" })).toBeNull();
+    fireEvent.ended(film());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Rani Pratiwi")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Putar video lagi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Putar lagi" }));
     expect(play).toHaveBeenCalledTimes(2);
   });
 
@@ -92,7 +99,7 @@ describe("Video undangan", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
     fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
     expect(screen.getByRole("heading", { name: "Awarding Night" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Putar video lagi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Putar lagi" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -113,6 +120,6 @@ describe("Video undangan", () => {
     fireEvent.error(film());
     fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
     expect(screen.getByRole("heading", { name: "Awarding Night" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Putar video lagi" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Putar lagi" })).toBeNull();
   });
 });
