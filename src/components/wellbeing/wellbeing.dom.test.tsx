@@ -224,6 +224,8 @@ describe("WellbeingApp", () => {
   });
 
   it("shows the month as a race: my place, the one to catch, and who is around me (18 Nov 2026)", async () => {
+    // Held on 18 Nov: by the end of a month the sample person's own points have grown past everyone's, so nobody is left to chase.
+    vi.useFakeTimers({ now: new Date("2026-11-18T03:00:00Z"), toFake: ["Date"] });
     app();
     const race = await screen.findByRole("region", { name: /^Balapan / });
     // The place reads "Peringkat #16" (the word for screen readers only).
