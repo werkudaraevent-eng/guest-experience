@@ -1,0 +1,8 @@
+/* Admin WAM 2026 → AI Lab: the kelompok and their files. The cards and the hours are Menu makan's. */
+.groups, .files { margin: 0; padding: 0; list-style: none; }
+.groups > li { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--cs-line); }
+.groups > li:last-child { padding-bottom: 0; }
+.groups h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--cs-text); overflow-wrap: anywhere; }
+.files > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; }
+.words { display: grid; flex: 1 1 14rem; min-width: 0; font-size: 14px; color: var(--cs-text); overflow-wrap: anywhere; }
+.words > span { font-size: 13px; color: var(--cs-muted); }

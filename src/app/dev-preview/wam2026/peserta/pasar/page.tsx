@@ -20,7 +20,7 @@ const SAMPLE: PasarSheet = {
   },
 };
 
-/** The Pasar Loop + AI Lab with sample answers (dev-preview): ?lihat=worksheet, ?varian=kosong none filled, juri only the guide, tutup before the spill; ?lang=en. */
+/** The Pasar Loop with sample answers (dev-preview): ?lihat=worksheet, ?varian=kosong none filled, juri only the guide, tutup before the spill; ?lang=en. */
 export default async function PreviewPasar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;

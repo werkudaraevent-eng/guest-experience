@@ -9,7 +9,7 @@ import { spillNow } from "./spill";
 import { inCoe } from "./vote";
 
 /*
- * The worksheet of The Pasar Loop + AI Lab (src/lib/main-wam/pasar.ts), kept without a migration: a row of pw_settings per
+ * The worksheet of The Pasar Loop (src/lib/main-wam/pasar.ts), kept without a migration: a row of pw_settings per
  * kelompok and question, so members answering different questions never overwrite each other.
  */
 
@@ -30,7 +30,7 @@ export async function requirePasar(context: MainWamContext): Promise<{ hidden: b
 }
 
 /** CoE sits with the jury, so it reads the guide without a worksheet, as does anyone without a kelompok. */
-const worksheetGroup = ({ viewer }: MainWamContext) => (viewer.group && !inCoe(viewer.department) ? viewer.group : null);
+export const worksheetGroup = ({ viewer }: MainWamContext) => (viewer.group && !inCoe(viewer.department) ? viewer.group : null);
 
 export async function pasarSheet(context: MainWamContext): Promise<PasarSheet | null> {
   const group = worksheetGroup(context);

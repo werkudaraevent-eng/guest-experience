@@ -4,7 +4,7 @@ import { idPasar } from "@/lib/main-wam/i18n/id/pasar";
 import { enPasar } from "@/lib/main-wam/i18n/en/pasar";
 import { callsOf, fake, newRequest } from "./fake-db.test-helper";
 
-/* The worksheet of The Pasar Loop + AI Lab: one per kelompok, nothing lost between members, closed with the spill. Made-up kelompok. */
+/* The worksheet of The Pasar Loop: one per kelompok, nothing lost between members, closed with the spill. Made-up kelompok. */
 
 vi.mock("server-only", () => ({}));
 vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
@@ -85,9 +85,9 @@ describe("the worksheet", () => {
     expect(pasarSaveSchema.safeParse({ question: "01", text: "x".repeat(601), seen: null }).success).toBe(false);
   });
 
-  it("opens from the market and the presentation under each of their names, and from nothing else", () => {
-    for (const title of ["The Pasar Loop", "The Local Loop", "AI Lab", "AI Workshop"]) expect(isPasarSession(title), title).toBe(true);
-    for (const title of ["Sesi Kelompok", "Waktu Bebas dan Theme Park", "Makan siang", "BNS Bingo Thriller"]) expect(isPasarSession(title), title).toBe(false);
+  it("opens from the market under each of its names, and from nothing else", () => {
+    for (const title of ["The Pasar Loop", "The Local Loop", "Pasar Experience"]) expect(isPasarSession(title), title).toBe(true);
+    for (const title of ["AI Lab", "AI Workshop", "Sesi Kelompok", "Waktu Bebas dan Theme Park", "Makan siang", "BNS Bingo Thriller"]) expect(isPasarSession(title), title).toBe(false);
   });
 
   it("says nothing about how the work is judged", () => {

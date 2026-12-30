@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /*
- * The Pasar Loop + AI Lab (owner, 29 Dec 2026): the guide and the worksheet of what a kelompok looks into about the product
- * it finds at the market (docs/main-wam/KONTRAK.md, "The Pasar Loop + AI Lab"). The words are in i18n/<lang>/pasar.ts.
+ * The Pasar Loop (owner, 29 Dec 2026): the guide and the worksheet of what a kelompok looks into about the product it finds
+ * at the market (docs/main-wam/KONTRAK.md, "The Pasar Loop"). What it makes of it afterwards is a file: ai-lab.ts. The words are in i18n/<lang>/pasar.ts.
  * Pure: shared by the screen, the API and the tests.
  */
 
@@ -10,7 +10,6 @@ import { z } from "zod";
 export const PASAR_PARTS = [
   { key: "produk", questions: ["01", "02", "03", "04"] },
   { key: "penjual", questions: ["05", "06", "07", "08"] },
-  { key: "ide", questions: ["09", "10", "11", "12"] },
 ] as const;
 export type PasarPart = (typeof PASAR_PARTS)[number]["key"];
 export type PasarQuestion = (typeof PASAR_PARTS)[number]["questions"][number];
@@ -44,5 +43,5 @@ export function parsePasar(groupId: string, rows: readonly { key: string; value:
   return answers;
 }
 
-/** The sessions whose Detail sesi opens it: the market and the presentation, by their names so far. */
-export const isPasarSession = (title: string): boolean => /\b(pasar|local) loop\b|\bpasar experience\b|\bai lab\b|\bworkshop\b|\bgelar karya\b/i.test(title);
+/** The session whose Detail sesi opens it, by its names so far. */
+export const isPasarSession = (title: string): boolean => /\b(pasar|local) loop\b|\bpasar experience\b/i.test(title);

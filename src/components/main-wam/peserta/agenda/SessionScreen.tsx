@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Backpack, CalendarClock, CircleX, Clock, ClipboardList, FileText, Gamepad2, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
+import { Backpack, CalendarClock, CircleX, Clock, ClipboardList, FileUp, FileText, Gamepad2, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
 import { gameOfSession } from "@/lib/main-wam/games";
 import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
@@ -39,8 +39,9 @@ export type SessionBodyProps = {
   withTitle?: boolean;
   /** Kiriman spesial: the Undangan Award Night reached this person (its page), else no banner. */
   invitationHref?: string | null;
-  /** The Pasar Loop + AI Lab: its guide and worksheet, on the sessions it belongs to once the spill is open. */
+  /** The Pasar Loop (guide and worksheet) and AI Lab (files): on the session each belongs to, once the spill is open. */
   pasarHref?: string | null;
+  labHref?: string | null;
 };
 
 /**
@@ -54,7 +55,7 @@ export type SessionBodyProps = {
  */
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true, invitationHref = null, pasarHref = null }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true, invitationHref = null, pasarHref = null, labHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   const lowerTitle = view.title.toLowerCase();
@@ -95,6 +96,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         <Button block icon={<Gamepad2 />} href={game.href}>Buka {game.label}</Button>
       )}
       {pasarHref && !cancelled && <Button block icon={<ClipboardList />} href={pasarHref}>{t("pasar.open")}</Button>}
+      {labHref && !cancelled && <Button block icon={<FileUp />} href={labHref}>{t("lab.open")}</Button>}
       {isOlympicsSession(view.title) && !cancelled && <Button block variant="secondary" icon={<Medal />} href={mainWamPath.olympicsResults}>{t("olympics.open")}</Button>}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
       {/* Dresscode sits in Persiapan berangkat, no longer on Beranda (owner, 24 Dec 2026). */}

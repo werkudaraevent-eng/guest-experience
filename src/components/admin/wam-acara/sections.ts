@@ -1,4 +1,4 @@
-import { Armchair, Bot, Camera, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
+import { Armchair, Bot, Camera, FileUp, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -11,7 +11,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
-  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan";
+  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan" | "lab";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -41,6 +41,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "peserta", label: "Peserta & MBTI", group: "Untuk peserta", href: mainWamAdminPath.participants, icon: UsersRound, summary: "Data peserta lengkap, tipe MBTI, dan jawaban kuesioner Pra WAM untuk Admin dan BOD." },
   { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: mainWamAdminPath.game, icon: Gamepad2, summary: "CRUD Guess the Spot, Guess the Person, Karaoke Night, BNS DOSE Experience, The Time Bank Race, Vote, Kuis live (cadangan), dan kirim poin WLM." },
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis cadangan indoor.", owner: "game" },
+  { key: "lab", label: "AI Lab", group: "Untuk peserta", href: mainWamAdminPath.aiLab, icon: FileUp, summary: "File yang diunggah tiap kelompok, misalnya PPT, dan jam buka tutup unggahnya." },
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
   { key: "karbon", label: "Jejak karbon", group: "Untuk peserta", href: mainWamAdminPath.carbon, icon: Leaf, summary: "Total emisi acara, tiap perjalanan, dan berapa peserta sudah mengisi." },
   { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, BNS DOSE Experience, dan The Time Bank Race." },

@@ -1120,15 +1120,24 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 - **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit: kata versi jadwal memuat keadaan saklar.
 - Kode baru yang butuh judul atau keterangan sesi untuk peserta membacanya lewat `read.ts`, bukan langsung dari `mw_sessions` (dijaga `spill-server.test.ts`).
 
-## The Pasar Loop + AI Lab: panduan dan worksheet (29 Des 2026, permintaan pemilik)
+## The Pasar Loop: panduan dan worksheet (29 Des 2026, permintaan pemilik)
 
-- **Tempat**: `/wam2026/pasar` (`mainWamPath.pasar`), dibuka dari Detail sesi pasar dan sesi presentasinya. Sesinya dikenali dari judul (`isPasarSession`, `src/lib/main-wam/pasar.ts`): nama baru dan nama lama.
-- **Isi**: Panduan (tugas, yang dianalisis, di pasar, mengolah dengan AI) dan Worksheet 12 pertanyaan dalam tiga bagian. Kata-katanya di `i18n/id/pasar.ts` dan `i18n/en/pasar.ts`. Halaman ini tidak membahas cara karyanya dinilai; dijaga `pasar.test.ts`.
+- **Tempat**: `/wam2026/pasar` (`mainWamPath.pasar`), dibuka dari Detail sesi pasar. Sesinya dikenali dari judul (`isPasarSession`, `src/lib/main-wam/pasar.ts`): nama baru dan nama lama.
+- **Isi**: Panduan (tugas, yang dianalisis, di pasar) dan Worksheet 8 pertanyaan dalam dua bagian. Kata-katanya di `i18n/id/pasar.ts` dan `i18n/en/pasar.ts`. Halaman ini dan AI Lab tidak membahas cara karyanya dinilai; dijaga tesnya.
 - **Satu worksheet per kelompok**, diisi semua anggotanya. CoE dan orang tanpa kelompok hanya membaca Panduan.
 - **Simpanan, tanpa migrasi**: `pw_settings` `mwp_<id kelompok tanpa tanda hubung>_<nomor pertanyaan>`, satu baris per jawaban. Nomor pertanyaan tidak boleh ditukar; hanya boleh ditambah.
 - **Dua anggota bersamaan**: simpanan menyebut jawaban yang dilihatnya (`seen`). Kalau sudah diganti orang lain, server menjawab 409, layar menampilkan jawaban terbaru, dan ketikan tidak hilang. Layar membaca ulang tiap 45 sampai 60 detik selama Worksheet terlihat.
-- **Saklar spill tertutup**: tombolnya tidak ada, halaman dan API tidak ditemukan. Panitia WAM (hak `kelola`) tetap bisa membukanya, dengan keterangan bahwa peserta belum melihatnya.
+- **Saklar spill tertutup**: tombolnya tidak ada, halaman dan API tidak ditemukan. Panitia WAM (hak `kelola`) tetap bisa membukanya, dengan keterangan bahwa peserta belum melihatnya. Berlaku juga untuk AI Lab.
 - Pratinjau: `/dev-preview/wam2026/peserta/pasar?lihat=worksheet&varian=kosong|juri|tutup`.
+
+## AI Lab: keterangan dan file kelompok (30 Des 2026, permintaan pemilik)
+
+- **Tidak ada worksheet AI Lab di aplikasi.** `/wam2026/ai-lab` (`mainWamPath.aiLab`), dibuka dari Detail sesi AI Lab (`isLabSession`, `src/lib/main-wam/ai-lab.ts`) dan dari Panduan pasar, hanya berisi keterangan singkat dan file kelompok.
+- **File**: paling banyak 5 per kelompok, 100 MB per file: PPTX, PPT, Keynote, PDF, DOCX, JPG, PNG, MP4, MOV. Jenisnya dari akhiran nama, lalu byte pertamanya diperiksa. Semua anggota bisa mengunggah, membuka, dan menghapus. CoE dan orang tanpa kelompok hanya membaca keterangan.
+- **Jam buka tutup** diatur di Admin (`pw_settings` `mwl_atur` `{open, close}`; `close` null = sampai ditutup). Sebelum diatur: 6 Jan 2027 09.30 sampai 14.00 WIB (`LAB_HOURS`). Server yang memutuskan. Di luar jam itu tidak bisa mengunggah atau menghapus, tetapi file tetap bisa dibuka. Unggahan yang disetujui sebelum tutup boleh selesai dalam 30 menit.
+- **Admin WAM 2026, AI Lab** (`/admin/wam2026/ai-lab`): jam, Buka/Tutup sekarang, file tiap kelompok, Unduh satu per satu atau semua. Nama unduhan diawali nomor kelompok.
+- **Simpanan, tanpa migrasi**: `pw_settings` `mwp_<id kelompok>_f1` sampai `_f5`, satu baris per file, dan isinya di R2 `main-wam/ai-lab/<id kelompok>/`. Awalannya sama dengan worksheet supaya ikut "Reset hasil uji"; jamnya tidak ikut.
+- Pratinjau: `/dev-preview/wam2026/peserta/ai-lab?varian=kosong|belum|tutup|unggah|juri|rahasia` dan `/dev-preview/wam2026/admin/ai-lab?fase=belum|tutup&isi=kosong`.
 
 ## Vote menu makan (28 Des 2026, permintaan pemilik)
 

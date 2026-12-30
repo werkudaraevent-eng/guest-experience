@@ -8,7 +8,7 @@ import { mainWamScreen } from "@/lib/main-wam/screen";
 import { mainWamPath } from "@/lib/routes";
 import { PasarScreen } from "./PasarScreen";
 
-/* The Pasar Loop + AI Lab on a participant's phone. */
+/* The Pasar Loop on a participant's phone. */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026/pasar" }));
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -22,13 +22,13 @@ const FIRST = "Produk apa yang kalian pilih, dan kenapa?";
 const type = (text: string) => fireEvent.change(within(screen.getByRole("dialog")).getByRole("textbox"), { target: { value: text } });
 const save = () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Simpan" }));
 
-describe("The Pasar Loop + AI Lab", () => {
+describe("The Pasar Loop", () => {
   it("opens on the guide and leads to the worksheet", async () => {
     const { container } = show(sheet({ "01": { text: "Keripik", at: "a" } }));
     expect(screen.getByText("Yang dianalisis")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Isi worksheet" }));
-    expect(screen.getByRole("progressbar", { name: "1 dari 12 terisi" })).toBeTruthy();
-    expect(screen.getAllByText("Belum diisi")).toHaveLength(11);
+    expect(screen.getByRole("progressbar", { name: "1 dari 8 terisi" })).toBeTruthy();
+    expect(screen.getAllByText("Belum diisi")).toHaveLength(7);
     const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false }, "page-has-heading-one": { enabled: false } } });
     expect(violations.map(item => item.id)).toEqual([]);
   });
@@ -40,7 +40,7 @@ describe("The Pasar Loop + AI Lab", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(FIRST.replace("?", "\\?")) }));
     type("Sambal");
     save();
-    await waitFor(() => expect(screen.getByText("1 dari 12 terisi")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("1 dari 8 terisi")).toBeTruthy());
     expect(JSON.parse((mock.mock.calls as unknown as [string, RequestInit][])[0][1].body as string)).toEqual({ question: "01", text: "Sambal", seen: null });
     expect(screen.getByText("Sambal")).toBeTruthy();
   });
@@ -68,7 +68,7 @@ describe("The Pasar Loop + AI Lab", () => {
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("button", { name: "Isi worksheet" })).toBeNull();
     expect(screen.getByText(/Baru Panitia WAM/)).toBeTruthy();
-    expect(mainWamScreen(mainWamPath.pasar)).toMatchObject({ tab: "agenda", level: "detail", title: "The Pasar Loop + AI Lab" });
+    expect(mainWamScreen(mainWamPath.pasar)).toMatchObject({ tab: "agenda", level: "detail", title: "The Pasar Loop" });
     expect(closedToNavigator(mainWamPath.pasar)).toBe(false);
   });
 });

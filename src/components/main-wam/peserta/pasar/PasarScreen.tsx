@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Circle, CircleCheck, ClipboardList, Lightbulb, PackageSearch, Store } from "lucide-react";
+import { Circle, CircleCheck, ClipboardList, FileUp, PackageSearch, Store } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
 import { useServerState } from "@/components/main-wam/panitia/api";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, List, ListRow, ProgressBar, SectionHeader, Segmented, Sheet, TextField, useToast } from "@/components/main-wam/ui";
 import { PASAR_ANSWER_MAX, PASAR_PARTS, PASAR_QUESTIONS, type PasarAnswer, type PasarQuestion, type PasarSave, type PasarSheet } from "@/lib/main-wam/pasar";
-import { mainWamApi } from "@/lib/routes";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { failText, mwRequest, MwRequestError } from "../request";
 import css from "./pasar.module.css";
 
@@ -15,14 +15,13 @@ import css from "./pasar.module.css";
 const POLL_MS = 45_000;
 const JITTER_MS = 15_000;
 
-const PART_ICONS = { produk: <PackageSearch />, penjual: <Store />, ide: <Lightbulb /> };
+const PART_ICONS = { produk: <PackageSearch />, penjual: <Store /> };
 const MARKET = ["1", "2", "3", "4"] as const;
-const LAB = ["1", "2", "3", "4", "5"] as const;
 
 type Answered = { sheet: PasarSheet | null };
 type Drafts = Partial<Record<PasarQuestion, string>>;
 
-/** The Pasar Loop + AI Lab (owner, 29 Dec 2026): what to look into about the product found at the market, and the worksheet the kelompok fills in together. */
+/** The Pasar Loop (owner, 29 Dec 2026): what to look into about the product found at the market, and the worksheet the kelompok fills in together. */
 export function PasarScreen({ initial, hidden = false, start = "panduan" }: { /** Null: only the guide (no kelompok, or CoE). */ initial: PasarSheet | null; hidden?: boolean; start?: "panduan" | "worksheet" }) {
   const t = useT();
   const [sheet, setSheet] = useServerState(initial);
@@ -73,11 +72,8 @@ function Guide({ onFill }: { onFill: (() => void) | null }) {
       <SectionHeader title={t("pasar.market")} />
       <Card><ul className={css.points}>{MARKET.map(n => <li key={n}>{t(`pasar.market.${n}`)}</li>)}</ul></Card>
     </section>
-    <section className={css.section}>
-      <SectionHeader title={t("pasar.lab")} />
-      <Card><ol className={css.points}>{LAB.map(n => <li key={n}>{t(`pasar.lab.${n}`)}</li>)}</ol></Card>
-    </section>
     {onFill && <Button block icon={<ClipboardList />} onClick={onFill}>{t("pasar.toSheet")}</Button>}
+    <Button block variant="secondary" icon={<FileUp />} href={mainWamPath.aiLab}>{t("pasar.toLab")}</Button>
   </>;
 }
 
