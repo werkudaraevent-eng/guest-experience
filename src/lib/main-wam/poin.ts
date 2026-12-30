@@ -5,7 +5,8 @@ import { z } from "zod";
  *   Momen      20 points per post; after a post that earned points the next one earns again only after
  *              the pause (60 minutes). No daily cap.
  *   Gratitude  the AI reads the post's status: when it holds gratitude, a bonus between min and max (10 to 50)
- *              on top of the post's own points. A post without gratitude keeps its post points.
+ *              on top of the post's own points. A post without gratitude keeps its post points. The third post of one
+ *              person within a minute, and each one after it, gets no bonus and the AI is not asked (owner, 30 Dec 2026).
  *   Karbon     30 points once, when anything in the Jejak karbon calculator is filled (it need not be complete).
  *   Interaksi  small points for a reaction (2) and for the first comment on each photo (5), someone else's photos only,
  *              together at most 30 a day in WIB (owner, 27 Dec 2026; migration 202612270020, which works them out).
@@ -103,6 +104,16 @@ export function gratitudePoints(score: number, rules: PointRules, threshold = 50
   if (!Number.isFinite(score) || score < threshold || rules.gratitudeMax <= 0) return 0;
   const reach = threshold >= 100 ? 1 : Math.min(1, (score - threshold) / (100 - threshold));
   return Math.round(rules.gratitudeMin + (rules.gratitudeMax - rules.gratitudeMin) * reach);
+}
+
+export const GRATITUDE_BURST_POSTS = 3;
+export const GRATITUDE_BURST_MS = 60_000;
+
+/** Whether this post is the person's third or later within a minute, by when each was kept (its own time is among `times`). */
+export function gratitudeBurst(own: string, times: readonly string[]): boolean {
+  const at = Date.parse(own);
+  if (!Number.isFinite(at)) return false;
+  return times.filter(time => { const gap = at - Date.parse(time); return gap >= 0 && gap <= GRATITUDE_BURST_MS; }).length >= GRATITUDE_BURST_POSTS;
 }
 
 /** Anything told in the Jejak karbon calculator (an own trip, bottles, laptop hours or phone charges). */
