@@ -10,10 +10,16 @@
 .editor:not([open]) { display: none; }
 .inner { display: flex; flex-direction: column; height: 100%; width: 100%; max-width: var(--mw-column); margin: 0 auto; padding: var(--mw-safe-top) var(--mw-space-16) 0; }
 
-/* Top bar: the arrow, the title, "2/4" as a small pill, the ✕. */
+/* Top bar: the arrow, the title, "2/4" as a small pill, Simpan asli di HP (its icon and the kit's switch: on or off is seen at a glance). */
 .top { flex: none; display: flex; align-items: center; gap: var(--mw-space-8); min-height: 48px; margin: 0 calc(-1 * var(--mw-space-8)); }
 .title { flex: 1 1 0; min-width: 0; margin: 0; font: 800 18px/22px var(--mw-display-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mw-text-1); overflow-wrap: anywhere; outline: none; }
+/* The smallest phones: still one line beside the switch. */
+@media (max-width: 350px) { .title { font-size: 16px; letter-spacing: 0.02em; } }
 .counter { flex: none; padding: 3px var(--mw-space-8); border-radius: var(--mw-radius-full); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: 700 12px/16px var(--mw-font-sans); }
+
+.keep { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--mw-touch); padding-right: var(--mw-space-8); color: var(--mw-text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.keep > svg { flex: none; width: 20px; height: 20px; }
+.keep[data-on] > svg { color: var(--mw-primary); }
 
 .main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--mw-space-8); padding-top: var(--mw-space-4); }
 
@@ -59,16 +65,18 @@
 .tile[aria-checked="true"] .tileName { font-weight: 800; }
 .tile:disabled { opacity: 0.5; cursor: default; }
 
-/* Optional status or description line above the chips. */
+/* Optional status or description above the chips: one line, growing with the words up to four, then it scrolls. */
 .captionWrap {
   flex: none; display: flex; align-items: center; gap: var(--mw-space-8); width: 100%; min-height: 44px;
   box-sizing: border-box; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline);
   border-radius: var(--mw-radius-12); background: var(--mw-surface);
 }
-.captionWrap:focus-within { border-color: var(--mw-focus); }
+/* One ring, on the box: the theme's own outline would draw a second, square one around the words. */
+.captionWrap:focus-within { border-color: var(--mw-focus); box-shadow: 0 0 0 1px var(--mw-focus); }
+.captionWrap > .captionInput:focus, .captionWrap > .captionInput:focus-visible { outline: none; }
 .captionInput {
-  flex: 1 1 auto; min-width: 0; height: 42px; padding: 0; border: 0; outline: none;
-  background: transparent; color: var(--mw-text-1); font: var(--mw-type-body-small);
+  flex: 1 1 auto; min-width: 0; min-height: 42px; max-height: 92px; box-sizing: border-box; padding: 11px 0; border: 0; outline: none; resize: none; overflow-y: auto;
+  background: transparent; color: var(--mw-text-1); font: var(--mw-type-body-small); overflow-wrap: anywhere;
 }
 .captionInput::placeholder { color: var(--mw-text-2); }
 .captionInput:disabled { color: var(--mw-disabled-fg); }

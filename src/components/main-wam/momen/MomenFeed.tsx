@@ -9,6 +9,8 @@ import { Avatar, Button, EmptyState, IconButton, PhotoFill, Sheet, useToast } fr
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { myReaction, reactionTotal, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { sampleReactors } from "@/lib/main-wam/momen/sample";
+import { noteChange } from "@/lib/main-wam/changes";
+import { withFirstPage, type TimelinePage } from "@/lib/main-wam/momen/timeline";
 import type { FeedAnswer, FeedPhoto, InstanPeek, PhotoComment } from "@/lib/main-wam/momen/types";
 import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { localizeMainWamHref } from "@/lib/main-wam/takeover";
@@ -17,6 +19,8 @@ import { CommentsSheet } from "./CommentsSheet";
 import type { MomenStackProps } from "./MomenStack";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
 import { openSeenQueue, TIMELINE_SEEN_KEY } from "./seenSender";
+import { timelineSent } from "./timelineSent";
+import { momenQueue } from "./upload/sender";
 import css from "./momen-timeline.module.css";
 
 /** The longest comment the server takes (commentBodySchema). */
@@ -54,6 +58,8 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
  * that opens a typing bar in place of the tab bar. No like or comment icon row.
  * Instan (photos of its own, never in this list) opens from a small stack at the bottom right: the photos of others not seen
  * yet with a red count, else the newest ones, else a camera. A post counts as seen once half of it was on the screen.
+ * The list stays current in place: the server's newer answer for this screen (KeepScreen) goes over it, and a post this phone
+ * sent is read as soon as the server has it. Back from the camera the screen stands at its top, where that post is.
  */
 export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** The corner that opens Instan; null (before its migration): no corner. */ peek?: InstanPeek | null }) {
   const router = useRouter();
@@ -62,8 +68,25 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
   const known = useKnown();
   const toast = useToast();
 
-  const [items, setItems] = useState(props.items);
-  const [next, setNext] = useState(props.next);
+  const [page, setPage] = useState<TimelinePage>({ items: props.items, next: props.next });
+  const { items, next } = page;
+  const setItems = useCallback((change: (list: FeedPhoto[]) => FeedPhoto[]) => setPage(now => ({ ...now, items: change(now.items) })), []);
+  /** Posts taken back with Batalkan: an answer read just before that does not bring them back. */
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  // The page's answer may have been read before the post was saved and still arrive after the list that has it: the one read last stands.
+  const [answer, setAnswer] = useState(props.items);
+  const [readAt, setReadAt] = useState(() => Date.parse(props.nowIso));
+  if (answer !== props.items) {
+    const at = Date.parse(props.nowIso);
+    setAnswer(props.items);
+    if (at >= readAt) {
+      setReadAt(at);
+      setPage(withFirstPage(page, { items: props.items, next: props.next }));
+    }
+  }
+  // Such a page is also what the frame keeps for the next visit (KeepScreen): that visit asks the server again.
+  const stale = Date.parse(props.nowIso) < readAt;
+  useEffect(() => { if (stale) noteChange("POST"); }, [stale, props.items]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const feedRef = useRef<HTMLDivElement | null>(null);
@@ -123,10 +146,45 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
     setLoadFailed(false);
     try {
       const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ sesi: props.session ?? undefined, sebelum: next }));
-      setItems(list => [...list, ...data.items.filter(item => !list.some(other => other.id === item.id))]);
-      setNext(data.next);
+      setPage(now => (now.next === next ? { items: [...now.items, ...data.items.filter(item => !now.items.some(other => other.id === item.id))], next: data.next } : now));
     } catch { setLoadFailed(true); } finally { setLoading(false); }
   }
+
+  /* A post this phone sent: read the first page again once the server has it (one read at a time; one more when another came meanwhile). */
+  const reading = useRef<"tidak" | "ya" | "lagi">("tidak");
+  const session = props.session;
+  const readFirst = useCallback(async () => {
+    if (reading.current !== "tidak") { reading.current = "lagi"; return; }
+    do {
+      reading.current = "ya";
+      try {
+        const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ sesi: session ?? undefined }));
+        setPage(now => withFirstPage(now, { items: data.items, next: data.next }));
+        const at = Date.parse(data.readAt ?? "");
+        if (Number.isFinite(at)) setReadAt(before => Math.max(before, at));
+      } catch { /* the post is sent; it shows at the next visit */ }
+    } while ((reading.current as string) === "lagi");
+    reading.current = "tidak";
+  }, [session]);
+  useEffect(() => {
+    if (isDemo) return;
+    timelineSent.opened(session === null);
+    const queue = momenQueue();
+    const offSent = queue.onEvent(event => { if (event.type === "sent" && !event.item.instan) void readFirst(); });
+    const offCancelled = timelineSent.onCancelled(clientIds => clientIds.forEach(async clientId => {
+      const id = await queue.sentId(clientId, 0);
+      if (id) setGone(ids => new Set(ids).add(id));
+    }));
+    return () => { offSent(); offCancelled(); };
+  }, [isDemo, session, readFirst]);
+  // Just back from the camera: the top, where the new post is; one already sent before this screen was up is read now.
+  useEffect(() => {
+    const sent = timelineSent.get();
+    if (isDemo || !sent.length) return;
+    timelineSent.clear();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    void Promise.all(sent.map(clientId => momenQueue().sentId(clientId, 0))).then(ids => { if (ids.some(Boolean)) void readFirst(); });
+  }, [isDemo, readFirst]);
 
   // The reaction pop-up closes on a tap outside it or Escape (focus goes back to the emoji button).
   useEffect(() => {
@@ -256,6 +314,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
   }
 
   const peek = props.peek ?? null;
+  const shown = gone.size ? items.filter(photo => !gone.has(photo.id)) : items;
 
   return (
     <>
@@ -265,7 +324,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
       </ShellActions>
 
       <div className={css.wrap}>
-        {items.length === 0 ? (
+        {shown.length === 0 ? (
           <EmptyState
             icon={<Images />}
             title="Belum ada momen"
@@ -275,7 +334,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
           </EmptyState>
         ) : (
           <div className={css.feed} ref={feedRef}>
-            {items.map((photo, idx) => {
+            {shown.map((photo, idx) => {
               const photoReactions = reactionsOf(photo);
               const chosen = myReaction(photoReactions);
               const total = reactionTotal(photoReactions);

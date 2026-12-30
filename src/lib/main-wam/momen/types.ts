@@ -71,7 +71,7 @@ export type FeedPage = { items: FeedPhoto[]; next: string | null; total: number 
 /** "Saring sesi": photos per session in a view (null = Umum). */
 export type SessionCount = { sessionId: string | null; photos: number };
 /** What GET photos answers. */
-export type FeedAnswer = FeedPage & { sessions: SessionCount[] | null; migrated: boolean };
+export type FeedAnswer = FeedPage & { sessions: SessionCount[] | null; migrated: boolean; /** The server's clock just before it read: of two answers, the one read last is right. */ readAt?: string };
 
 /** Step one of an upload: where to put the three files, or the photo already kept (a retry). */
 export type UploadStart =

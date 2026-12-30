@@ -43,6 +43,10 @@ describe("Momen filters", () => {
   it("accept an upload only within the sizes the app makes", () => {
     expect(photoStartSchema.safeParse(start).success).toBe(true);
     expect(photoStartSchema.safeParse({ ...start, size: 3_000_000 }).success).toBe(false);
+    // The status may be 300 characters long, a text card 120.
+    expect(photoStartSchema.safeParse({ ...start, caption: "a".repeat(300), cardText: "a".repeat(120) }).success).toBe(true);
+    expect(photoStartSchema.safeParse({ ...start, caption: "a".repeat(301) }).success).toBe(false);
+    expect(photoStartSchema.safeParse({ ...start, cardText: "a".repeat(121) }).success).toBe(false);
     expect(photoStartSchema.safeParse({ ...start, tileSize: 100_000 }).success).toBe(false);
     // The audience is not asked any more: whatever a phone still sends is dropped, never kept.
     expect(photoStartSchema.safeParse({ ...start, audience: "kelompok" })).toMatchObject({ success: true, data: expect.not.objectContaining({ audience: expect.anything() }) });

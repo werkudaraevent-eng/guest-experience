@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Camera, CameraOff, CloudOff, Hourglass, Image as ImageIcon, Lock, QrCode, Settings, SwitchCamera, X } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ShellChrome } from "@/components/main-wam/shell";
+import { leaveTrail, screenBehind } from "@/components/main-wam/shell/trail";
 import { ActionBar, Button, EmptyState, IconBox, IconButton, Pill, PhotoFill, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
+import { modalsGone } from "@/components/main-wam/ui/useModal";
 import { loadTemplateAssets } from "@/lib/main-wam/momen/camera-template-draw";
 import type { SignId } from "@/lib/main-wam/momen/camera-templates";
 import type { CameraToneId } from "@/lib/main-wam/momen/camera-filters";
@@ -13,12 +15,13 @@ import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
 import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
-import { CAPTION_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
+import { CARD_TEXT_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
 import { DEFAULT_TEXT_CARD_FONT, DEFAULT_TEXT_CARD_PRESET, renderTextCardFile, TEXT_CARD_FONTS, TEXT_CARD_PRESETS, textCardFont, textCardPreset, type TextCardFontId, type TextCardPresetId } from "@/lib/main-wam/momen/text-card";
 import { UMUM } from "@/lib/main-wam/momen/types";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
 import { instanWait, queuedPill, sentText } from "@/lib/main-wam/momen/stack";
 import { autoTag } from "@/lib/main-wam/rundown";
+import { localizeMainWamHref } from "@/lib/main-wam/takeover";
 import type { MwSession } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { misiDetectApi } from "@/lib/main-wam/misi/detect-routes";
@@ -30,6 +33,7 @@ import { MomenPointHint, NavigatorPhotoHint } from "@/components/main-wam/poin/P
 import type { PointRules } from "@/lib/main-wam/poin";
 import { PhotoEditor, type EditorPhoto, type EditorResult } from "./PhotoEditor";
 import { instanSent } from "./instanSent";
+import { timelineSent } from "./timelineSent";
 import { saveOriginal } from "./saveFile";
 import { useShareLocation, type ShareMode, type SharedFix } from "./useShareLocation";
 import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
@@ -54,6 +58,8 @@ import css from "./camera.module.css";
  * card, then the screen goes back to Instan, where a popup says so (InstanSentDialog). The next one waits for the pause Admin set
  * (counted down here, kept by the server).
  *
+ * After Kirim the camera goes back to the Timeline, at the post just sent (owner, 30 Dec 2026).
+ *
  * A photo is made ready on the phone (4:5 JPEG, three sizes), saved in the queue and sent; the toast
  * "Terkirim ke semua peserta · Batalkan" runs 5 seconds, the server shows the photo to others after
  * those 5 seconds. Without signal: "Akan terkirim saat online" and the pill "Offline · 2 foto antre".
@@ -71,6 +77,8 @@ const TAG_KEY = "mw-momen-tag";
 const KEEP_KEY = "mw-momen-asli";
 /** The phone's clock (kept out of the component body: it runs when a photo is made, never while drawing). */
 const nowMs = () => Date.now();
+/** An iPhone's share sheet ("Simpan asli") is left on screen this long at most before the camera closes behind it. */
+const KEEP_WAIT_MS = 20_000;
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 function store(kind: "local" | "session", key: string, value?: string): string | null {
@@ -113,6 +121,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   instan?: { nextAt: string | null; /** The pause between two, set by Admin. */ gapMinutes: number } | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const toast = useToast();
   const t = useT();
   const { lang } = useLang();
@@ -130,6 +139,11 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const tag = initialSession !== null ? (initialSession === UMUM ? null : initialSession) : autoTag(sessions, now)?.id ?? null;
   const [sheet, setSheet] = useState<CameraDemo["sheet"] | null>(demo?.sheet ?? null);
   const [last, setLast] = useState<string | null>(null);
+  // Kirim was pressed and the photos are on their way: the camera only waits to go back to the Timeline.
+  const [leaving, setLeaving] = useState(false);
+  /** Still on this screen: the person may close the camera before it closes itself. */
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   // Optional extras (KONTRAK §13, §40): the position of the photo and the people in it, both chosen in the editor and both can be left off.
   const geo = useShareLocation(detect && !demo, demo?.geo);
   const [tagAsk, setTagAsk] = useState(demo?.editor?.ask ?? true);
@@ -262,12 +276,11 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     put({ key, photos: [], pending: count, fromGallery, takenAt: new Date(nowMs() + clockOffset.current).toISOString(), where: fromGallery ? null : geo.fixNow(), sending: false, cardText });
     return key;
   }
-  /** Leaves the editor: the pictures it showed are dropped, the camera comes back (Ulangi) or the screen closes (Batal, Kirim). */
-  function dismiss(back: "kamera" | "tutup" | "kirim") {
+  /** Leaves the editor: the pictures it showed are dropped, and the camera comes back (Ulangi) or rests (Kirim: the screen closes next). */
+  function dismiss(back: "kamera" | "kirim") {
     editRef.current?.photos.forEach(shot => URL.revokeObjectURL(shot.url));
     put(null);
-    if (back === "tutup") close();
-    else if (wantLive.current && !stream.current) void start(facing, false);
+    if (back === "kamera" && wantLive.current && !stream.current) void start(facing, false);
   }
   /** The pictures made for a session that is still the one on screen (a session dropped meanwhile ignores them). */
   function addShots(key: string, files: File[], failed: number, problem: string | null) {
@@ -284,12 +297,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     if (problem) toast.show({ text: problem, tone: "error" });
   }
 
-  /** Kirim: the original is kept on the phone (from this tap), then each photo gets its look drawn, is made ready (4:5, three sizes) and queued with the people chosen. */
+  /** Kirim: the original is kept on the phone (from this tap), then each photo gets its look drawn, is made ready (4:5, three sizes) and queued with the people chosen; then back to the Timeline. */
   async function sendEdit(result: EditorResult) {
     const session = editRef.current;
     if (!session || session.sending || !session.photos.length) return;
     put({ ...session, sending: true });
-    if (keep && !session.fromGallery) void keepOriginals(session);
+    const kept = keep && !session.fromGallery ? keepOriginals(session) : null;
     const batch = newId();
     const where = session.fromGallery || geo.mode !== "aktif" ? null : geo.fixNow() ?? session.where;
     const ready: QueueItem[] = [];
@@ -311,15 +324,34 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
         problem = error instanceof PhotoProblem ? error.message : t("momen.cam.unreadable");
       }
     }
-    dismiss("kirim");
+    dismiss(ready.length ? "kirim" : "kamera");
     if (!ready.length) {
       if (session.fromGallery) setSheet("galeri");
       else toast.show({ text: problem ?? t("momen.cam.unreadableShort"), tone: "error" });
       return;
     }
     if (thumb) { setLast(previous => { if (previous) URL.revokeObjectURL(previous); return thumb; }); }
+    // Without a signal the camera stays: another screen may not open now, and the photos wait on this phone.
+    const stays = ready[0].deferred;
+    if (stays) { if (wantLive.current && !stream.current) void start(facing, false); } else setLeaving(true);
     await deliver(ready, thumb, problem);
     startPointsPause();
+    if (stays) return;
+    // A share sheet may close with the page under it: the person finishes there first.
+    if (kept) await Promise.race([kept, sleep(KEEP_WAIT_MS)]);
+    await toTimeline(ready);
+  }
+
+  /** Back to the Timeline: one step when it is the screen behind the camera, in the camera's place when it was opened from elsewhere. */
+  async function toTimeline(ready: readonly QueueItem[]) {
+    timelineSent.tell(ready.map(item => item.clientId));
+    stop();
+    await modalsGone();
+    if (!here.current) return;
+    const timeline = localizeMainWamHref(mainWamPath.moments(), pathname);
+    if (screenBehind() === timeline && timelineSent.showsAll()) { router.back(); return; }
+    leaveTrail();
+    router.replace(timeline);
   }
 
   /** Instan: the picture goes as it is, at once, and the screen goes back to Instan; the popup there has Batalkan (5 seconds). */
@@ -377,20 +409,15 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const ids = ready.map(item => item.clientId);
     const cancel = () => {
       ids.forEach(id => { void momenQueue().cancel(id); });
+      timelineSent.cancelled(ids);
       toast.show({ text: ready.length > 1 ? t("momen.cam.cancelledMany", { n: ready.length }) : t("momen.cam.cancelledOne"), tone: "info", duration: 3000 });
     };
     // eslint-disable-next-line @next/next/no-img-element -- the photo just made on this phone (object URL)
     const picture = thumb ? <img src={thumb} alt="" /> : undefined;
-    // "Lihat": the stack opened at the photo just sent (the first of a batch), in the view it went to; the Momen stack if the server has not got it in a moment.
-    const see = async () => {
-      const id = await momenQueue().sentId(ids[0], 3000);
-      stop();
-      router.push(id ? mainWamPath.moments({ foto: id }) : mainWamPath.moments());
-    };
     if (ready[0].deferred) toast.show({ text: t("momen.cam.sendsOnline"), thumb: picture, action: { label: t("momen.cam.undo"), onAction: cancel } });
     else toast.show({
       text: sentText(ready.length, lang), sub: t("momen.cam.sentSession", { title: tagSession?.title ?? t("momen.general") }), thumb: picture, timer: true, duration: 5000,
-      action: { label: t("momen.cam.undo"), onAction: cancel }, secondary: { label: t("ui.see"), onAction: () => { void see(); } },
+      action: { label: t("momen.cam.undo"), onAction: cancel },
     });
     if (problem) toast.show({ text: problem, tone: "error" });
     if (detect) void follow(ids[0]);
@@ -524,7 +551,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const waiting = demo?.pill ?? queue.summary.waiting;
   const offline = demo?.offline ?? queue.summary.offline;
   const showPill = waiting > 0 && (offline || queue.items.some(item => item.attempts > 0));
-  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat" && !counting && !sendingInstan;
+  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat" && !counting && !sendingInstan && !leaving;
 
   if (phase === "izin") return <CameraPermission absen={absen} onAllow={allow} onLater={later} />;
 
@@ -560,14 +587,14 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
                   textTransform: activeFont.uppercase ? "uppercase" : "none",
                 }}
                 value={cardText}
-                maxLength={CAPTION_MAX}
+                maxLength={CARD_TEXT_MAX}
                 onChange={event => setCardText(event.target.value)}
                 placeholder="Tulis cerita, sapaan, atau kutipan hari ini"
                 aria-label="Tulis kata-kata untuk dijadikan foto"
               />
               <div className={css.textCardFoot} style={{ color: activePreset.accent }}>
                 <span>WAM 2026 · KOTA BATU</span>
-                <span>{cardText.length}/{CAPTION_MAX}</span>
+                <span>{cardText.length}/{CARD_TEXT_MAX}</span>
               </div>
             </div>
           </div>
@@ -643,7 +670,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
 
         <div className={css.dock}>
           <div className={css.controls}>
-            <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu" || counting || sendingInstan}>
+            <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu" || counting || sendingInstan || leaving}>
               {last
                 // eslint-disable-next-line @next/next/no-img-element -- the photo just sent (object URL)
                 ? <img className={css.galleryImg} src={last} alt="" />

@@ -164,6 +164,8 @@ const modalHistory = (() => {
   };
 
   return {
+    /** The browser stands on the page itself: no modal's entry on top, none on its way out. */
+    atPage: () => backs === 0 && trimTimer === undefined && keyNow() === undefined,
     /** A modal opened: give it an entry (or the one a modal just closed left behind). */
     claim(holder: Holder): object {
       listen();
@@ -185,6 +187,18 @@ const modalHistory = (() => {
     },
   };
 })();
+
+/**
+ * After closing a modal, before leaving the page by code (router.back, router.replace): waits until the modal's history entry
+ * is taken back, so the step lands on the screen meant and not on the entry. At most `limit` ms.
+ */
+export function modalsGone(limit = 1500): Promise<void> {
+  return new Promise(resolve => {
+    const until = Date.now() + limit;
+    const look = () => { if (modalHistory.atPage() || Date.now() >= until) resolve(); else window.setTimeout(look, 16); };
+    look();
+  });
+}
 
 /* ---------- Focus handed from a closing modal to the next one ---------- */
 

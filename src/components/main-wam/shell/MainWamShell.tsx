@@ -17,7 +17,7 @@ import { TopBar } from "../ui/TopBar";
 import { BottomNav, type TabBadges } from "./BottomNav";
 import { KeptScreens } from "./KeptScreens";
 import { ActionsSlotContext, IndicatorSlotContext } from "./ShellSlots";
-import { setTrailDepth } from "./trail";
+import { setTrail } from "./trail";
 import { useAppBadge, useNotificationBuzz, useNotificationOpen } from "./useNativeBridge";
 import css from "./shell.module.css";
 
@@ -93,7 +93,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, field = n
     const list = trail.current;
     if (list.length >= 2 && list[list.length - 2] === here) list.pop();
     else if (list[list.length - 1] !== here) list.push(here);
-    setTrailDepth(list.length);
+    setTrail(list);
   }, [pathname]);
 
   useEffect(() => {
