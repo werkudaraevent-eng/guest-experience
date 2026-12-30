@@ -96,6 +96,15 @@ describe("the Mozaik of every photo", () => {
     expect(sent.slice(2).map(row => row.tile)).toEqual([null, null]);
   });
 
+  it("gives a Momen card of words only no place; a photo and the same colour from a game keep theirs", async () => {
+    const words = '<svg width="1080" height="1350"><rect width="1080" height="1350" fill="#B82A14"/><rect x="180" y="500" width="720" height="60" fill="#FFF8F2"/><rect x="240" y="620" width="600" height="60" fill="#FFF8F2"/></svg>';
+    files = { kartu: new Uint8Array(await sharp(Buffer.from(words)).jpeg().toBuffer()), foto: await picture("#5577aa") };
+    pending = [["momen", "kartu"], ["momen", "foto"], ["bingo", "kartu"]].map(([source, key], n) => ({ source, source_id: `s${n}`, owner_id: "ani", file_key: key }));
+    await items.takeIn(300);
+    const sent = rpc.find(call => call.name === "mw_mosaic_add")!.args.p_items as { tile: string | null }[];
+    expect(sent.map(row => row.tile !== null)).toEqual([false, true, true]);
+  });
+
   it("measures lightness as the eye does, not by one colour: red is dark, green is light", async () => {
     const [red, green] = await Promise.all(["#ff0000", "#00ff00"].map(async colour => (await items.smallCopy(await picture(colour)))!.lum));
     expect(red).toBeLessThan(70);

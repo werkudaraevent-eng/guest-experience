@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { MOSAIC_GOAL, SHEET_SIDE, SHEET_TILE_PX, SHEET_TILES, sheetOf, sheetSpot } from "@/lib/main-wam/momen/mosaic-stages";
+import { TEXT_CARD_PRESETS } from "@/lib/main-wam/momen/text-card";
 import { photoFileName } from "@/lib/main-wam/unduh/names";
 import type { PhotoDetail } from "@/lib/main-wam/momen/types";
 import { ServiceError } from "../../config";
@@ -71,6 +72,20 @@ export async function smallCopy(bytes: Uint8Array): Promise<{ tile: string; lum:
   } catch { return null; }
 }
 
+/** How near a pixel must be to a card's ground, per channel, and how much of the picture must be: a card is mostly ground, a photo has little of one exact colour. */
+const CARD_NEAR = 14, CARD_SHARE = 0.5;
+const CARD_GROUNDS = TEXT_CARD_PRESETS.map(preset => [1, 3, 5].map(at => parseInt(preset.bg.slice(at, at + 2), 16)));
+
+/** Whether a small copy is a card of words only (Momen, mode Teks), told by its ground: the row does not say so. */
+export async function isTextCard(tile: string): Promise<boolean> {
+  const sharp = (await import("sharp")).default;
+  const { data, info } = await sharp(Buffer.from(tile, "base64")).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+  const near = CARD_GROUNDS.map(() => 0);
+  for (let at = 0; at < data.length; at += info.channels)
+    CARD_GROUNDS.forEach((ground, card) => { if (ground.every((value, channel) => Math.abs(data[at + channel] - value) <= CARD_NEAR)) near[card]++; });
+  return Math.max(...near) / (info.width * info.height) >= CARD_SHARE;
+}
+
 /** Makes the next photos ready and puts them in; the number put in. */
 export async function takeIn(minAgeSeconds: number): Promise<number> {
   const { data, error } = await db().rpc("mw_mosaic_pending", { p_goal: MOSAIC_GOAL, p_limit: INTAKE_BATCH, p_min_age_seconds: minAgeSeconds });
@@ -83,7 +98,9 @@ export async function takeIn(minAgeSeconds: number): Promise<number> {
       const file = await readObject(row.file_key).catch(() => null);
       if (file) read++;
       const copy = file ? await smallCopy(file.bytes) : null;
-      return { source: row.source, source_id: row.source_id, owner_id: row.owner_id, tile: copy?.tile ?? null, lum: copy?.lum ?? 128 };
+      // Words only is not a photo: set aside like a broken one, so it takes no place.
+      const tile = copy && !(row.source === "momen" && await isTextCard(copy.tile)) ? copy.tile : null;
+      return { source: row.source, source_id: row.source_id, owner_id: row.owner_id, tile, lum: copy?.lum ?? 128 };
     })));
   }
   // Nothing could be read at all: the storage is out of reach, not the photos broken. Try again later.
