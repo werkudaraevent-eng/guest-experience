@@ -15,11 +15,17 @@ import { sampleForMe } from "@/lib/server/main-wam/vote";
 import { Frame } from "../Frame";
 import { previewViewer } from "../sample";
 
-/** The nine thriller rides and the nine action rides proposed to the owner (29 Dec 2026): name, category or tier, points. */
+/** The nine thriller rides and the nine action rides the owner chose (29 Dec 2026), with what each photo must show. */
 const THRILLER = [
-  ["Aero Test", "Arcade"], ["Matterhorn", "Rides"], ["Mega Mix", "Arcade"],
-  ["Maze of Horror", "Rides"], ["Rumah Hantu", "Rides"], ["Berburu Hantu", "Rides"],
-  ["Gravitron", "Rides"], ["Drop N’ Twist", "Arcade"], ["Flying Swinger", "Rides"],
+  ["Aero Test", "Arcade", "Lengan besar yang mengayun dan memutar penumpang 360 derajat.", "Minimal 2 anggota naik Aero Test bareng. Foto ekspresi mereka tepat sesudah turun, dengan wahananya terlihat di belakang."],
+  ["Matterhorn", "Rides", "Meluncur cepat seperti menuruni lereng gunung bersalju.", "Minimal 2 anggota naik Matterhorn. Foto tim berteriak bareng sesudah turun, dengan wahananya terlihat di belakang."],
+  ["Mega Mix", "Arcade", "Diputar dari tiga arah sampai kepala di bawah dan kaki di atas.", "Minimal 2 anggota naik Mega Mix di putaran yang sama. Foto mereka di depan wahana sebelum atau sesudah naik."],
+  ["Maze of Horror", "Rides", "Labirin cermin bertema horor.", "Minimal 4 anggota masuk dan keluar bersama dari Maze of Horror. Foto mereka di depan papan nama atau pintu keluarnya."],
+  ["Rumah Hantu", "Rides", "Lorong gelap dengan pocong, kuntilanak, dan genderuwo.", "Minimal 4 anggota masuk dan keluar bersama dari Rumah Hantu. Foto wajah mereka di depan papan nama atau pintu keluarnya."],
+  ["Berburu Hantu", "Rides", "Naik kereta melewati lorong gelap sambil menembak target hantu.", "Minimal 2 anggota naik kereta Berburu Hantu bareng sampai selesai. Foto mereka di depan pintu masuknya."],
+  ["Gravitron", "Rides", "Cakram berkecepatan tinggi yang menekan penumpang ke dindingnya.", "Minimal 2 anggota naik Gravitron. Foto mereka berpose “menempel di dinding” di depan wahana sebelum masuk."],
+  ["Drop N’ Twist", "Arcade", "Diangkat ke puncak menara, lalu jatuh sambil berputar.", "Minimal 2 anggota naik Drop N’ Twist. Foto mereka di depan menaranya tepat sesudah turun."],
+  ["Flying Swinger", "Rides", "Berputar dan berayun di ketinggian dengan sensasi melayang.", "Minimal 2 anggota naik Flying Swinger. Foto dari bawah saat ayunannya berputar, atau foto mereka di depan wahana sesudah turun."],
 ] as const;
 const ACTION = [
   ["Gyroscope", "Ekstrem", 300], ["Flying Tornado", "Ekstrem", 300], ["Superman Coaster", "Ekstrem", 300],
@@ -31,7 +37,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The five game screens with their Mode demo data (404 in production), to check the look after they were wired to
- * the database (24 Dec 2026): ?g=gts|bingo|karaoke|vote|wahana. With ?usul=1: the proposed rides (BNS then has the 3x3 board).
+ * the database (24 Dec 2026): ?g=gts|bingo|karaoke|vote|wahana. With ?usul=1: the rides the owner chose (BNS then has the 3x3 board).
  */
 export default async function PreviewGame({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -41,7 +47,7 @@ export default async function PreviewGame({ searchParams }: { searchParams: Prom
   const board = demoBoard({ viewer }, 5);
   const wahana = sampleWahanaView();
   if (params.usul) {
-    board.cells = THRILLER.map(([title, category], i) => ({ id: `u-${i}`, row: Math.floor(i / 3), col: i % 3, category, title, points: 150, status: ([3, 4] as number[]).includes(i) ? "sah" : i === 5 ? "ditinjau" : "kosong" }));
+    board.cells = THRILLER.map(([title, category, about, description], i) => ({ id: `u-${i}`, row: Math.floor(i / 3), col: i % 3, category, title, points: 150, description, place: { name: title, about, imageUrl: null }, status: ([3, 4] as number[]).includes(i) ? "sah" : i === 5 ? "ditinjau" : "kosong" }));
     wahana.rides = ACTION.map(([name, tier, points], i) => ({ ...wahana.rides[0], id: `u-${i}`, name, tier, points, heightReq: "", slotsTaken: i % 3 }));
     // eslint-disable-next-line react-hooks/purity -- a preview that must show a running clock
     const start = Date.now() - 2 * 3_600_000;
