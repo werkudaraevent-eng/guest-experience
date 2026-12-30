@@ -158,4 +158,16 @@ describe("Video penutup BOD (admin)", () => {
     expect(screen.getByText(/Penyimpanan berkas belum disiapkan/)).toBeTruthy();
     expect((screen.getByLabelText("Unggah video penutup BOD") as HTMLInputElement).disabled).toBe(true);
   });
+
+  it("the invitation has its own video, without a cover, removed at its own address", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(noVideo, "Video undangan dihapus."));
+    render(<KirimanAdmin initial={{ ...data(), video: noVideo, invitationVideo: { ...withVideo, video: { ...withVideo.video!, name: "undangan.mp4" } } }} />);
+    const slot = screen.getByRole("region", { name: "Video pembuka undangan" });
+    expect(within(slot).getByText("undangan.mp4")).toBeTruthy();
+    expect(within(slot).queryByText(/sampul/i)).toBeNull();
+    fireEvent.click(within(slot).getByRole("button", { name: "Hapus video" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Hapus video" }));
+    await waitFor(() => expect(screen.getByText("Video undangan dihapus.")).toBeTruthy());
+    expect(String(fetcher.mock.calls[0][0])).toBe("/api/admin/wam2026/kiriman/video/video?slot=undangan");
+  });
 });

@@ -71,7 +71,10 @@
 .see { margin: 20px 0 0; font-size: 16px; font-weight: 700; color: var(--glow); text-align: center; }
 .detailBtn { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 12px; border-radius: 999px; background: #C4521F; color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none; }
 .detailBtn:hover { filter: brightness(1.06); }
-.detailBtn:focus-visible, .dressLink:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
+.replayBtn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid rgb(232 102 44 / .6); border-radius: 999px; background: transparent; color: var(--glow); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.replayBtn:hover { background: rgb(232 102 44 / .12); }
+.title:focus { outline: none; }
+.detailBtn:focus-visible, .dressLink:focus-visible, .replayBtn:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
 .serial { margin: 16px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--muted); text-align: center; }
 
 /* The parts of the invitation come in one after another the first time it opens. */

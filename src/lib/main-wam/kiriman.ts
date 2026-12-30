@@ -87,6 +87,8 @@ export type KirimanData = {
   internReach?: { penguji: number; semua: number };
   /** Wrapped's closing BOD video (Video penutup BOD); absent or null when it could not be read. */
   video?: WrappedVideoAdmin | null;
+  /** The Undangan Awarding Night's opening video; absent or null when it could not be read. */
+  invitationVideo?: WrappedVideoAdmin | null;
 };
 
 /** How many people this kiriman reaches with `audience`. */

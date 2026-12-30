@@ -1,0 +1,64 @@
+/*
+ * Undangan Awarding Night's film (30 Dec 2026): the 9:16 video as large as the screen allows on the video's own night
+ * blue, and the closing lines on its last picture. Their sizes follow the picture's width (cqw), as they were approved
+ * on the video; they come in one after another, all at once under reduced motion.
+ */
+.film {
+  --film-night: #0C1A2E; --film-gold: #F6DFA4; --film-cream: #FFF4E2; --film-ink: #2B2320;
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; background: var(--film-night); color: var(--film-gold);
+  visibility: hidden; opacity: 0; touch-action: none;
+}
+.film[data-on] { visibility: visible; opacity: 1; transition: opacity 420ms ease; }
+.film:focus { outline: none; }
+.frame { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; container-type: inline-size; }
+.video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A taller phone shows the night above and below: the picture's edges melt into it. */
+.frame::before, .frame::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 5%; pointer-events: none; }
+.frame::before { top: -1px; background: linear-gradient(180deg, var(--film-night), transparent); }
+.frame::after { bottom: -1px; background: linear-gradient(0deg, var(--film-night), transparent); }
+
+.bar {
+  position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+  width: min(100%, calc(100dvh * 9 / 16)); margin: 0 auto; padding: 0 12px; pointer-events: none;
+}
+.bar button { pointer-events: auto; }
+.sound, .skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 0; border-radius: 999px; background: rgb(12 26 46 / .62); color: var(--film-cream); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.sound { width: 44px; padding: 0; }
+.sound svg { width: 20px; height: 20px; }
+.skip { padding: 0 18px; }
+.waiting { position: absolute; z-index: 2; margin: 0; font-size: 15px; color: var(--film-cream); animation: come .4s ease .6s both; }
+
+.closing { position: absolute; z-index: 2; inset: 6.2% 5% auto; display: grid; justify-items: center; text-align: center; font-family: var(--font-undangan), Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; text-shadow: 0 1px 10px rgb(6 14 26 / .7); }
+.closing p { margin: 0; }
+.icon { width: 11.1cqw; height: auto; margin-bottom: 2.6cqw; }
+.line { font-size: 4.4cqw; line-height: 1.32; }
+.name { padding: 1.4cqw 0 2.2cqw; font-size: 11.4cqw; font-style: italic; line-height: 1.02; text-wrap: balance; overflow-wrap: anywhere; }
+.name[data-long="1"] { font-size: 8.8cqw; }
+.name[data-long="2"] { font-size: 7.6cqw; }
+.rule { width: 12cqw; height: 1px; margin: 4cqw 0 2.4cqw; background: var(--film-gold); opacity: .8; }
+.event { padding-bottom: 1.6cqw; font-size: 7.9cqw; font-style: italic; line-height: 1.15; }
+.event ~ .line { line-height: 1.45; }
+
+.closing > * { animation: come .7s ease both; }
+.closing > :nth-child(2) { animation-delay: .3s; }
+.closing > :nth-child(3) { animation-delay: .6s; }
+.closing > :nth-child(4) { animation-delay: 1.2s; }
+.closing > :nth-child(5) { animation-delay: 1.7s; }
+.closing > :nth-child(6) { animation-delay: 1.9s; }
+.closing > :nth-child(7) { animation-delay: 2.3s; }
+.closing > :nth-child(8) { animation-delay: 2.5s; }
+.closing > :nth-child(9) { animation-delay: 2.7s; }
+
+.actions { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 3.6%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; animation: come .6s ease 3.6s both; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.primary { border: 0; background: var(--film-cream); color: var(--film-ink); }
+.secondary { border: 1px solid rgb(255 244 226 / .55); background: rgb(12 26 46 / .72); color: var(--film-cream); }
+.primary:hover, .secondary:hover, .skip:hover, .sound:hover { filter: brightness(1.08); }
+.primary:active, .secondary:active { transform: translateY(1px); }
+.film :is(button, a):focus-visible { outline: 3px solid var(--film-gold); outline-offset: 3px; }
+
+@keyframes come { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .film, .film * { animation: none !important; transition: none !important; }
+}

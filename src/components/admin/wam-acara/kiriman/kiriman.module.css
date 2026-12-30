@@ -48,5 +48,6 @@
 .videoHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .videoHead h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); }
 .videoPreview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #120A08; object-fit: contain; }
+.videoPreview[data-slot="undangan"] { width: min(220px, 100%); aspect-ratio: 9 / 16; }
 .fileName strong { overflow-wrap: anywhere; }
 .uploading { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--cs-surface-2); }

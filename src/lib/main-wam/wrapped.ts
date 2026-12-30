@@ -67,7 +67,15 @@ export const WRAPPED_BOD_VIDEO: WrappedVideo | null = null;
  * (WRAPPED_VIDEO_MANIFEST_KEY, no database migration); participants play it through this site
  * (mainWamApi.wrappedVideo), a short-lived signed address for whom Main WAM is on for. Pure: shared by the admin
  * card, the API and the server.
+ *
+ * The same steps hold the Undangan Awarding Night's opening video (owner, 30 Dec 2026), told apart by `slot`: its own
+ * keys and its own JSON, one video of at most 40 MB (everybody plays it on hotel Wi-Fi at about the same time).
  */
+
+export const VIDEO_SLOTS = ["wrapped", "undangan"] as const;
+export type VideoSlot = (typeof VIDEO_SLOTS)[number];
+/** A slot from an address; anything else is Wrapped's, as before there were two. */
+export const videoSlotOf = (value: string | null): VideoSlot => (value === "undangan" ? "undangan" : "wrapped");
 
 export const WRAPPED_VIDEO_PARTS = ["video", "poster"] as const;
 export type WrappedVideoPart = (typeof WRAPPED_VIDEO_PARTS)[number];
@@ -77,33 +85,45 @@ export type WrappedVideoMime = keyof typeof WRAPPED_VIDEO_TYPES;
 export type WrappedPosterMime = keyof typeof WRAPPED_POSTER_TYPES;
 /** 300 MB: a few minutes of 1080p H.264 fits; anything larger should be compressed before upload. */
 export const WRAPPED_VIDEO_BYTES = 300 * 1024 * 1024;
+/** 40 MB: the invitation's half a minute in 1080p is about 10. */
+export const INVITATION_VIDEO_BYTES = 40 * 1024 * 1024;
+export const videoBytesOf = (slot: VideoSlot = "wrapped") => (slot === "undangan" ? INVITATION_VIDEO_BYTES : WRAPPED_VIDEO_BYTES);
 /** 4 MB, as a KV image. */
 export const WRAPPED_POSTER_BYTES = 4 * 1024 * 1024;
 export const WRAPPED_VIDEO_MANIFEST_KEY = "main-wam/wrapped/video.json";
+export const videoManifestKey = (slot: VideoSlot = "wrapped") => (slot === "wrapped" ? WRAPPED_VIDEO_MANIFEST_KEY : `main-wam/${slot}/video.json`);
 
 const EXTENSIONS: Record<string, string> = { ...WRAPPED_VIDEO_TYPES, ...WRAPPED_POSTER_TYPES };
-export const wrappedVideoKey = (part: WrappedVideoPart, id: string, mime: string) => `main-wam/wrapped/${part}-${id}.${EXTENSIONS[mime] ?? "bin"}`;
-export const isWrappedVideoKey = (key: string, part: WrappedVideoPart) =>
-  new RegExp(`^main-wam/wrapped/${part}-[0-9a-f-]{36}\\.(${part === "video" ? "mp4|webm" : "jpg|png|webp"})$`).test(key);
+export const wrappedVideoKey = (part: WrappedVideoPart, id: string, mime: string, slot: VideoSlot = "wrapped") => `main-wam/${slot}/${part}-${id}.${EXTENSIONS[mime] ?? "bin"}`;
+export const isWrappedVideoKey = (key: string, part: WrappedVideoPart, slot: VideoSlot = "wrapped") =>
+  new RegExp(`^main-wam/${slot}/${part}-[0-9a-f-]{36}\\.(${part === "video" ? "mp4|webm" : "jpg|png|webp"})$`).test(key);
 
 const fileName = z.string().trim().min(1, "Nama berkas kosong.").max(160, "Nama berkas terlalu panjang.")
   .regex(/^[^\u0000-\u001f\u007f]+$/, "Nama berkas tidak terbaca.");
+const slot = z.enum(VIDEO_SLOTS).optional();
 const videoStart = z.object({
+  slot,
   part: z.literal("video"),
   mime: z.enum(Object.keys(WRAPPED_VIDEO_TYPES) as [WrappedVideoMime, ...WrappedVideoMime[]], { message: "Pilih video MP4 atau WebM." }),
   size: z.number().int().min(1, "Berkas kosong.").max(WRAPPED_VIDEO_BYTES, "Video lebih dari 300 MB. Perkecil dulu, lalu unggah lagi."),
   name: fileName,
 });
 const posterStart = z.object({
+  slot,
   part: z.literal("poster"),
   mime: z.enum(Object.keys(WRAPPED_POSTER_TYPES) as [WrappedPosterMime, ...WrappedPosterMime[]], { message: "Pilih gambar JPG, PNG, atau WebP." }),
   size: z.number().int().min(1, "Berkas kosong.").max(WRAPPED_POSTER_BYTES, "Gambar lebih dari 4 MB."),
   name: fileName,
 });
 const confirmed = { key: z.string().min(1).max(200), token: z.string().regex(/^\d{10,13}\.[0-9a-f]{64}$/, "Unggahan tidak dikenali. Ulangi dari awal.") };
-export const wrappedVideoStartSchema = z.discriminatedUnion("part", [videoStart, posterStart]);
+const invitationSize = (input: { slot?: VideoSlot; part: WrappedVideoPart; size: number }, ctx: z.RefinementCtx) => {
+  if (input.part === "video" && input.slot === "undangan" && input.size > INVITATION_VIDEO_BYTES) {
+    ctx.addIssue({ code: "custom", path: ["size"], message: "Video undangan lebih dari 40 MB. Perkecil dulu, lalu unggah lagi." });
+  }
+};
+export const wrappedVideoStartSchema = z.discriminatedUnion("part", [videoStart, posterStart]).superRefine(invitationSize);
 export type WrappedVideoStart = z.infer<typeof wrappedVideoStartSchema>;
-export const wrappedVideoConfirmSchema = z.discriminatedUnion("part", [videoStart.extend(confirmed), posterStart.extend(confirmed)]);
+export const wrappedVideoConfirmSchema = z.discriminatedUnion("part", [videoStart.extend(confirmed), posterStart.extend(confirmed)]).superRefine(invitationSize);
 export type WrappedVideoConfirm = z.infer<typeof wrappedVideoConfirmSchema>;
 
 /** What a kept file is: its key in storage, type, size, the name it was uploaded with, a version for the address. */
@@ -117,11 +137,11 @@ export type WrappedVideoAdmin = { storage: boolean; video: WrappedMediaView | nu
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 
-function parseFile(value: unknown, part: WrappedVideoPart): WrappedMediaFile | null {
+function parseFile(value: unknown, part: WrappedVideoPart, slot: VideoSlot): WrappedMediaFile | null {
   if (!isObject(value)) return null;
   const { key, mime, size, name, version, uploadedAt } = value;
   const types: Record<string, string> = part === "video" ? WRAPPED_VIDEO_TYPES : WRAPPED_POSTER_TYPES;
-  if (typeof key !== "string" || !isWrappedVideoKey(key, part)) return null;
+  if (typeof key !== "string" || !isWrappedVideoKey(key, part, slot)) return null;
   if (typeof mime !== "string" || !(mime in types)) return null;
   if (typeof size !== "number" || !Number.isInteger(size) || size < 1) return null;
   if (typeof version !== "string" || !/^[\w-]{1,40}$/.test(version)) return null;
@@ -130,27 +150,27 @@ function parseFile(value: unknown, part: WrappedVideoPart): WrappedMediaFile | n
 }
 
 /** The kept JSON as it is read back; anything unreadable is left out (a cover without a video counts as none). */
-export function parseWrappedVideoManifest(value: unknown): WrappedVideoManifest {
+export function parseWrappedVideoManifest(value: unknown, slot: VideoSlot = "wrapped"): WrappedVideoManifest {
   const raw = isObject(value) ? value : {};
-  const video = parseFile(raw.video, "video");
-  return { video, poster: video ? parseFile(raw.poster, "poster") : null };
+  const video = parseFile(raw.video, "video", slot);
+  return { video, poster: video ? parseFile(raw.poster, "poster", slot) : null };
 }
 
 /** What Wrapped's closing slide plays: addresses on this site, the version in them so a new upload is fetched fresh. */
-export function wrappedVideoOf(manifest: WrappedVideoManifest): WrappedVideo | null {
+export function wrappedVideoOf(manifest: WrappedVideoManifest, slot: VideoSlot = "wrapped"): WrappedVideo | null {
   if (!manifest.video) return null;
   return {
-    src: mainWamApi.wrappedVideo("video", manifest.video.version),
-    poster: manifest.poster ? mainWamApi.wrappedVideo("poster", manifest.poster.version) : null,
+    src: mainWamApi.wrappedVideo("video", manifest.video.version, slot),
+    poster: manifest.poster ? mainWamApi.wrappedVideo("poster", manifest.poster.version, slot) : null,
   };
 }
 
-export function wrappedVideoAdminOf(manifest: WrappedVideoManifest, storage: boolean): WrappedVideoAdmin {
+export function wrappedVideoAdminOf(manifest: WrappedVideoManifest, storage: boolean, slot: VideoSlot = "wrapped"): WrappedVideoAdmin {
   const view = (file: WrappedMediaFile | null, part: WrappedVideoPart): WrappedMediaView | null => {
     if (!file) return null;
     const { key: _key, ...rest } = file;
     void _key;
-    return { ...rest, src: mainWamApi.wrappedVideo(part, file.version) };
+    return { ...rest, src: mainWamApi.wrappedVideo(part, file.version, slot) };
   };
   return { storage, video: view(manifest.video, "video"), poster: view(manifest.poster, "poster") };
 }

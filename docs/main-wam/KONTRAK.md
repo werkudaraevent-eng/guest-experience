@@ -1230,3 +1230,10 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Sesi dikenali dari judulnya**, nama lama dan baru sama-sama berlaku: `gameOfSession` (`games.ts`), `isOlympicsSession` (`olympics-session.ts`), `isAwardNight` (`award-session.ts`), `isWorkshop` (`spill.ts`), `dresscodeActivityFor` (`dresscode.ts`). Mengganti judul di Rundown ke nama yang tidak dikenali mematikan tombol dan kartunya.
 - "Waktu bebas dan persiapan ..." bukan malam penghargaannya: undangan, meja, dan kursi hanya mengikuti sesi malamnya.
 - **Dresscode:** kartu "Outfit tiap hari" (`DRESSCODE_DAYS`) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.
+
+## Video pembuka Undangan Awarding Night (30 Des 2026, permintaan pemilik)
+
+- **Alur:** amplop, ketuk Buka undangan, video 9:16 sepenuh layar dengan musik, lalu undangannya. Ketukan di amplop yang memulai video, karena HP menolak suara tanpa ketukan. Lewati, tombol Escape, video yang gagal dibaca, dan "Kurangi gerak" semuanya tetap sampai ke undangan; di sana ada Putar video undangan.
+- **Nama, tanggal, jam, tempat, dan tombol dress code ditulis aplikasi** di atas 7 detik terakhir video (`CLOSING_SECONDS`, `InvitationFilm.tsx`), bukan bagian dari videonya. Jamnya dari sesi Awarding Night yang terbit. Video pengganti harus menyisakan bagian itu tanpa tulisan.
+- **Berkas:** Admin WAM 2026, Kiriman spesial, kartu Undangan, Video pembuka undangan. Jalurnya sama dengan video penutup Wrapped, dibedakan `slot=undangan`: kunci `main-wam/undangan/`, catatan `main-wam/undangan/video.json` di penyimpanan privat, paling besar 40 MB, tanpa sampul, tanpa migrasi. Belum ada video: amplop langsung membuka undangan.
+- **"Malam ini" hanya ditulis pada hari acaranya** (`tonight`). Di hari lain kalimatnya menyebut Awarding Night. Teks notifikasi tetap diatur di Admin.

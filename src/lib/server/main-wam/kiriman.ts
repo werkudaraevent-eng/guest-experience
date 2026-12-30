@@ -79,8 +79,8 @@ async function recipientsOf(row: SendRow, audience: SpecialAudience): Promise<st
 /** Admin: every kiriman with their counts. Delivers any that are due first. */
 export async function loadKiriman(): Promise<KirimanData> {
   await deliverDue().catch(() => undefined);
-  const [{ migrated, sends }, penguji, semua, video] = await Promise.all([
-    rows(), audienceParts("penguji"), audienceParts("semua"), wrappedVideoAdmin().catch(() => null),
+  const [{ migrated, sends }, penguji, semua, video, invitationVideo] = await Promise.all([
+    rows(), audienceParts("penguji"), audienceParts("semua"), wrappedVideoAdmin().catch(() => null), wrappedVideoAdmin("undangan").catch(() => null),
   ]);
   const reach = { penguji: penguji.guests.length, semua: semua.guests.length };
   const internReach = { penguji: penguji.interns.length, semua: semua.interns.length };
@@ -103,7 +103,7 @@ export async function loadKiriman(): Promise<KirimanData> {
       ...(kind === "kamar" ? { card: welcomeTextOf(row?.card), interns: row?.interns ?? false } : {}),
     };
   });
-  return { migrated: true, sends: out, reach, internReach, video };
+  return { migrated: true, sends: out, reach, internReach, video, invitationVideo };
 }
 
 /** The note's text: the bell's row is one for everybody, so a name in it is said on each person's phone only. */
