@@ -45,11 +45,12 @@ it("searches, filters by type, and says when nothing matches", () => {
 
 it("opens a profile from a card: MBTI, team role, the card and the answers; asked once", async () => {
   const sari = entries[1];
-  request.mwRequest.mockResolvedValue({ data: { view: { ...sampleRoommate(sari), mbti: sari.mbti, card: sari.card } }, message: "" });
+  request.mwRequest.mockResolvedValue({ data: { view: { ...sampleRoommate(sari), habits: [], mbti: sari.mbti, card: sari.card } }, message: "" });
   render(<TokohScreen entries={entries} />);
   fireEvent.click(screen.getByRole("button", { name: /^Sari/ }));
   const dialog = screen.getByRole("dialog", { name: "Profil teman" });
   expect(await within(dialog).findByText("Kenalan")).toBeTruthy();
+  expect(within(dialog).queryByText("Berbagi kamar")).toBeNull();
   expect(within(dialog).getByText("MBTI ISTJ")).toBeTruthy();
   expect(within(dialog).getByText("Pencetus ide")).toBeTruthy();
   expect(await within(dialog).findByRole("img", { name: /Edmund Hillary/ })).toBeTruthy();

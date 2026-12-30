@@ -12,6 +12,7 @@ import type { MainWamSettings, MainWamViewer, ViewerRoom } from "@/lib/main-wam/
 const state = vi.hoisted(() => ({
   settings: null as unknown as MainWamSettings, viewer: null as MainWamViewer | null, room: null as ViewerRoom | null,
   profile: null as null | { person: { id: string; name: string; department: string }; card: unknown; answers: { key: string; prompt: string; lines: string[] }[] },
+  habits: [] as { key: string; lines: string[] }[] | null, asked: [] as string[],
   active: true, demo: false, limited: 0, mbti: new Map<string, string>() as Map<string, string> | null,
 }));
 
@@ -33,12 +34,12 @@ vi.mock("@/lib/server/main-wam/demo", () => ({
   demoPlaceFor: () => ({ group: null, room: { id: "r", name: "208", kind: "", floor: "", note: "", people: [{ id: "me", name: "Rani", department: "CoE", me: true }, { id: "demo-1", name: "Sari", department: "HRGA", me: false }, { id: "demo-2", name: "Dewi", department: "CoE", me: false }] } }),
 }));
 vi.mock("@/lib/server/pra-wam/questionnaire", () => ({ currentForm: async () => ({ id: "form-1" }) }));
-vi.mock("@/lib/server/pra-wam/colleagues", () => ({ colleagueOf: async () => state.profile }));
+vi.mock("@/lib/server/pra-wam/colleagues", () => ({ colleagueOf: async () => state.profile, choicesOf: async (_form: unknown, id: string, keys: string[]) => { state.asked.push(id); if (!state.habits) throw new Error("putus"); return state.habits.filter(item => keys.includes(item.key)); } }));
 vi.mock("@/lib/server/pra-wam/invitation-seats", () => ({ mbtiOf: async () => { if (!state.mbti) throw new Error("putus"); return state.mbti; } }));
 
 const ORIGIN = "https://journey.test";
 const get = (id: string) => import("./route").then(route => route.GET(new Request(`${ORIGIN}/api/wam/acara/kamar/${id}`), { params: Promise.resolve({ id }) }));
-const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; mbti: string | null; card: { name: string; kind: string; tier: string; face: unknown } | null; answers: { key: string; prompt: string; lines: string[] }[]; filled: boolean } } };
+const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; mbti: string | null; card: { name: string; kind: string; tier: string; face: unknown } | null; answers: { key: string; prompt: string; lines: string[] }[]; habits: { key: string; lines: string[] }[]; filled: boolean } } };
 
 const viewer = (): MainWamViewer => ({ id: "me", name: "Rani", fullName: "Rani Contoh", department: "CoE", photo: null, roles: [], tester: false, group: null, room: null });
 const room = (): ViewerRoom => ({ id: "r", name: "208", kind: "Triple", floor: "", note: "", people: [
@@ -54,7 +55,7 @@ const profile = (answers: { key: string; prompt: string; lines: string[] }[]) =>
 
 beforeEach(() => {
   state.settings = { ...defaultSettings(), migrated: true, mode: "semua" };
-  state.viewer = viewer(); state.room = room(); state.profile = profile([]); state.active = true; state.demo = false; state.limited = 0; state.mbti = new Map([["mate-1", "INFP"], ["mate-2", "ISTJ"], ["outsider", "ENTJ"]]);
+  state.viewer = viewer(); state.room = room(); state.profile = profile([]); state.active = true; state.demo = false; state.limited = 0; state.habits = []; state.asked = []; state.mbti = new Map([["mate-1", "INFP"], ["mate-2", "ISTJ"], ["outsider", "ENTJ"]]);
 });
 
 describe("GET /api/wam/acara/kamar/[id]", () => {
@@ -95,6 +96,20 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     expect(JSON.stringify(view)).not.toContain("RAHASIA");
     expect(view.answers.map(answer => answer.key)).toEqual([...PUBLISHED_ANSWER_KEYS]);
     expect(view.mbti).toBe("INFP");
+  });
+
+  it("adds how a roommate shares a room, to a roommate only: not in Tokoh teman, and not read for anyone else", async () => {
+    state.habits = [{ key: "11", lines: ["Tidak merokok, keberatan"] }, { key: "7", lines: ["Sebelum 22.00"] }, { key: "16", lines: ["RAHASIA kesehatan"] }];
+    const { view } = (await body(await get("mate-1"))).data!;
+    expect(view.habits).toEqual([{ key: "7", lines: ["Sebelum 22.00"] }, { key: "11", lines: ["Tidak merokok, keberatan"] }]);
+    expect(JSON.stringify(view)).not.toContain("RAHASIA");
+    state.asked = [];
+    expect((await get("outsider")).status).toBe(404);
+    const { loadColleague } = await import("@/lib/server/main-wam/peserta/roommate");
+    expect(await loadColleague("mate-1")).toMatchObject({ filled: true, habits: [] });
+    expect(state.asked).toEqual([]);
+    state.habits = null;
+    expect((await body(await get("mate-1"))).data!.view).toMatchObject({ filled: true, habits: [] });
   });
 
   it("still opens when the MBTI cannot be read, or when there is none", async () => {

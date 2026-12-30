@@ -12,7 +12,7 @@ import css from "./roommate.module.css";
 
 /**
  * A roommate's profile (Kamar, L01), and anyone's in Tokoh teman: opens at once with the head (name, department, photo) from the room
- * list, a Skeleton where the rest will be, then their MBTI type, their character card and the answers they marked "Rekan bisa lihat ini". A failed
+ * list, a Skeleton where the rest will be, then their MBTI type, their character card, for a roommate how they share a room, and the answers they marked "Rekan bisa lihat ini". A failed
  * load says so with "Coba lagi"; what was loaded stays in `views` (the screen's) for the next opening.
  */
 export function RoommateSheet({ person, role, title, view, onLoaded, load, onClose }: {
@@ -64,6 +64,16 @@ export function RoommateSheet({ person, role, title, view, onLoaded, load, onClo
             ? <EmptyState size="s" icon={<UserRound />} title={t("peserta.room.noQuestionnaire")}>{t("peserta.room.noQuestionnaireBody", { name: first })}</EmptyState>
             : <>
               {view.card && <FigureCardPicture card={view.card} />}
+              {view.habits.length > 0 && <section className={css.sheetStack} aria-label={t("peserta.room.sharing")}>
+                <EyebrowLabel as="h3" large>{t("peserta.room.sharing")}</EyebrowLabel>
+                <dl className={css.mateAnswers}>
+                  {view.habits.map(habit => <div key={habit.key} className={css.mateHabit}>
+                    <dt className={css.mateAsk}>{t(`peserta.room.habit.${habit.key}`)}</dt>
+                    <dd className={css.mateReply}>{habit.lines.join(", ")}</dd>
+                  </div>)}
+                </dl>
+                <p className={css.mateNote}>{t("peserta.room.sharingNote")}</p>
+              </section>}
               <section className={css.sheetStack} aria-label={t("peserta.room.know")}>
                 <EyebrowLabel as="h3" large>{t("peserta.room.know")}</EyebrowLabel>
                 {view.answers.length === 0

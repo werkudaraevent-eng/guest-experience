@@ -858,10 +858,13 @@ Pemilik: "buatkan menu list nya seperti di prawam mereka bisa liat tokoh teman n
 
 Pemilik: "teman sekamar bisa tau mbti dan kusioner yang bisa di ketahui juga. lalu di ai nya juga bisa tanya2 tentang teman yang lain kusioner dan mbti yang bisa di publish saja".
 
-- **Satu daftar** untuk sheet teman sekamar dan Moxy: `PUBLISHED_ANSWER_KEYS` di `src/lib/main-wam/teman.ts` (17, 18, 20, 21, 21b, 22, 37, q2p09mu, E7) ditambah tipe MBTI. Disetujui pemilik 30 Des 2026 ("Setuju, semua untuk semua"); menambah isinya keputusan pemilik.
+- **Satu daftar** untuk sheet teman sekamar dan Moxy: `PUBLISHED_ANSWER_KEYS` di `src/lib/main-wam/teman.ts` (17, 18, 20, 21, 21b, 22, 37, q2p09mu, E7) ditambah tipe MBTI. Teman sekamar melihat satu bagian lagi, lihat **Khusus teman sekamar**. Disetujui pemilik 30 Des 2026 ("Setuju, semua untuk semua"); menambah isinya keputusan pemilik.
 - **Daftar hanya mempersempit.** Jawaban juga harus bertanda `rekan` sekarang dan saat diisi (`answerLevel`). Membuka pertanyaan lain di Admin tidak otomatis menampilkannya di sini; menutup pertanyaan di Admin langsung menghilangkannya.
 - **Moxy:** alat `teman` untuk semua peran (nama panggilan, departemen, MBTI, kartu tokoh, jawaban; saring nama, departemen, MBTI, tokoh, kata, sekelompok, sekamar). Pertanyaan lain tidak dibaca dari database sama sekali (`listTeman`), jadi model tidak pernah menerimanya. Lebih dari 10 orang: jawabannya tidak ikut, kecuali yang cocok dengan kata yang dicari.
 - **Kartu tokoh di Moxy** (pemilik, 30 Des 2026: "kartu tokoh yang ada di prawam di ambil sebagai tokoh yang melekat"): nama tokoh, tipe, tingkat, dan satu kalimat siapa tokohnya (`figure-profiles.ts`), dari galeri Rekan (`galleryOf`). Alasan kartu tidak ikut.
+- **Khusus teman sekamar** (pemilik, 30 Des 2026: "teman sekamar harusnya yang lebih dalam dari list menu tokoh nya teman atau lebih dari yang moxy kasi tahu"): bagian **Berbagi kamar** berisi jam tidur (7), jam bangun (8), kebiasaan tidur (9), AC (10), dan rokok (11). Daftar: `ROOMMATE_ONLY_KEYS` di `src/lib/main-wam/sekamar.ts`; dibaca hanya oleh `loadRoommate` (`choicesOf`) sesudah dipastikan sekamar. Tidak pernah ke Moxy atau Tokoh teman.
+  - Pertanyaan ini berlabel `hr` saat diisi. Pemilik memilih "Buka langsung" dengan mengetahui itu; ini satu-satunya pengecualian dari aturan `rekan`. Jawaban Rahasia dan anonim tetap tidak pernah keluar.
+  - "alergi dan kesehatan atau yang sensitf tidak usah" (pemilik): pilihan "Sering ke kamar mandi malam" dan "Tidak ingin menjawab" tidak ditampilkan, tanpa tanda bahwa ada yang disembunyikan.
 - **Aturan menjawab:** tidak menilai, memberi peringkat, atau menebak sifat orang dari MBTI, tokoh, atau jawabannya. Alat khusus BOD tidak berubah.
 
 ## Mozaik: foto terlihat jelas, dari semua sumber, sampai 2.016 foto (29 Des 2026)

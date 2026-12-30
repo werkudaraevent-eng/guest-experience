@@ -29,7 +29,7 @@ export function TokohScreen({ entries, sample }: { entries: TokohEntry[]; /** De
   const keep = useCallback((view: RoommateView) => setViews(current => ({ ...current, [view.person.id]: view })), []);
   const load = useCallback(async (id: string): Promise<RoommateView> => {
     const entry = sample ? entries.find(item => item.id === id) : null;
-    if (entry) return { ...sampleRoommate(entry), mbti: entry.mbti, card: entry.card };
+    if (entry) return { ...sampleRoommate(entry), habits: [], mbti: entry.mbti, card: entry.card };
     return (await mwRequest<{ view: RoommateView }>(mainWamApi.colleague(id))).data.view;
   }, [entries, sample]);
 

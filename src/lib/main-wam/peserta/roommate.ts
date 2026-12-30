@@ -1,10 +1,11 @@
 import type { CardSummary } from "@/lib/pra-wam/card-face";
+import type { RoommateHabit } from "../sekamar";
 import { isPublishedAnswer } from "../teman";
 
 /*
  * Profil teman sekamar (Kamar, L01): what a roommate's sheet shows. Their MBTI type, and only answers
  * marked `rekan` ("Rekan bisa lihat ini"), which colleagueOf already filters, to the questions listed in
- * ../teman.ts; nothing else ever reaches here. Pure: shared by the server, the screen and the previews.
+ * ../teman.ts. `habits` is the one exception, for a roommate only (../sekamar.ts); nothing else ever reaches here. Pure: shared by the server, the screen and the previews.
  */
 
 export type RoommateAnswer = { key: string; prompt: string; lines: string[] };
@@ -15,6 +16,8 @@ export type RoommateView = {
   /** The tokoh card: its words (name, kind, tier) and the front to draw; null without a card. */
   card: CardSummary | null;
   answers: RoommateAnswer[];
+  /** Berbagi kamar: only for a roommate; always empty when opened from Tokoh teman. */
+  habits: RoommateHabit[];
   /** False: they have not filled the questionnaire (or it is not there yet): the sheet says so. */
   filled: boolean;
 };

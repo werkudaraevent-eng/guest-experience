@@ -15,7 +15,7 @@ describe("a kept screen never hides what the person just did", () => {
 
   it("a page's time without asking is the same for a tap (unstable_dynamicStaleTime) and for Back (freshFor)", () => {
     const pages = files("unstable_dynamicStaleTime = ", "src/app/wam/acara");
-    expect(pages).toHaveLength(8);
+    expect(pages).toHaveLength(9);
     for (const page of pages) {
       const text = readFileSync(page, "utf8");
       const seconds = Number(/unstable_dynamicStaleTime = (\d+);/.exec(text)?.[1]);

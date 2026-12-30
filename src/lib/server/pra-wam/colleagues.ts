@@ -86,6 +86,28 @@ export async function colleagueOf(form: Pick<QForm, "id">, employeeId: string): 
   return { person: { id: person.id, name: person.name, department: person.department }, card, answers };
 }
 
+/**
+ * One person's answers to `keys` for someone the owner let see them although they are marked for panitia or HR (WAM 2026: the
+ * roommate, src/lib/main-wam/sekamar.ts). The caller checks who is asking. Rahasia and anonymous answers never come out, nor
+ * what someone wrote outside the question's own choices; a question hidden in Admin gives nothing.
+ */
+export async function choicesOf(form: Pick<QForm, "id">, employeeId: string, keys: readonly string[]): Promise<{ key: string; lines: string[] }[]> {
+  const { sections, questions } = await formContent(form.id);
+  const shown = new Set(sections.filter(section => !section.hidden && !section.anonymous).map(section => section.id));
+  const open = (level: string) => level !== "hronly" && level !== "anon";
+  const asked = questions.filter(question => keys.includes(question.key) && (question.kind === "single" || question.kind === "multi") && open(question.visibility) && !question.hidden && shown.has(question.sectionId));
+  if (!asked.length) return [];
+  const { data, error } = await createPrivilegedClient().from("cq_answers").select("*").eq("form_id", form.id).eq("employee_id", employeeId).in("question_id", asked.map(question => question.id));
+  if (error) { if (questionnaireMissing(error)) return []; databaseError(error); }
+  const rows = (data ?? []) as { question_id: string; value: AnswerValue; read_level?: string | null }[];
+  return asked.flatMap(question => {
+    const row = rows.find(item => item.question_id === question.id);
+    if (!row || !open(answerLevel(question.visibility, row.read_level))) return [];
+    const lines = answerLines(question.kind, row.value, new Map()).map(line => line.trim()).filter(line => question.options.includes(line));
+    return lines.length ? [{ key: question.key, lines }] : [];
+  });
+}
+
 /** The answers worth opening a conversation with, best first (question keys of the questionnaire). */
 export const STARTER_KEYS = ["18", "17", "22", "E7", "21b", "37", "q2p09mu"];
 /** Short labels for them: the full questions read oddly alone ("Lebih spesifiknya? ..."). A key not listed uses its question. */

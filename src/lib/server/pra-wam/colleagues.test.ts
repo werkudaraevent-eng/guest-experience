@@ -50,11 +50,14 @@ vi.mock("./questionnaire", () => ({
       question("q-anon", "anon", 1, "rekan"),
       question("q-gone", "gone", 1, "rekan"),
       question("q-empty", "s2", 4, "rekan"),
+      question("c-hr", "s1", 5, "hr", { kind: "multi", options: ["Mendengkur", "Pakai earplug"] }),
+      question("c-secret", "s1", 6, "hronly", { kind: "single", options: ["Ya"] }),
+      question("c-hidden", "s1", 7, "hr", { kind: "single", options: ["Ya"], hidden: true }),
     ],
   }),
 }));
 
-const { colleagueOf, galleryOf, hasNumberedCard, startersOf } = await import("./colleagues");
+const { choicesOf, colleagueOf, galleryOf, hasNumberedCard, startersOf } = await import("./colleagues");
 
 const form = { id: "f1" };
 const personCard = (employee_id: string, serial: number | null, card_id = "garda") => ({
@@ -90,6 +93,23 @@ describe("the gallery", () => {
     expect(await hasNumberedCard(form, "p1")).toBe(true);
     expect(await hasNumberedCard(form, "p4")).toBe(false);
     expect(await hasNumberedCard(form, "nobody")).toBe(false);
+  });
+});
+
+describe("choices opened to a roommate", () => {
+  const all = ["c-hr", "c-secret", "c-hidden", "q-hr"];
+  it("gives only the question's own choices of the asked keys; never Rahasia, hidden or typed answers", async () => {
+    db.cq_answers.push(
+      { form_id: "f1", employee_id: "p1", question_id: "c-hr", value: ["Mendengkur", "RAHASIA tulisan sendiri"], read_level: "hr" },
+      { form_id: "f1", employee_id: "p1", question_id: "c-secret", value: "Ya" }, { form_id: "f1", employee_id: "p1", question_id: "c-hidden", value: "Ya" },
+    );
+    expect(await choicesOf(form, "p1", all)).toEqual([{ key: "c-hr", lines: ["Mendengkur"] }]);
+    expect(await choicesOf(form, "p1", ["q-rekan"])).toEqual([]);
+    expect(await choicesOf(form, "p2", all)).toEqual([]);
+  });
+  it("leaves out an answer given as Rahasia", async () => {
+    db.cq_answers.push({ form_id: "f1", employee_id: "p1", question_id: "c-hr", value: ["Mendengkur"], read_level: "hronly" });
+    expect(await choicesOf(form, "p1", all)).toEqual([]);
   });
 });
 
