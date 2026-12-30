@@ -1314,6 +1314,8 @@ export const bookingApi = {
   form: (ask: { date?: string; room?: string; edit?: string } = {}) => `${BOOKING_API}/form${query(ask)}`,
   /** Kelola: POST {name, capacity} adds a room; with an id, PATCH saves it. */
   rooms: (id?: string) => `${BOOKING_API}/kelola/rooms${id ? `/${id}` : ""}`,
+  /** Kelola → Semua booking: GET its filtered list as .xlsx (administration staff only). */
+  manageExport: (filters: { dari?: string; sampai?: string; q?: string; ruang?: string; untuk?: string } = {}) => `${BOOKING_API}/kelola/export${query(filters)}`,
   /** Kelola: PUT {on} gives or takes one person's Admin Booking. */
   access: (employeeId: string) => `${BOOKING_API}/kelola/access/${employeeId}`,
 };
