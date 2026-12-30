@@ -62,8 +62,16 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
   const today = wibDate(now.toISOString());
   const travelDay = today === settings.event.startDate || today === settings.event.endDate;
 
-  const [sessionsRead, attendance, pinned, questions, categories, voted, trips, seats, choices, meals, vote, recaps] = await Promise.all([
-    shownSessions().then(read => ({ ...read, failed: false })).catch(() => ({ data: [] as MwSession[], migrated: true, failed: true })),
+  const reading = shownSessions().then(read => ({ ...read, failed: false })).catch(() => ({ data: [] as MwSession[], migrated: true, failed: true }));
+  // Module Ceklis off: the Persiapan agendas (before the first day) do not exist for participants.
+  const showing = reading.then(read => visibleSessions(read.data, settings.event, modules.ceklis));
+  const [sessionsRead, sessions, survey, prep, attendance, pinned, questions, categories, voted, trips, seats, choices, meals, vote, recaps] = await Promise.all([
+    reading,
+    showing,
+    // Survei reads the questionnaire only once its session has started (surveyFor, audit R7).
+    showing.then(shown => surveyFor(context, shown, now)).catch(none(null)),
+    // Only before the first day: where the countdown's Persiapan leads.
+    daysUntilEvent(now, settings.event) !== null ? showing.then(shown => prepLink(context, shown)) : null,
     absenOn ? attendanceOf({ employeeId: viewer.id }).then(read => read.data).catch(none([])) : Promise.resolve([]),
     pinnedForMe(viewer.id, now).catch(none([])),
     modules.silent && mainWamCan(viewer, "silent-kirim") ? silentQuestions().then(read => read.data).catch(none([])) : Promise.resolve([]),
@@ -78,16 +86,12 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     // A Navigator has no game screens, so no recap either.
     isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(now.getTime()),
   ]);
-  // Module Ceklis off: the Persiapan agendas (before the first day) do not exist for participants.
-  const sessions = visibleSessions(sessionsRead.data, settings.event, modules.ceklis);
   const checkedIn = new Map(attendance.map(row => [row.sessionId, row.checkedInAt]));
   const view = nowView({ sessions, now, event: settings.event, absenOn, checkedIn, qr: QR_ABSEN_VISIBLE, lang });
-  // Survei reads the questionnaire only once its session has started (surveyFor, audit R7).
-  const survey = await surveyFor(context, sessions, now).catch(() => null);
   const session = view.kind === "sesi" ? sessions.find(item => item.id === view.sessionId) ?? null : null;
   const ceklis = session && modules.ceklis ? await unfinishedChecklist(session.id, viewer.id) : null;
   // H-minus (FigCraft 7672): before the first day the hero counts down instead of the slide.
-  const countdown = daysUntilEvent(now, settings.event) !== null ? homeCountdown(now, settings.event, await prepLink(context, sessions), lang) : null;
+  const countdown = prep ? homeCountdown(now, settings.event, prep, lang) : null;
 
   const candidates: HomeCandidate[] = [
     ...announcementCandidates(pinned, now),

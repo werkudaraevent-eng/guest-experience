@@ -323,8 +323,10 @@ export function fromPhotosOf(rows: readonly DetectionRow[], items: readonly Miss
 
 /** For the Misi page: my switch and my photos that meet a mission, newest first (at most 10). Quiet before the migration. */
 export async function fromMyPhotos(context: MainWamContext, items: readonly MissionItem[]): Promise<{ auto: boolean; saved: boolean; list: FromPhoto[] }> {
-  const pref = await readAutoPref(context.viewer.id).catch(() => ({ on: false, stored: false }));
-  const { data, error } = await db().from("mw_photos").select("id").eq("owner_id", context.viewer.id).is("mission_id", null).order("created_at", { ascending: false }).limit(60);
+  const [pref, { data, error }] = await Promise.all([
+    readAutoPref(context.viewer.id).catch(() => ({ on: false, stored: false })),
+    db().from("mw_photos").select("id").eq("owner_id", context.viewer.id).is("mission_id", null).order("created_at", { ascending: false }).limit(60),
+  ]);
   if (error || !data?.length) return { auto: pref.on, saved: pref.stored, list: [] };
   const rows = await detectionsOf((data as { id: string }[]).map(row => row.id)).catch(() => [] as DetectionRow[]);
   const order = new Map((data as { id: string }[]).map((row, index) => [row.id, index]));

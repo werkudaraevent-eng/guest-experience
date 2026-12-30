@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { after } from "next/server";
+import { cache } from "react";
 import { canReport, canSee } from "@/lib/main-wam/momen/access";
 import { isReactionEmoji, parseReactions, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { encodeCursor, MOMEN_AREA_MIGRATION, REPORT_THRESHOLD, REPORTS_PER_10_MINUTES, type FeedMode, type CommentReportInput, type ReportInput } from "@/lib/main-wam/momen/filters";
@@ -467,7 +468,7 @@ async function othersUnseen(context: MainWamContext, fallback: number): Promise<
 }
 
 /** Beranda's card: how many photos of others are new to the person, and the latest three. */
-export async function newForMe(context: MainWamContext): Promise<{ unseen: number; total: number; latest: FeedPhoto[]; migrated: boolean }> {
+export const newForMe = cache(async (context: MainWamContext): Promise<{ unseen: number; total: number; latest: FeedPhoto[]; migrated: boolean }> => {
   // A few more than three: the person's own unseen photo leads the stack but is not "new" to them.
   const baru = await listFeed(context, { view: "semua", session: null, mode: "baru", limit: 6 });
   if (!baru.migrated) return { unseen: 0, total: 0, latest: [], migrated: false };
@@ -477,7 +478,7 @@ export async function newForMe(context: MainWamContext): Promise<{ unseen: numbe
   if (unseen > 0) return { unseen, total: unseen, latest: others.slice(0, 3), migrated: true };
   const all = await listFeed(context, { view: "semua", session: null, mode: "semua", limit: 3 });
   return { unseen: 0, total: all.total, latest: all.items, migrated: true };
-}
+});
 
 /** Detail sesi: how many photos for everyone a session has ("Foto sesi ini (24)"). */
 export async function sessionPhotoCount(context: MainWamContext, sessionId: string): Promise<number> {

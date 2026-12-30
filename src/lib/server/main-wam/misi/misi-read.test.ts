@@ -16,6 +16,11 @@ const state = vi.hoisted(() => ({
   errors: {} as Record<string, { code?: string; message?: string }>,
   upserts: [] as { table: string; rows: unknown }[],
   demo: false,
+  /** What was asked, in order. */
+  asked: [] as string[],
+  /** Turns: what is asked together is answered together, and counts as one. */
+  turns: 0,
+  waiting: [] as (() => void)[],
 }));
 
 function chain(table: string) {
@@ -26,9 +31,14 @@ function chain(table: string) {
         return (resolve: (value: unknown) => void, reject: (error: unknown) => void) => {
           const upsert = ops.find(([name]) => name === "upsert");
           if (upsert) state.upserts.push({ table, rows: upsert[1][0] });
+          state.asked.push(upsert ? `simpan ${table}` : table);
           const rows = upsert ? ((upsert[1][0] as Record<string, unknown>[]).map((row, index) => ({ id: `new${index}`, ...row }))) : state.rows[table] ?? [];
           const single = ops.some(([name]) => name === "maybeSingle" || name === "single");
-          return Promise.resolve({ data: single ? rows[0] ?? null : rows, error: state.errors[table] ?? null }).then(resolve, reject);
+          const answer = { data: single ? rows[0] ?? null : rows, error: state.errors[table] ?? null };
+          return new Promise<typeof answer>(done => {
+            if (!state.waiting.length) setImmediate(() => { state.turns += 1; for (const release of state.waiting.splice(0)) release(); });
+            state.waiting.push(() => done(answer));
+          }).then(resolve, reject);
         };
       }
       return (...args: unknown[]) => { ops.push([String(prop), args]); return proxy; };
@@ -69,6 +79,8 @@ beforeEach(() => {
   state.errors = {};
   state.upserts = [];
   state.demo = false;
+  state.asked = [];
+  state.turns = 0;
 });
 
 describe("loadMisi", () => {
@@ -104,6 +116,22 @@ describe("loadMisi", () => {
     state.rows.mw_mission_completions = [{ id: "c2", mission_id: "m2", employee_id: ME, source: "panitia", status: "disetujui" }];
     await loadMisi(context, NOW);
     expect(state.upserts).toEqual([]);
+  });
+
+  it("counts the ledger only after the credit from absen, which brings its points", async () => {
+    state.rows.mw_attendance = [{ session_id: "s1" }];
+    await loadMisi(context, NOW);
+    const order = state.asked;
+    expect(order).toContain("simpan mw_mission_completions");
+    expect(order.indexOf("mw_point_entries")).toBeGreaterThan(order.indexOf("simpan mw_mission_completions"));
+  });
+
+  it("asks in a few turns, not one question after the other (30 Dec 2026: 19 turns made the page slow)", async () => {
+    state.rows.mw_mission_settings = [{ default_radius_m: 50, max_accuracy_m: 100, leaderboard_open: false }];
+    state.rows.mw_group_members = [{ employee_id: ME, group_id: "g1" }, { employee_id: "a", group_id: "g1" }];
+    await loadMisi({ ...context, viewer: { ...viewer, group: { id: "g1", number: 1, name: "Satu", coordinator: false, size: 2 } } }, NOW);
+    expect(state.asked.length).toBeGreaterThan(9);
+    expect(state.turns).toBeLessThanOrEqual(6);
   });
 
   it("leaves a mission that is off out of what a person sees", async () => {
