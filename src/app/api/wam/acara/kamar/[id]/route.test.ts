@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings } from "@/lib/main-wam/settings";
+import { PUBLISHED_ANSWER_KEYS } from "@/lib/main-wam/teman";
 import type { MainWamSettings, MainWamViewer, ViewerRoom } from "@/lib/main-wam/types";
 
 /*
@@ -11,7 +12,7 @@ import type { MainWamSettings, MainWamViewer, ViewerRoom } from "@/lib/main-wam/
 const state = vi.hoisted(() => ({
   settings: null as unknown as MainWamSettings, viewer: null as MainWamViewer | null, room: null as ViewerRoom | null,
   profile: null as null | { person: { id: string; name: string; department: string }; card: unknown; answers: { key: string; prompt: string; lines: string[] }[] },
-  active: true, demo: false, limited: 0,
+  active: true, demo: false, limited: 0, mbti: new Map<string, string>() as Map<string, string> | null,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -33,10 +34,11 @@ vi.mock("@/lib/server/main-wam/demo", () => ({
 }));
 vi.mock("@/lib/server/pra-wam/questionnaire", () => ({ currentForm: async () => ({ id: "form-1" }) }));
 vi.mock("@/lib/server/pra-wam/colleagues", () => ({ colleagueOf: async () => state.profile }));
+vi.mock("@/lib/server/pra-wam/invitation-seats", () => ({ mbtiOf: async () => { if (!state.mbti) throw new Error("putus"); return state.mbti; } }));
 
 const ORIGIN = "https://journey.test";
 const get = (id: string) => import("./route").then(route => route.GET(new Request(`${ORIGIN}/api/wam/acara/kamar/${id}`), { params: Promise.resolve({ id }) }));
-const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; card: { name: string; kind: string; tier: string } | null; answers: { key: string; prompt: string; lines: string[] }[]; filled: boolean } } };
+const body = async (response: Response) => (await response.json()) as { ok: boolean; data?: { view: { person: { name: string; photo: string | null }; mbti: string | null; card: { name: string; kind: string; tier: string } | null; answers: { key: string; prompt: string; lines: string[] }[]; filled: boolean } } };
 
 const viewer = (): MainWamViewer => ({ id: "me", name: "Rani", fullName: "Rani Contoh", department: "CoE", photo: null, roles: [], tester: false, group: null, room: null });
 const room = (): ViewerRoom => ({ id: "r", name: "208", kind: "Triple", floor: "", note: "", people: [
@@ -47,7 +49,7 @@ const profile = (answers: { key: string; prompt: string; lines: string[] }[]) =>
 
 beforeEach(() => {
   state.settings = { ...defaultSettings(), migrated: true, mode: "semua" };
-  state.viewer = viewer(); state.room = room(); state.profile = profile([]); state.active = true; state.demo = false; state.limited = 0;
+  state.viewer = viewer(); state.room = room(); state.profile = profile([]); state.active = true; state.demo = false; state.limited = 0; state.mbti = new Map([["mate-1", "INFP"], ["mate-2", "ISTJ"], ["outsider", "ENTJ"]]);
 });
 
 describe("GET /api/wam/acara/kamar/[id]", () => {
@@ -60,7 +62,7 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     for (const id of ["outsider", "me", "nobody"]) {
       const response = await get(id);
       expect(response.status, id).toBe(404);
-      expect(JSON.stringify(await response.json())).not.toMatch(/Orang Luar|Finance/);
+      expect(JSON.stringify(await response.json())).not.toMatch(/Orang Luar|Finance|ENTJ/);
     }
   });
 
@@ -71,8 +73,9 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     expect((await get("mate-1")).status).toBe(404);
   });
 
-  it("opens a roommate: the head, the card, the answers colleagues may see (the name and department left out, at most 8)", async () => {
-    const asked = Array.from({ length: 12 }, (_, index) => ({ key: `k${index}`, prompt: `Tanya ${index}`, lines: [`Jawab ${index}`] }));
+  it("opens a roommate: the head, the card, the answers colleagues may see (only the published questions, all of them)", async () => {
+    // "9" (sleeping habits) and a new question are not on the list, even when someone opened them to colleagues in Admin.
+    const asked = [...PUBLISHED_ANSWER_KEYS, "9", "baru"].map(key => ({ key, prompt: `Tanya ${key}`, lines: [`Jawab ${key}`] }));
     state.profile = profile([{ key: "1", prompt: "Nama", lines: ["Sari"] }, { key: "2", prompt: "Departemen", lines: ["HRGA"] }, ...asked]);
     const response = await get("mate-1");
     expect(response.status).toBe(200);
@@ -81,7 +84,17 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     expect(view.filled).toBe(true);
     expect(view.person).toMatchObject({ name: "Sari Panjang Sekali Namanya", photo: "/foto/sari.jpg" });
     expect(view.card).toEqual({ name: "Penjelajah", kind: "Penjelajah", tier: "Rare" });
-    expect(view.answers.map(answer => answer.key)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7"]);
+    expect(view.answers.map(answer => answer.key)).toEqual([...PUBLISHED_ANSWER_KEYS]);
+    expect(view.mbti).toBe("INFP");
+  });
+
+  it("still opens when the MBTI cannot be read, or when there is none", async () => {
+    for (const mbti of [null, new Map<string, string>()]) {
+      state.mbti = mbti;
+      const response = await get("mate-1");
+      expect(response.status).toBe(200);
+      expect((await body(response)).data!.view).toMatchObject({ mbti: null, filled: true });
+    }
   });
 
   it("only passes what colleagueOf returns: nothing but key, prompt and lines of an answer, no contact data", async () => {
@@ -96,7 +109,7 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     const response = await get("mate-2");
     expect(response.status).toBe(200);
     const { view } = (await body(response)).data!;
-    expect(view).toMatchObject({ filled: false, card: null, answers: [], person: { name: "Dewi" } });
+    expect(view).toMatchObject({ filled: false, mbti: "ISTJ", card: null, answers: [], person: { name: "Dewi" } });
   });
 
   it("gives sample profiles in Mode demo when there is no real room (the first filled in, the second not)", async () => {
@@ -105,7 +118,6 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     const second = (await body(await get("demo-2"))).data!.view;
     expect(first.filled).toBe(true);
     expect(first.answers.length).toBeGreaterThan(0);
-    expect(first.answers.length).toBeLessThanOrEqual(8);
     expect(second.filled).toBe(false);
     expect((await get("outsider")).status).toBe(404);
   });

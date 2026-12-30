@@ -3,6 +3,7 @@ import { roommateAnswers, type RoommateView } from "@/lib/main-wam/peserta/roomm
 import { sampleRoommate } from "@/lib/main-wam/sample-roommate";
 import { cardName } from "@/lib/pra-wam/figures";
 import { colleagueOf } from "../../pra-wam/colleagues";
+import { mbtiOf } from "../../pra-wam/invitation-seats";
 import { currentForm } from "../../pra-wam/questionnaire";
 import type { MainWamContext } from "../gate";
 import { demoOn, demoPlaceFor } from "../demo";
@@ -12,10 +13,9 @@ import { viewerRoom } from "../viewer";
 /*
  * A roommate's profile (Kamar, L01). Only someone in the SAME room as the viewer (HR's pairing, the room
  * Kamar already shows) can be opened, and only while they are active: anyone else is null (the route
- * answers 404, so nothing tells whether the person exists). What is shown is colleagueOf's profile: answers
- * marked `rekan` and nothing else (never panitia, HR, anonymous or secret answers), minus the name and
- * department the head already has, at most ROOMMATE_ANSWER_LIMIT. Without a card or questionnaire: the
- * person alone with `filled: false`.
+ * answers 404, so nothing tells whether the person exists). What is shown is their MBTI type and colleagueOf's
+ * profile: answers marked `rekan` (never panitia, HR, anonymous or secret answers) to the questions published
+ * in lib/main-wam/teman.ts. Without a card or questionnaire: the person and MBTI alone with `filled: false`.
  */
 export async function loadRoommate(context: MainWamContext, targetId: string): Promise<RoommateView | null> {
   const { viewer } = context;
@@ -31,7 +31,8 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
   const known = people.get(targetId);
   if (!known?.active) return null;
   const person = { id: known.id, name: known.name, department: known.department, photo: known.photo ?? null };
-  const empty: RoommateView = { person, card: null, answers: [], filled: false };
+  const mbti = await mbtiOf([targetId]).then(found => found.get(targetId) ?? null).catch(() => null);
+  const empty: RoommateView = { person, mbti, card: null, answers: [], filled: false };
   try {
     const form = await currentForm();
     const profile = form ? await colleagueOf(form, targetId) : null;
@@ -39,6 +40,7 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
     const { card } = profile;
     return {
       person,
+      mbti,
       card: { name: cardName(card), kind: card.figure ? card.character.class : [card.character.figure, card.character.class].filter(Boolean).join(" · "), tier: card.tier.name },
       answers: roommateAnswers(profile.answers),
       filled: true,

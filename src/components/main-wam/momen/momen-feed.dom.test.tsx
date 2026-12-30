@@ -250,6 +250,63 @@ describe("MomenFeed", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("form", { name: "Tulis komentar untuk Rani" })).toBeNull();
   });
+
+  describe("the options of a photo", () => {
+    const live = (items: FeedPhoto[]) => renderFeed({ items, demo: undefined as never });
+    const openOptions = (card: HTMLElement) => fireEvent.click(within(card).getByRole("button", { name: "Pilihan foto" }));
+    beforeEach(() => { requestMock.mockClear(); });
+
+    it("reports another person's post: the reason is sent, the post makes way for a line, Tampilkan lagi brings it back", async () => {
+      live([post("a"), post("b")]);
+      openOptions(screen.getAllByRole("article")[0]);
+      expect(screen.queryByRole("button", { name: "Hapus foto" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Laporkan foto" }));
+
+      const sheet = screen.getByRole("dialog", { name: "Laporkan foto" });
+      fireEvent.click(within(sheet).getAllByRole("radio")[0]);
+      fireEvent.click(within(sheet).getByRole("button", { name: "Kirim laporan" }));
+      const line = await screen.findByRole("article", { name: "Foto disembunyikan untukmu" });
+      expect(requestMock).toHaveBeenCalledWith("/api/wam/acara/momen/a/laporan", { method: "POST", json: expect.objectContaining({ reason: expect.any(String) }) });
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+      expect(within(line).queryByRole("button", { name: "Pilihan foto" })).toBeNull();
+
+      fireEvent.click(within(line).getByRole("button", { name: "Tampilkan lagi" }));
+      await waitFor(() => expect(screen.queryByRole("article", { name: "Foto disembunyikan untukmu" })).toBeNull());
+      expect(requestMock).toHaveBeenLastCalledWith("/api/wam/acara/momen/a/laporan", { method: "DELETE" });
+    });
+
+    it("a report that fails keeps the sheet open and the post in place", async () => {
+      live([post("a")]);
+      openOptions(screen.getByRole("article"));
+      fireEvent.click(screen.getByRole("button", { name: "Laporkan foto" }));
+      const sheet = screen.getByRole("dialog", { name: "Laporkan foto" });
+      fireEvent.click(within(sheet).getAllByRole("radio")[0]);
+      requestMock.mockRejectedValueOnce(new Error("Koneksi putus."));
+      fireEvent.click(within(sheet).getByRole("button", { name: "Kirim laporan" }));
+      expect((await within(sheet).findByRole("alert")).textContent).toBe("Koneksi putus.");
+      expect(screen.queryByRole("article", { name: "Foto disembunyikan untukmu" })).toBeNull();
+    });
+
+    it("one's own post offers Hapus foto instead, after a confirmation; a nominated photo (409) stays", async () => {
+      live([post("a", { mine: true }), post("b")]);
+      const remove = () => {
+        openOptions(screen.getAllByRole("article")[0]);
+        expect(screen.queryByRole("button", { name: "Laporkan foto" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
+        expect(requestMock).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hapus foto" }));
+      };
+      requestMock.mockRejectedValueOnce(Object.assign(new Error("Dinominasikan."), { status: 409 }));
+      remove();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+
+      requestMock.mockClear();
+      remove();
+      await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
+      expect(requestMock).toHaveBeenCalledWith("/api/wam/acara/momen/a", { method: "DELETE" });
+    });
+  });
 });
 
 describe("the Timeline stays current", () => {

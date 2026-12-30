@@ -20,6 +20,6 @@ const ANSWERS = [
 /** The sample profile of a roommate: the one at an even place has filled in, the next has not. */
 export function sampleRoommate(person: RoomPerson & { photo?: string | null }, index = 0): RoommateView {
   const base = { id: person.id, name: person.name, department: person.department, photo: person.photo ?? null };
-  if (index % 2 === 1) return { person: base, card: null, answers: [], filled: false };
-  return { person: base, card: { name: "Contoh Tokoh", kind: "Penjelajah", tier: "Rare" }, answers: roommateAnswers(ANSWERS), filled: true };
+  if (index % 2 === 1) return { person: base, mbti: "ISTJ", card: null, answers: [], filled: false };
+  return { person: base, mbti: "ENFP", card: { name: "Contoh Tokoh", kind: "Penjelajah", tier: "Rare" }, answers: roommateAnswers(ANSWERS), filled: true };
 }

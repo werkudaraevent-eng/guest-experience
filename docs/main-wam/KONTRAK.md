@@ -828,12 +828,21 @@ Di Kamar (L01) setiap teman sekamar (bukan diri sendiri) adalah tombol "Lihat pr
 
 - **Akses (server):** hanya teman dalam kamar yang sama (pairing HR yang dipakai layar Kamar, `viewerRoom`) dan masih aktif. Diri sendiri, orang
   di luar kamar, id tak dikenal, dan viewer tanpa kamar: semuanya **404** satu jawaban (tidak membocorkan keberadaan). 401 tanpa sesi. Batas 120 per 10 menit per orang.
-- **Isi:** hanya yang keluar dari `colleagueOf` (src/lib/server/pra-wam/colleagues.ts): kartu tokoh dan jawaban bertanda **`rekan`**
+- **Isi:** tipe MBTI (`pw_person_mbti`, 30 Des 2026) dan yang keluar dari `colleagueOf` (src/lib/server/pra-wam/colleagues.ts): kartu tokoh dan jawaban bertanda **`rekan`**
   ("Rekan bisa lihat ini"); jawaban untuk fasilitator, HR, anonim, atau rahasia tidak pernah lewat. Jawaban dibangun ulang per kolom
-  (`key`, `prompt`, `lines`), tanpa nama dan departemen (pertanyaan 1 dan 2, sudah di kepala), paling banyak 8 (`ROOMMATE_ANSWER_LIMIT`). Tanpa telepon atau email.
-- **Belum mengisi / tabel belum ada:** 200 dengan `filled: false`: sheet menampilkan "Belum mengisi kuesioner" (nama, departemen, foto tetap tampil).
+  (`key`, `prompt`, `lines`) dan hanya untuk pertanyaan di daftar **Data teman** di bawah. Tanpa telepon atau email.
+- **Belum mengisi / tabel belum ada:** 200 dengan `filled: false`: sheet menampilkan "Belum mengisi kuesioner" (nama, departemen, foto, MBTI tetap tampil).
 - **Mode demo:** tanpa kamar sungguhan, profil contoh (`sample-roommate.ts`, teman pertama terisi, kedua kosong). Pratinjau `/dev-preview/wam2026/peserta/kamar` (`sample`) memakainya tanpa login.
 - **Berkas:** `src/lib/main-wam/peserta/roommate.ts` (tipe, pemangkasan), `src/lib/server/main-wam/peserta/roommate.ts` (`loadRoommate`), `src/app/api/wam/acara/kamar/[id]/route.ts`, `src/components/main-wam/peserta/saya/RoommateSheet.tsx`. Tes: `route.test.ts`, `roommate.dom.test.tsx`.
+
+## Data teman: yang boleh diketahui rekan (30 Des 2026, permintaan pemilik)
+
+Pemilik: "teman sekamar bisa tau mbti dan kusioner yang bisa di ketahui juga. lalu di ai nya juga bisa tanya2 tentang teman yang lain kusioner dan mbti yang bisa di publish saja".
+
+- **Satu daftar** untuk sheet teman sekamar dan Moxy: `PUBLISHED_ANSWER_KEYS` di `src/lib/main-wam/teman.ts` (17, 18, 20, 21, 21b, 22, 37, q2p09mu, E7) ditambah tipe MBTI. Disetujui pemilik 30 Des 2026 ("Setuju, semua untuk semua"); menambah isinya keputusan pemilik.
+- **Daftar hanya mempersempit.** Jawaban juga harus bertanda `rekan` sekarang dan saat diisi (`answerLevel`). Membuka pertanyaan lain di Admin tidak otomatis menampilkannya di sini; menutup pertanyaan di Admin langsung menghilangkannya.
+- **Moxy:** alat `teman` untuk semua peran (nama panggilan, departemen, MBTI, jawaban; saring nama, departemen, MBTI, kata, sekelompok, sekamar). Pertanyaan lain tidak dibaca dari database sama sekali (`listTeman`), jadi model tidak pernah menerimanya. Lebih dari 10 orang: jawabannya tidak ikut, kecuali yang cocok dengan kata yang dicari.
+- **Aturan menjawab:** tidak menilai, memberi peringkat, atau menebak sifat orang dari MBTI atau jawabannya. Alat khusus BOD tidak berubah.
 
 ## Mozaik: foto terlihat jelas, dari semua sumber, sampai 2.016 foto (29 Des 2026)
 
@@ -1203,6 +1212,7 @@ Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto denga
 - **Poin** (pemilik, 28 Des: "point ada tapi lebih dikit"): 5 poin tiap Instan, paling banyak 30 per orang per hari WIB, diatur di Admin, Misi, Pengaturan, Aturan poin (migrasi `202612280030_main_wam_poin_instan.sql`; sebelum dijalankan Instan tanpa poin). Angka dan batasnya usulan Claude: tanpa batas, mengirim terus-menerus memberi lebih banyak dari posting Timeline. Tidak menyentuh jeda 60 menit posting Timeline, tanpa bonus gratitude, dan hilang bila Instan dihapus. Intern tidak mendapat poin. Masuk poin tim lewat sumber Momen. Reaksi di Instan tetap mendapat poin kecil reaksi.
 - **Misi**: Instan tidak dihitung untuk misi dan tidak bisa dinominasikan.
 - **Timeline**: posting yang terlihat ditandai sudah dilihat (dulu hanya Instan yang menandai), dan **Muat lagi** membuka posting lama. Sebelumnya Timeline berhenti di 20 posting terbaru.
+- **Pilihan foto di Timeline** (30 Des, pemilik bertanya kenapa tidak ada tombol laporkan): "…" di kanan atas tiap foto membuka lembar yang sama dengan di Instan (`PhotoOptionsSheet`): Simpan foto, lalu Laporkan foto (foto orang lain) atau Hapus foto (foto sendiri). Terlewat saat Timeline dibuat 24 Des. Foto yang dilaporkan berganti satu baris "Foto disembunyikan untukmu" dengan Tampilkan lagi. API dan aturan pelapor ketiga tidak berubah.
 
 ## Sesudah Kirim kembali ke Timeline (30 Des 2026, permintaan pemilik)
 
@@ -1354,3 +1364,8 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Peserta membukanya** di `game/{game}/rekap`: dari notifikasi, kartu Beranda sampai tengah malam, Detail sesi, dan layar gamenya. Rekap tetap terbuka walau gamenya dikunci lagi sesudah selesai, jadi halamannya tidak menanyakan `lockOf`; `recapView` menahannya sampai diumumkan. Navigator WAM tidak melihatnya.
 - **Membuka game lagi** menyembunyikan rekapnya, dan sesudah tutup perlu diumumkan lagi. **Tarik kembali** menghapus tekanannya; notifikasi yang sudah terkirim tidak bisa ditarik.
 - **Simpanan**: `pw_settings` `mwr_{game}` (tekanan panitia) dan `mwr_{game}_tv` (kapan TV pertama membacanya), tanpa migrasi. Isi rekap selalu dihitung dari data gamenya. Mode `uji`: BNS dan Time Bank Race bisa dicoba sebelum harinya, dan hanya penguji yang menerimanya. Tekanan menyimpan modenya: tekanan mode `uji` tidak berlaku sesudah aplikasi dibuka untuk semua.
+
+## Bonus rasa syukur: jawaban AI dan posting beruntun (30 Des 2026, permintaan pemilik)
+
+- **Jawaban AI**: jatahnya 1.000 token (dulu 120, termasuk "berpikir" model), dan skornya tetap terbaca walau alasannya terpotong. Jawaban tanpa skor dan skor di bawah batas dicatat di log server (`[poin] rasa syukur`), tanpa isi statusnya.
+- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 1 menit tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
