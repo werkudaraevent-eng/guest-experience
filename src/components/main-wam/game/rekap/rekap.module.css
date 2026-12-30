@@ -1,0 +1,35 @@
+/* Rekap game: hasil dan foto tiap kelompok (panitia dan peserta). Tokens only. */
+.team { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-16); }
+.head { display: flex; align-items: center; gap: var(--mw-space-12); }
+.headText { display: grid; gap: var(--mw-space-4); min-width: 0; }
+.big { margin: 0; font: var(--mw-type-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.name { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-12) var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.tile { display: grid; align-content: start; gap: var(--mw-space-4); min-width: 0; }
+.shot { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 1; overflow: hidden; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); color: var(--mw-text-2); cursor: pointer; }
+.shot > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shot:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.none { display: grid; place-items: center; padding: var(--mw-space-8); font: var(--mw-type-caption); text-align: center; cursor: default; border: 1px dashed var(--mw-outline); background: transparent; }
+.tag { position: absolute; inset: auto 0 0 0; padding: var(--mw-space-4); background: var(--mw-warning-container); color: var(--mw-on-warning-container); font: var(--mw-type-caption-strong); text-align: center; }
+.tileName { font: var(--mw-type-caption); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.whole { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.viewer { display: grid; gap: var(--mw-space-12); }
+.nav { display: flex; gap: var(--mw-space-8); }
+.nav > * { flex: 1 1 0; }
+.pairs { display: grid; margin: 0; }
+.pairs > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--mw-space-12); padding: var(--mw-space-8) 0; }
+.pairs > div + div { border-top: 1px solid var(--mw-outline); }
+.pairs dt { font: var(--mw-type-body); color: var(--mw-text-1); }
+.pairs dd { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pairs .wait { color: var(--mw-warning); }
+.mc { margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); font: var(--mw-type-body); color: var(--mw-text-1); }
+/* Baris menuju rekap di atas layar game dan kendalinya. */
+.entry { padding: var(--mw-space-12) var(--mw-space-16) 0; }
+.lead { margin: 0; font: var(--mw-type-headline); color: var(--mw-text-1); text-wrap: balance; overflow-wrap: anywhere; }
+.ranks { display: grid; margin: 0; padding: 0; list-style: none; }
+.ranks > li { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-8) 0; }
+.ranks > li + li { border-top: 1px solid var(--mw-outline); }
+.rank { flex: none; width: 1.5em; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.rankName { flex: 1 1 auto; min-width: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.ranks > li[data-own] .rankName { font: var(--mw-type-body-strong); }
+.rankValue { flex: none; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }

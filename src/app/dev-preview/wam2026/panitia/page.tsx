@@ -14,6 +14,9 @@ import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScre
 import { SportScreen } from "@/components/main-wam/panitia/nilai/SportScreen";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
+import { RecapControlScreen } from "@/components/main-wam/game/rekap/RecapControlScreen";
+import { fieldRecaps } from "@/lib/main-wam/lapangan";
+import { sampleRecapBoard } from "@/lib/main-wam/rekap-sample";
 import { clock } from "@/lib/main-wam/panitia/format";
 import { sampleTime, sampleViewer } from "@/lib/main-wam/sample";
 import { mainWamPath } from "@/lib/routes";
@@ -51,7 +54,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
     hub: () => varian === "memuat"
       ? { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body: <PanitiaSkeleton /> }
       : { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body:
-        varian === "lapangan" ? <FieldHub view="lapangan" initial={fieldBoardSample()} />
+        varian === "lapangan" || varian === "rekap" ? <FieldHub view="lapangan" initial={{ ...fieldBoardSample(varian === "rekap"), ...(varian === "rekap" && { recaps: fieldRecaps(["night-bingo"]) }) }} />
           : <FieldHub view="monitoring" initial={fieldBoardSample(varian === "tenang")} attention={varian === "tenang" ? [] : fieldAttention} rankingOpen={false} /> },
     // Beranda of a panitia: the same as a peserta's, no card of the tools.
     beranda: () => ({ path: mainWamPath.home, peran: "panitia", waktu: "panitia", body: <Beranda peran="panitia" waktu="panitia" /> }),
@@ -124,6 +127,11 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
     },
     // Gelanggang Nusantara, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
+    // Hasil dan rekap satu game. ?varian=jalan (one kelompok done early), habis (time is up, photos still waiting), selesai, diumumkan; -buka opens a kelompok's photos.
+    rekap: () => {
+      const [state, open] = varian.split("-");
+      return { path: mainWamPath.gameResults("bingo"), peran: "panitia", body: <RecapControlScreen initial={sampleRecapBoard("night-bingo", (["jalan", "habis", "selesai", "diumumkan"] as const).find(item => item === state) ?? "selesai")} openTeam={open ? 1 : null} /> };
+    },
     // The matches of one sport. ?varian=badminton (over), renang (not begun), or none (basket, being played).
     skor: () => { const sportId = varian === "badminton" || varian === "renang" ? varian : "basket"; return { path: mainWamPath.sportControl(sportId), peran: "panitia", body: <SportScreen initial={matchesSample()} sportId={sportId} /> }; },
     nilai: () => ({ path: mainWamPath.manualPoints, peran: "panitia", body: <ManualScreen initial={manualSample} /> }),

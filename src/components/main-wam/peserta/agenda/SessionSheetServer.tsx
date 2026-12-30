@@ -6,6 +6,9 @@ import { isAwardNight } from "@/lib/main-wam/award-session";
 import { isLabSession } from "@/lib/main-wam/ai-lab";
 import { isPasarSession } from "@/lib/main-wam/pasar";
 import { gameOfSession } from "@/lib/main-wam/games";
+import { isNavigator } from "@/lib/main-wam/navigator";
+import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
+import { isRecapGame } from "@/lib/main-wam/rekap";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
@@ -16,6 +19,7 @@ import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "@/lib/server/main-wam/gate";
 import { lockOf } from "@/lib/server/main-wam/kunci";
 import { readLang } from "@/lib/server/main-wam/lang";
+import { recapsOnPhones } from "@/lib/server/main-wam/rekap";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
 import { pasarAccess } from "@/lib/server/main-wam/pasar";
@@ -49,6 +53,8 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const agenda = behind ? await loadAgenda(context, tab, now) : null;
   const game = gameOfSession(data.view);
   const gameLocked = !!game && (await lockOf(context.settings, game.key)).guide;
+  const played = isOlympicsSession(data.view.title) ? "olympics" : game?.key;
+  const recap = isRecapGame(played) && !isNavigator(context.viewer) && (await recapsOnPhones()).has(played) ? played : null;
   // Kiriman spesial: the Award Night session links to the invitation once it reached this person.
   const awardNight = isAwardNight(data.view.title);
   const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
@@ -59,7 +65,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
     <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null} pasarHref={told && pasar ? mainWamPath.pasar : null} labHref={told && lab ? mainWamPath.aiLab : null}
-      gameLocked={gameLocked}
+      gameLocked={gameLocked} recapHref={recap && mainWamPath.gameRecap(recap)}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
         absen: null,

@@ -1,3 +1,4 @@
+import type { RecapGame } from "./rekap";
 import type { MainWamModule, ModuleSwitches, NoteTone } from "./types";
 
 /*
@@ -8,7 +9,8 @@ import type { MainWamModule, ModuleSwitches, NoteTone } from "./types";
  *   2. Silent Meeting dibuka → "Kirim masukan" (T01)
  *   3. voting Awarding dibuka → "Pilih nominasi" (V01)
  *   4. hari berangkat (or pulang) → "Lihat tiket" (L03)
- *   5. survei dibuka → "Isi survei"
+ *   5. rekap game diumumkan hari ini → "Lihat rekap" (30 Dec 2026)
+ *   6. survei dibuka → "Isi survei"
  * A candidate whose module is off never shows (no trace of a module that is off). Pure.
  */
 
@@ -20,11 +22,13 @@ export type HomeCardCandidate =
   | { kind: "silent"; questionId: string; sessionId: string; closesAt: string }
   | { kind: "voting"; categoryId: string; title: string; closesAt: string | null }
   | { kind: "berangkat"; direction: "berangkat" | "pulang"; tripId: string; title: string; startsAt: string | null; seat: string }
+  /** A game's recap the panitia told today (Umumkan rekap). */
+  | { kind: "rekap"; game: RecapGame; title: string }
   | { kind: "survei"; formSlug: string; title: string };
 export type HomeCardKind = HomeCardCandidate["kind"];
 
-export const HOME_CARD_ORDER: readonly HomeCardKind[] = ["vote", "pengumuman", "silent", "voting", "berangkat", "survei"];
-/** The module a card needs on; vote, pengumuman and berangkat need none. */
+export const HOME_CARD_ORDER: readonly HomeCardKind[] = ["vote", "pengumuman", "silent", "voting", "berangkat", "rekap", "survei"];
+/** The module a card needs on; vote, pengumuman, berangkat and rekap need none. */
 export const homeCardModule: Partial<Record<HomeCardKind, MainWamModule>> = { silent: "silent", voting: "voting", survei: "survei" };
 
 /**

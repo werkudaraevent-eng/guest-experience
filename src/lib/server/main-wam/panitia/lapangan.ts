@@ -1,7 +1,7 @@
 import "server-only";
 import { fieldViewOf } from "@/lib/main-wam/access";
 import {
-  bingoItem, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, voteItem, wahanaItem,
+  bingoItem, fieldRecaps, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, voteItem, wahanaItem,
   type FieldBoard, type FieldItem,
 } from "@/lib/main-wam/lapangan";
 import type { BingoLayar, WahanaLayar } from "@/lib/main-wam/layar";
@@ -15,6 +15,7 @@ import { loadGtsControl } from "../gts";
 import { karaokeControlView } from "../karaoke";
 import { layarView } from "../layar";
 import { shownSessions } from "../read";
+import { recapsWaiting } from "../rekap";
 import { voteBoard } from "../vote";
 import { db } from "./common";
 import { freeWaiting } from "../foto-bebas";
@@ -40,12 +41,13 @@ async function readCore(now: Date): Promise<Core> {
   const read = async <T>(name: string, promise: Promise<T>): Promise<T | null> => {
     try { return await promise; } catch { missing.push(name); return null; }
   };
-  const [rundown, gts, vote, karaoke, bingo, wahana, jatimPark, free, bns] = await Promise.all([
+  const [rundown, gts, vote, karaoke, bingo, wahana, jatimPark, free, bns, recaps] = await Promise.all([
     read("Rundown", shownSessions()), read("Games on Board", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
     read("BNS Bingo Thriller", layarView("night-bingo", now) as Promise<BingoLayar>), read("Jatim Park Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), wahanaHours(now.getTime()),
     read("Foto wahana di luar daftar", freeWaiting()),
     // The live view is shared for a few seconds; the button's answer has to show at once.
     bingoHours(now.getTime()),
+    read("Rekap game", recapsWaiting(now.getTime())),
   ]);
   const sessions: MwSession[] = rundown?.data ?? [];
   const on = (game: FieldItem["game"]) => gameIsOn(sessions, game, now);
@@ -65,7 +67,7 @@ async function readCore(now: Date): Promise<Core> {
   const openings = new Map(open.map(({ game, id }) => [game === "karaoke" ? "karaoke" : `${game}:${id}`, found.get(`${game}:${id}`) ?? { name: null, at: "" }]));
 
   return {
-    now: now.toISOString(), ...fieldSessions(sessions, now), items, missing, openings,
+    now: now.toISOString(), ...fieldSessions(sessions, now), items, recaps: fieldRecaps(recaps ?? []), missing, openings,
     sample: Boolean(gts?.sample || vote?.demo || karaoke?.demo),
     waiting: { bingo: (bingo?.waiting ?? 0) + (free?.bns ?? 0), wahana: (wahana?.waiting ?? 0) + (free?.jtp1 ?? 0) },
   };

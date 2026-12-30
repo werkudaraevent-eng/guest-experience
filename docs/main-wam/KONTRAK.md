@@ -1333,3 +1333,14 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - Layar yang sedang terbuka berganti sendiri (`LockWatch`): paling lama 20 detik untuk yang menunggu, 60 detik untuk yang sedang main. Server sudah menolak lebih dulu.
 
 - **Dresscode (slide pemilik, 30 Des 2026):** kartu "Outfit highlights" (`DRESSCODE_DAYS`: Retro 90s, Sporty, Wastra Couture, Nuansa putih; kegiatan lain `DRESSCODE_OTHER` bebas) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.
+
+## Penutup game: hasil, rekap, dan Umumkan rekap (30 Des 2026, permintaan pemilik)
+
+- **Lima game**: Game di kereta, BNS, Karaoke Night, Time Bank Race, Gelanggang Nusantara (`RECAP_GAMES`, `src/lib/main-wam/rekap.ts`). Vote dan Kuis live tidak ikut; keduanya punya hasil sendiri.
+- **Panitia** (`kelola/game/{game}/hasil`, hak `lapangan`) melihat hasil tiap kelompok kapan saja, juga selama game berjalan; BNS dan Time Bank Race beserta fotonya, termasuk yang masih menunggu dicek. Masuknya dari atas tiap kendali game, dari baris kelompok di Kendali BNS, dan dari notifikasi "Kelompok 1 OPUS selesai di BNS".
+- **Umumkan rekap** hanya bisa ditekan sesudah game selesai dan semua foto sudah dicek. Karaoke menunggu podiumnya sampai juara; Gelanggang menunggu juara semua cabang. Tekanan kedua tidak mengirim apa pun. Lapangan dan Monitoring mengingatkan selama rekapnya belum diumumkan, paling lama 36 jam sesudah game tutup.
+- **Urutan**: layar TV berganti dulu, HP peserta menyusul 5 detik sesudah TV membacanya, atau 15 detik sesudah tombol ditekan kalau tidak ada TV yang terbuka. Gelanggang tidak punya layar TV, jadi HP langsung menerimanya. Notifikasi dikirim sekali, sesudah HP boleh menampilkannya.
+- **TV** menampilkan jumlah bersama dan satu foto per kelompok: tanpa poin, nilai, atau peringkat. **HP** menampilkan kelompoknya sendiri; peringkat hanya di Karaoke (sesudah podium) dan Gelanggang (tabel medali).
+- **Peserta membukanya** di `game/{game}/rekap`: dari notifikasi, kartu Beranda sampai tengah malam, Detail sesi, dan layar gamenya. Rekap tetap terbuka walau gamenya dikunci lagi sesudah selesai, jadi halamannya tidak menanyakan `lockOf`; `recapView` menahannya sampai diumumkan. Navigator WAM tidak melihatnya.
+- **Membuka game lagi** menyembunyikan rekapnya, dan sesudah tutup perlu diumumkan lagi. **Tarik kembali** menghapus tekanannya; notifikasi yang sudah terkirim tidak bisa ditarik.
+- **Simpanan**: `pw_settings` `mwr_{game}` (tekanan panitia) dan `mwr_{game}_tv` (kapan TV pertama membacanya), tanpa migrasi. Isi rekap selalu dihitung dari data gamenya. Mode `uji`: BNS dan Time Bank Race bisa dicoba sebelum harinya, dan hanya penguji yang menerimanya.

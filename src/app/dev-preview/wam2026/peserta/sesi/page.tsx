@@ -69,6 +69,6 @@ export default async function PreviewSession({ searchParams }: { searchParams: P
     return <Frame path={path} now={now} lang={lang}><SessionSheet view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} mapLink={mapLink} closeHref={mainWamPath.agenda()} checklist={checklist} slots={slots} /></Frame>;
   }
   return <Frame path={path} now={now} lang={lang}>
-    <SessionScreen view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} mapLink={mapLink} openInfo={params.info === "1"} checklist={checklist} slots={slots} />
+    <SessionScreen view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} mapLink={mapLink} recapHref={params.rekap ? mainWamPath.gameRecap("night-bingo") : null} openInfo={params.info === "1"} checklist={checklist} slots={slots} />
   </Frame>;
 }

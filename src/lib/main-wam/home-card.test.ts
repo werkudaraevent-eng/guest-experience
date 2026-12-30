@@ -9,17 +9,19 @@ const vote: HomeCardCandidate = { kind: "vote", sessionId: "v1", title: "Kostum 
 const silent: HomeCardCandidate = { kind: "silent", questionId: "q1", sessionId: "s1", closesAt: "2027-01-05T15:00:00+07:00" };
 const voting: HomeCardCandidate = { kind: "voting", categoryId: "c1", title: "Rekan paling suportif", closesAt: "2027-01-06T15:00:00+07:00" };
 const berangkat: HomeCardCandidate = { kind: "berangkat", direction: "berangkat", tripId: "t1", title: "Kereta ke Malang", startsAt: "2027-01-04T06:30:00+07:00", seat: "Gerbong 3 · Kursi 12A" };
+const rekap: HomeCardCandidate = { kind: "rekap", game: "night-bingo", title: "BNS Bingo Thriller" };
 const survei: HomeCardCandidate = { kind: "survei", formSlug: "survei-wam", title: "Survei evaluasi" };
 
 describe("Beranda's one contextual card", () => {
-  it("follows the order: Vote umum, pengumuman penting, Silent Meeting, voting, hari berangkat, survei", () => {
-    expect(HOME_CARD_ORDER).toEqual(["vote", "pengumuman", "silent", "voting", "berangkat", "survei"]);
+  it("follows the order: Vote umum, pengumuman penting, Silent Meeting, voting, hari berangkat, rekap, survei", () => {
+    expect(HOME_CARD_ORDER).toEqual(["vote", "pengumuman", "silent", "voting", "berangkat", "rekap", "survei"]);
     expect(pickHomeCard([survei, voting, pengumuman, vote], on, now)).toBe(vote);
     const all = [survei, berangkat, voting, silent, pengumuman];
     expect(pickHomeCard(all, on, now)).toBe(pengumuman);
     expect(pickHomeCard([survei, berangkat, voting, silent], on, now)).toBe(silent);
     expect(pickHomeCard([survei, berangkat, voting], on, now)).toBe(voting);
     expect(pickHomeCard([survei, berangkat], on, now)).toBe(berangkat);
+    expect(pickHomeCard([survei, rekap], on, now)).toBe(rekap);
     expect(pickHomeCard([survei], on, now)).toBe(survei);
     expect(pickHomeCard([], on, now)).toBeNull();
   });

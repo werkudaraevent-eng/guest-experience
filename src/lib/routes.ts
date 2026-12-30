@@ -686,6 +686,10 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** How a game ended, for participants: open once the panitia announced it (RECAP_GAMES, src/lib/main-wam/rekap.ts). */
+  gameRecap: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/rekap`,
+  /** Every kelompok's result and photos in one game, and Umumkan rekap (panitia); `team` opens one kelompok. */
+  gameResults: (game: string, team?: number) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}/hasil${team ? `?kelompok=${team}` : ""}`,
   /** The score and the time of one sport of Gelanggang Nusantara, kept at the court (Navigator WAM and Panitia WAM). */
   sportControl: (sportId: string) => `${MAIN_WAM_PATH}/kelola/game/olympics/${enc(sportId)}`,
   /** Which games show Lihat live to participants (panitia). */
@@ -975,6 +979,8 @@ export const mainWamApi = {
   bingoReview: `${MAIN_WAM_API}/kelola/bingo`,
   /** POST {action: "sah" | "ulangi" | "batal", reason?}: a panitia's decision on one photo. */
   bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
+  /** GET (panitia): every kelompok's result in one game. POST {action: umumkan | tarik}: tell the TV and the phones, or take it back. */
+  recap: (game: string) => `${MAIN_WAM_API}/kelola/rekap/${enc(game)}`,
   /** GET: one Bingo photo for the panitia (short-lived signed address). */
   bingoReviewPhoto: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}/foto`,
   /** GET (panitia): the mission photos waiting for a decision. */

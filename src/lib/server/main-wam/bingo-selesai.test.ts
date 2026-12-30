@@ -27,7 +27,7 @@ describe("a kelompok that finished BNS", () => {
   it("is told to the panitia and the Navigator WAM, and to its own members", async () => {
     await noteBingoFinished("g1", 9);
     expect(state.notes.map(note => [note.title, note.to.people])).toEqual([["Kelompok 1 OPUS selesai di BNS", ["panitia-1", "intern-1"]], ["Misi BNS kalian selesai", ["a", "b"]]]);
-    expect(state.notes[0].link).toMatch(/kelola\/game\/bingo$/);
+    expect(state.notes[0].link).toMatch(/kelola\/game\/bingo\/hasil\?kelompok=1$/);
     expect(state.notes[1].link).toMatch(/game\/night-bingo$/);
   });
 

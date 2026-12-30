@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Backpack, CalendarClock, CircleX, Clock, ClipboardList, FileUp, FileText, Gamepad2, LockKeyhole, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
+import { Backpack, CalendarClock, CircleX, Clock, ClipboardList, FileUp, FileText, Gamepad2, Images, LockKeyhole, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
 import { isAwardNight } from "@/lib/main-wam/award-session";
 import { gameOfSession } from "@/lib/main-wam/games";
@@ -36,6 +36,8 @@ export type SessionBodyProps = {
   checklist?: SessionChecklistProps | null;
   /** The session's game is still locked (Kunci game): its button opens the guide. */
   gameLocked?: boolean;
+  /** The recap of the session's game once the panitia told it (its page). */
+  recapHref?: string | null;
   /** Previews: Info lainnya open. */
   openInfo?: boolean;
   /** The title as a heading of the body (the page); the sheet has it in its own header. */
@@ -58,7 +60,7 @@ export type SessionBodyProps = {
  */
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, gameLocked = false, openInfo, withTitle = true, invitationHref = null, pasarHref = null, labHref = null }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, gameLocked = false, recapHref = null, openInfo, withTitle = true, invitationHref = null, pasarHref = null, labHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   const awardNight = isAwardNight(view.title);
@@ -94,8 +96,9 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         </Banner>
       )}
       {awardNight && !cancelled && slots.seat}
+      {recapHref && !cancelled && <Button block icon={<Images />} href={recapHref}>Lihat rekap</Button>}
       {game && !cancelled && (
-        <Button block variant={gameLocked ? "secondary" : "primary"} icon={gameLocked ? <LockKeyhole /> : <Gamepad2 />} href={game.href}>{gameLocked ? "Lihat cara main" : "Buka"} {game.label}</Button>
+        <Button block variant={gameLocked || recapHref ? "secondary" : "primary"} icon={gameLocked ? <LockKeyhole /> : <Gamepad2 />} href={game.href}>{gameLocked ? "Lihat cara main" : "Buka"} {game.label}</Button>
       )}
       {pasarHref && !cancelled && <Button block icon={<ClipboardList />} href={pasarHref}>{t("pasar.open")}</Button>}
       {labHref && !cancelled && <Button block icon={<FileUp />} href={labHref}>{t("lab.open")}</Button>}

@@ -8,6 +8,7 @@ import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
 import { BINGO_CLOSE_ASK, bingoDoorText, type BingoHours } from "./bingo";
+import { RECAP_CONTROL, RECAP_TITLES, type RecapGame } from "./rekap";
 import type { MwSession } from "./types";
 
 /*
@@ -68,6 +69,8 @@ export type FieldBoard = {
   /** The next session, only while none is running. */
   next: FieldSession | null;
   items: FieldItem[];
+  /** Games that are over and whose recap is not announced yet. */
+  recaps?: { game: RecapGame; title: string; href: string }[];
   /** Photos and reports waiting for a person; the ones with none are left out. */
   reviews: FieldReview[];
   /** Mode demo's sample somewhere on the board: a button would change nothing that is saved. */
@@ -258,6 +261,9 @@ export function wahanaItem(view: WahanaLayar, hours: BingoHours | null, now: Dat
     front: state === "terbuka", joined: [], actions: [], link: photoLink(view.waiting),
   };
 }
+
+/** Umumkan rekap waits for a press, so the hub says so until it came. */
+export const fieldRecaps = (games: readonly RecapGame[]): NonNullable<FieldBoard["recaps"]> => games.map(game => ({ game, title: RECAP_TITLES[game], href: mainWamPath.gameResults(RECAP_CONTROL[game]) }));
 
 /* ── Waiting for a person ─────────────────────────────────────────────────────────────────────── */
 

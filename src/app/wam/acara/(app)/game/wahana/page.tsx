@@ -5,6 +5,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { liveGames } from "@/lib/server/main-wam/layar";
 import { wahanaView } from "@/lib/server/main-wam/wahana";
 import { GameGuideScreen } from "@/components/main-wam/game/kunci/GameGuideScreen";
+import { RecapLink } from "@/components/main-wam/game/rekap/RecapLinks";
 import { LockWatch } from "@/components/main-wam/game/kunci/LockWatch";
 import { lockOf } from "@/lib/server/main-wam/kunci";
 
@@ -14,10 +15,11 @@ export const metadata = { title: "Jatim Park Time Bank Race · WAM", robots: { i
 export default async function WahanaPage() {
   const context = await requireMainWamPage("/wam2026/game/wahana");
   const lock = await lockOf(context.settings, "wahana");
-  if (lock.guide) return <GameGuideScreen lock={lock} />;
+  if (lock.guide) return <><RecapLink game="wahana" /><GameGuideScreen lock={lock} /></>;
   const [live, view, free] = await Promise.all([liveGames(), wahanaView(context), freeView(context, "jtp1")]);
   return <>
     <LockWatch game="wahana" guide={false} />
+    <RecapLink game="wahana" />
     <ParticipantLiveLink game="wahana" initial={live.includes("wahana")} />
     <WahanaScreen initial={view} free={free} />
   </>;

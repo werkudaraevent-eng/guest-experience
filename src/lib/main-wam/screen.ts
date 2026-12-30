@@ -2,6 +2,7 @@ import { MAIN_WAM_PATH, mainWamPath } from "@/lib/routes";
 import type { FieldView } from "./access";
 import { t, type Lang } from "./i18n";
 import { EVENT_NAME } from "./olympics-session";
+import { isRecapGame, RECAP_TITLES } from "./rekap";
 import { toActiveMainWamHref } from "./takeover";
 
 /*
@@ -130,6 +131,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       };
       const gameTitle = gameTitles[second ?? ""] ?? "Game";
       if (second && third === "live") return { tab: "agenda", level: "detail", title: `${gameTitle} live`, back: { href: href(mainWamPath.game(second)), title: gameTitle } };
+      if (second && third === "rekap") return { tab: "agenda", level: "detail", title: isRecapGame(second) ? `Rekap ${RECAP_TITLES[second]}` : "Rekap", back: agenda };
       return { tab: "agenda", level: "detail", title: gameTitle, back: agenda };
     }
     case "intern":
@@ -155,7 +157,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       if (second === "absen" && third === "atur") return { tab: "panitia", level: "detail", title: "Atur absen per sesi", back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" } };
       if (second === "game") {
         if (!third) return { tab: "panitia", level: "detail", title: "Lihat live", back: hub };
-        if (third === "olympics" && fourth) return { tab: "panitia", level: "detail", title: "Pertandingan", back: { href: href(mainWamPath.gameControl("olympics")), title: EVENT_NAME } };
+        if (third === "olympics" && fourth && fourth !== "hasil") return { tab: "panitia", level: "detail", title: "Pertandingan", back: { href: href(mainWamPath.gameControl("olympics")), title: EVENT_NAME } };
         // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
           gts: "Games on Board",
@@ -167,6 +169,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
           olympics: EVENT_NAME,
           "award-night": "Kendali Awarding Night",
         };
+        if (fourth === "hasil") return { tab: "panitia", level: "detail", title: "Hasil dan rekap", back: { href: href(mainWamPath.gameControl(third)), title: ctrlTitles[third] ?? "Game" } };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
       if (second === "galeri") return { tab: "unggah", level: "detail", title: "Unggah ke Galeri", back: hub };

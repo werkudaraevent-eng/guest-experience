@@ -9,6 +9,7 @@ import {
   type TvView, type VoteLayar, type WahanaLayar,
 } from "@/lib/main-wam/layar";
 import { AWARD_SCREEN } from "@/lib/main-wam/award-night";
+import { isRecapGame } from "@/lib/main-wam/rekap";
 import { shares } from "@/lib/main-wam/penilaian";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { moduleAllows } from "@/lib/main-wam/access";
@@ -34,6 +35,7 @@ import { lockOf } from "./kunci";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
+import { recapForTv } from "./rekap";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
 import { spillNow } from "./spill";
 import { coeIds, juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
@@ -284,11 +286,15 @@ async function layarOpen(key: string): Promise<boolean> {
 /** A big screen's view with the kelompok's photos, or null: a wrong or replaced key, an unknown game, or WAM 2026 switched off. */
 export async function layarScreen(key: string, game: string): Promise<TvView | null> {
   if (!isTvScreen(game) || !(await layarOpen(key))) return null;
-  const [view, teamPhotos] = await Promise.all([isLayarGame(game) ? layarView(game) : awardLayar(), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
+  const [view, teamPhotos, closing] = await Promise.all([
+    isLayarGame(game) ? layarView(game) : awardLayar(), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version)),
+    // Without its recap the screen still shows the game.
+    isRecapGame(game) ? recapForTv(game).catch(() => null) : null,
+  ]);
   // The phones follow the podium only once a screen has it.
   if (view.game === "karaoke" && view.podium) await noteStagePodium(view.podium).catch(() => undefined);
   else if (view.game === "karaoke" && view.favorit) await noteStageFavorit(view.favorit).catch(() => undefined);
-  return { ...withVoterPhotos(view, key), teamPhotos };
+  return { ...withVoterPhotos(view, key), teamPhotos, ...(closing && { closing }) };
 }
 
 /** The app's own photo addresses ask for a sign-in, which a big screen does not have: the same photos through its key. */
