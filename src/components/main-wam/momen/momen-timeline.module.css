@@ -26,9 +26,34 @@
   display: flex;
   align-items: center;
   gap: var(--mw-space-8);
-  padding: var(--mw-space-12);
+  /* The right side stays free for "…" (44 px and its margins). */
+  padding: var(--mw-space-12) calc(var(--mw-touch) + var(--mw-space-12) + var(--mw-space-8)) var(--mw-space-12) var(--mw-space-12);
   color: var(--mw-media-on);
   pointer-events: none;
+}
+/* Doubled class: beats the kit button rule (position: relative) whatever order the CSS loads in. */
+.options.options {
+  position: absolute;
+  top: var(--mw-space-12);
+  right: var(--mw-space-12);
+}
+/* A post this person reported: one line in its place, with the way back. */
+.hiddenPost {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-8);
+  margin: 0 var(--mw-space-16);
+  padding: var(--mw-space-8) var(--mw-space-4) var(--mw-space-8) var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface-2);
+  color: var(--mw-text-2);
+}
+.hiddenPost > svg { flex: none; }
+.hiddenText {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--mw-type-body-small);
+  overflow-wrap: anywhere;
 }
 .photoHeadText {
   display: flex;

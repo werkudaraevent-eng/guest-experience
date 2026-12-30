@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Camera, Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
+import { Camera, Ellipsis, EyeOff, Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
 import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
 import { Avatar, Button, EmptyState, IconButton, PhotoFill, Sheet, useToast } from "@/components/main-wam/ui";
@@ -14,8 +14,10 @@ import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { localizeMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { CommentsSheet } from "./CommentsSheet";
+import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } from "./MomenSheets";
 import type { MomenStackProps } from "./MomenStack";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
+import { saveOf } from "./saveFile";
 import { openSeenQueue, TIMELINE_SEEN_KEY } from "./seenSender";
 import css from "./momen-timeline.module.css";
 
@@ -52,6 +54,8 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
  * its top left, the avatar, the name and "JJ.MM di Tempat · KELOMPOK" straight on the photo, and at its bottom the reactions
  * and the tagged count; under it the name in bold running into the status, "Lihat semua N komentar" when there are more than the ones shown, and "Tulis komentar"
  * that opens a typing bar in place of the tab bar. No like or comment icon row.
+ * "…" at the top right of the photo: Simpan foto, and Laporkan foto (M04) or, on one's own post, Hapus foto. A reported post
+ * makes way for one line with "Tampilkan lagi"; the server leaves it out at the next visit.
  * Instan (photos of its own, never in this list) opens from a small stack at the bottom right: the photos of others not seen
  * yet with a red count, else the newest ones, else a camera. A post counts as seen once half of it was on the screen.
  */
@@ -75,6 +79,11 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
   const [taggedFor, setTaggedFor] = useState<FeedPhoto | null>(null);
   const [commentFor, setCommentFor] = useState<FeedPhoto | null>(null);
   const [writeFor, setWriteFor] = useState<FeedPhoto | null>(null);
+  /** The post whose "…" was tapped; it stays while its sheet closes, so the sheet keeps its title. */
+  const [optionsFor, setOptionsFor] = useState<FeedPhoto | null>(null);
+  const [optionsSheet, setOptionsSheet] = useState<"pilihan" | "lapor" | "hapus" | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [hiddenForMe, setHiddenForMe] = useState<ReadonlySet<string>>(() => new Set());
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -193,6 +202,45 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
     }
   }
 
+  function openOptions(photo: FeedPhoto) {
+    setPickerFor(null);
+    setOptionsFor(photo);
+    setOptionsSheet("pilihan");
+  }
+
+  /** A failure is shown in the sheet itself (ReportSheet), which stays open. */
+  async function report(input: { reason: string; note: string }) {
+    const photo = optionsFor;
+    if (!photo) return;
+    if (!props.demo) await praWamRequest(mainWamApi.photoReport(photo.id), { method: "POST", json: input });
+    setHiddenForMe(set => new Set(set).add(photo.id));
+    setOptionsSheet(null);
+    toast.show({ text: t("momen.reportSent"), tone: "success" });
+  }
+
+  async function showAgain(photo: FeedPhoto) {
+    try {
+      if (!props.demo) await praWamRequest(mainWamApi.photoReport(photo.id), { method: "DELETE" });
+      setHiddenForMe(set => { const copy = new Set(set); copy.delete(photo.id); return copy; });
+    } catch (error) { toast.show({ text: known(errorText(error)), tone: "error" }); }
+  }
+
+  async function removeMine() {
+    const photo = optionsFor;
+    if (!photo || deleting) return;
+    setDeleting(true);
+    try {
+      if (!props.demo) await praWamRequest(mainWamApi.photo(photo.id), { method: "DELETE" });
+      setItems(list => list.filter(item => item.id !== photo.id));
+      setOptionsSheet(null);
+      toast.show({ text: t("momen.photoDeleted"), tone: "success" });
+    } catch (error) {
+      // 409: the photo stays (nominated for Awarding); trying again would not change it.
+      if (refusedForGood(error)) setOptionsSheet(null);
+      toast.show({ text: known(errorText(error)), tone: "error" });
+    } finally { setDeleting(false); }
+  }
+
   function openWrite(photo: FeedPhoto, trigger: HTMLButtonElement) {
     writeTriggerRef.current = trigger;
     setPickerFor(null);
@@ -290,6 +338,15 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
               const pickerOpen = pickerFor === photo.id && !photo.mine;
               const tagged = photo.tagged ?? [];
               const latest = photo.latestComments ?? [];
+              if (hiddenForMe.has(photo.id)) {
+                return (
+                  <article key={photo.id} className={css.hiddenPost} aria-label={t("momen.stack.hiddenForYou")}>
+                    <EyeOff size={20} aria-hidden />
+                    <span className={css.hiddenText}>{t("momen.stack.hiddenForYou")}</span>
+                    <Button variant="text" size="m" onClick={() => void showAgain(photo)}>{t("momen.stack.showAgain")}</Button>
+                  </article>
+                );
+              }
               return (
                 <article key={photo.id} data-photo={photo.id} className={css.post} aria-label={`${name}${subtitle ? `, ${subtitle}` : ""}`}>
                   {/* Layout B "Foto dulu": the photo first, the reactions at its bottom left, the tagged people at its bottom right. */}
@@ -306,6 +363,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
                         {subtitle && <span className={css.photoHeadSub}>{subtitle}</span>}
                       </div>
                     </header>
+                    <IconButton className={css.options} variant="onmedia" icon={<Ellipsis />} label={t("momen.photoOptions")} aria-haspopup="dialog" onClick={() => openOptions(photo)} />
                     {pickerOpen && (
                       <div className={css.reactPopup} ref={popupRef}>
                         <ReactionCluster
@@ -492,6 +550,20 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
         demo={!!props.demo}
         onCountChange={onCountChange}
       />
+
+      {optionsFor && (
+        <PhotoOptionsSheet
+          open={optionsSheet === "pilihan"}
+          onClose={() => setOptionsSheet(null)}
+          owner={optionsFor.owner.name}
+          mine={optionsFor.mine}
+          save={saveOf(optionsFor)}
+          onReport={() => setOptionsSheet("lapor")}
+          onDelete={() => setOptionsSheet("hapus")}
+        />
+      )}
+      <ReportSheet open={optionsSheet === "lapor"} onClose={() => setOptionsSheet(null)} onSubmit={report} />
+      <DeletePhotoDialog open={optionsSheet === "hapus"} busy={deleting} mozaik={props.mozaik} onCancel={() => setOptionsSheet(null)} onConfirm={() => void removeMine()} />
     </>
   );
 }

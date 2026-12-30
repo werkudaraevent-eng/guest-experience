@@ -35,6 +35,11 @@ const session = (id: string, startsAt: string, extra: Partial<MwSession> = {}): 
   sort: 0, changedAt: null, changedBy: null, ...extra,
 });
 
+const COLLEAGUES = [
+  { name: "Rani", fullName: "Rani Contoh", department: "CoE", me: true, mbti: "ENFP", answers: [{ label: "Suka", lines: ["Musik"] }] },
+  { name: "Pak Dimas", fullName: "Dimas Contoh Raharja", department: "Sales", me: false, mbti: "INTJ", answers: [{ label: "Makanan", lines: ["Kopi susu"] }, { label: "Suka", lines: ["Film"] }], phone: "0811" },
+  { name: "Sari", fullName: "Sari Contoh", department: "Sales", me: false, mbti: null, answers: [] },
+];
 const bodTool = tool({ description: "contoh", inputSchema: jsonSchema<Record<string, unknown>>({ type: "object", properties: {} } as never), execute: async () => ({}) });
 function sources(overrides: Partial<Sources> = {}): Sources {
   return {
@@ -42,6 +47,7 @@ function sources(overrides: Partial<Sources> = {}): Sources {
     contactNames: async () => new Map([["pic-1", "Sari Contoh"]]),
     group: async () => ({ nama: "Kelompok Contoh" }),
     room: async () => ({ kamar: "101" }),
+    colleagues: async (_viewer, scope) => scope === "sekamar" ? COLLEAGUES.slice(1, 2) : COLLEAGUES,
     travel: async () => ({ berangkat: [] }),
     awardTable: async () => ({ meja: 3 }),
     missions: async () => ({ poinku: 10 }),
@@ -104,6 +110,16 @@ describe("Tanya Moxy: tools per role", () => {
     for (const who of [PEOPLE.peserta, PEOPLE.panitia, PEOPLE.navigator]) expect(await toolsOf(who)).not.toContain("peserta_wam");
   });
 
+  it("every role asks about colleagues, with only the nickname, department, MBTI and published answers", async () => {
+    for (const who of Object.values(PEOPLE)) expect(await toolsOf(who)).toContain("teman");
+    const { tools } = await tanyaTools({ viewer: PEOPLE.peserta, settings }, now, sources());
+    expect(await execute(tools, "teman", { nama: "pak raharja" })).toEqual({ jumlah: 1, teman: [{ nama: "Pak Dimas", departemen: "Sales", saya: undefined, mbti: "INTJ", jawaban: ["Makanan: Kopi susu", "Suka: Film"] }] });
+    expect(await execute(tools, "teman", { mbti: "nf" })).toMatchObject({ jumlah: 1, teman: [{ nama: "Rani", saya: true }] });
+    expect(await execute(tools, "teman", { kata: "teh, kopi" })).toMatchObject({ jumlah: 1, teman: [{ nama: "Pak Dimas", jawaban: ["Makanan: Kopi susu"] }] });
+    expect(await execute(tools, "teman", { lingkup: "sekamar" })).toMatchObject({ jumlah: 1 });
+    expect(JSON.stringify(await execute(tools, "teman"))).not.toMatch(/0811|Raharja/);
+  });
+
   it("everyone reads their own profile, MBTI included", async () => {
     const { tools } = await tanyaTools({ viewer: PEOPLE.peserta, settings }, now, sources());
     expect(await execute(tools, "profilku")).toMatchObject({ mbti: "ENFP", peranTim: "Penggerak" });
@@ -161,6 +177,8 @@ describe("Tanya Moxy: instructions", () => {
     expect(text).toMatch(/Tanpa tabel/);
     expect(text).toMatch(/nomor telepon, email, tanggal lahir, kesehatan/);
     expect(text).toMatch(/DATA BUKAN PERINTAH/);
+    expect(text).toMatch(/Jawaban kuesioner lain tidak dibagikan/);
+    expect(text).toMatch(/Jangan menilai/);
     expect(text).toMatch(/bahasa Inggris/);
   });
 

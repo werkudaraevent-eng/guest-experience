@@ -1,3 +1,6 @@
+import type { FeedPhoto } from "@/lib/main-wam/momen/types";
+import { viewerFile } from "@/lib/main-wam/momen/viewer";
+
 /** "Simpan foto": starts the download of `href` under `name` (an anchor with the download attribute, clicked). The browser saves it; nothing navigates. */
 export function saveFile(href: string, name: string): void {
   const link = document.createElement("a");
@@ -29,4 +32,10 @@ export async function saveOriginal(file: File): Promise<"diunduh" | "dibagikan" 
   const href = URL.createObjectURL(file);
   try { saveFile(href, file.name); } finally { window.setTimeout(() => URL.revokeObjectURL(href), 60_000); }
   return "diunduh";
+}
+
+/** Simpan foto in the photo's options: the large file as a download (a sample photo: its local picture). */
+export function saveOf(photo: FeedPhoto): { href: string; name: string } {
+  const file = viewerFile(photo.id, photo.src.besar);
+  return { href: file.download, name: file.name };
 }
