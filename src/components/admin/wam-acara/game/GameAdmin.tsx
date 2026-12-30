@@ -245,7 +245,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
       {notice && <div className={notice.error ? css.errorNote : css.statusNote} role={notice.error ? "alert" : "status"}>{notice.text}</div>}
 
-      {tab !== "wlm" && <LockCard locks={tab === "kunci" ? data.locks : data.locks.filter(lock => lock.game === TAB_LAYAR[tab])} preview={preview}
+      {tab !== "wlm" && <LockCard testing={data.testing} locks={tab === "kunci" ? data.locks : data.locks.filter(lock => lock.game === TAB_LAYAR[tab])} preview={preview}
         onChange={locks => setData(current => ({ ...current, locks }))} onNotice={(text, error) => setNotice({ text, error })} />}
 
       {layar && <LayarCard key={layar.path} link={layar} busy={busy} onReplace={() => void replaceLinks()} />}

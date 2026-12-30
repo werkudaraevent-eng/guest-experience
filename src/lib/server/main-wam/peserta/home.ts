@@ -76,7 +76,7 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     mealsForHome(context, now),
     openVoteFor(context, now).catch(none(null)),
     // A Navigator has no game screens, so no recap either.
-    isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(now.getTime()),
+    isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(context, now.getTime()),
   ]);
   // Module Ceklis off: the Persiapan agendas (before the first day) do not exist for participants.
   const sessions = visibleSessions(sessionsRead.data, settings.event, modules.ceklis);

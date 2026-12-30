@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { BINGO_LINE_POINTS, bingoTeams, countBingoLines } from "@/lib/main-wam/bingo";
 import { gtsSessionOpen } from "@/lib/main-wam/gts";
+import { hiddenPractice, practising, type PracticeGame } from "@/lib/main-wam/latihan";
 import { withRounds, podiumRanking } from "@/lib/main-wam/karaoke";
 import { olympicsDone, olympicsResults } from "@/lib/main-wam/nilai";
 import {
@@ -22,7 +23,8 @@ import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
 import { karaokeResultPoints, karaokeStage, karaokeToldAt } from "./karaoke";
-import { groupStandings } from "./klasemen";
+import { groupStandings, practiceStandings } from "./klasemen";
+import { readPractices } from "./latihan";
 import { readOlympics } from "./nilai";
 import { trySendMainWamNote } from "./notes";
 import { listGroupsReal } from "./read";
@@ -50,18 +52,20 @@ const all = async (page: Pages): Promise<Row[]> => rowsOf(await readAllPages<Row
 
 /* ── The press ────────────────────────────────────────────────────────────────────────────────── */
 
-const pressKey = (game: RecapGame) => `mwr_${game}`;
-const tvKey = (game: RecapGame) => `mwr_${game}_tv`;
+/** pw_settings takes a key of a-z, 0-9 and _ only. */
+const pressKey = (game: RecapGame) => `mwr_${game.replaceAll("-", "_")}`;
+const tvKey = (game: RecapGame) => `${pressKey(game)}_tv`;
 
 async function readPresses(): Promise<Map<RecapGame, RecapPress>> {
   const { data, error } = await db().from("pw_settings").select("key,value").in("key", RECAP_GAMES.flatMap(game => [pressKey(game), tvKey(game)]));
   if (error) databaseError(error);
   const saved = new Map(((data ?? []) as Row[]).map(row => [str(row.key), (row.value ?? {}) as Row]));
   // A press of mode uji counts only there: Gelanggang Nusantara has no closing time, so a rehearsal would tell the real recap by itself.
-  const uji = saved.size > 0 && (await mainWamSettingsState()).mode === "uji";
+  // One of a practice counts while that lasts, and is wiped with it.
+  const settings = saved.size > 0 ? await mainWamSettingsState() : null, uji = settings?.mode === "uji";
   return new Map(RECAP_GAMES.flatMap(game => {
     const press = saved.get(pressKey(game)), at = str(press?.at), tv = saved.get(tvKey(game));
-    return Number.isFinite(Date.parse(at)) && (uji || press?.mode === "semua") ? [[game, { at, seenAt: str(tv?.press) === at ? str(tv?.at) || null : null }] as const] : [];
+    return Number.isFinite(Date.parse(at)) && (uji || press?.mode === "semua" || (press?.mode === "latihan" && !!settings && practising(settings, game))) ? [[game, { at, seenAt: str(tv?.press) === at ? str(tv?.at) || null : null }] as const] : [];
   }));
 }
 const saveSetting = async (key: string, value: Row, at: string) => {
@@ -89,13 +93,15 @@ async function olympicsDoor(): Promise<RecapDoor> {
   return { phase: olympicsDone(sports) ? "selesai" : sports.some(sport => sport.winners.some(Boolean)) ? "jalan" : "belum", closedAt: null };
 }
 
-/** Whether a game is over, and since when. BNS and Jatim Park follow the rundown: in mode uji their recap can be tried before the day. */
+/** Whether a game is over, and since when. BNS and Jatim Park follow the rundown: in mode uji and in a practice their recap can be tried before the day. */
 async function doorOf(game: RecapGame, now: number): Promise<RecapDoor> {
   if (game === "guess-the-spot") return gtsDoor(now);
   if (game === "karaoke") return karaokeDoor();
   if (game === "olympics") return olympicsDoor();
   const door = photoGameDoor(game === "wahana" ? await wahanaHours(now) : await bingoHours(now), now);
-  return door.phase === "belum" && (await mainWamSettingsState()).mode === "uji" ? { phase: "selesai", closedAt: null, rehearsal: true } : door;
+  if (door.phase !== "belum") return door;
+  const settings = await mainWamSettingsState();
+  return settings.mode === "uji" || practising(settings, game, now) ? { phase: "selesai", closedAt: null, rehearsal: true } : door;
 }
 
 /** The recaps told to the room and still in force, the same for everyone: only a game with a press is asked whether it is still closed. */
@@ -105,9 +111,15 @@ const toldNow = sharedRead(async (): Promise<Map<RecapGame, RecapPress>> => {
   return new Map(kept.flatMap(([game, press]) => (press ? [[game, press] as const] : [])));
 }, 2_000);
 
-/** The games whose recap the phones may show now, with when it was told. A read that fails shows none. */
-export async function recapsOnPhones(now = Date.now()): Promise<Map<RecapGame, string>> {
-  try { return new Map([...(await toldNow())].flatMap(([game, press]) => (now >= phonesFrom(game, press) ? [[game, press.at] as const] : []))); } catch { return new Map(); }
+/** The games whose recap this person's phone may show now, with when it was told; one of a practice only to the penguji. A read that fails shows none. */
+export async function recapsOnPhones(context: MainWamContext, now = Date.now()): Promise<Map<RecapGame, string>> {
+  try {
+    const told = [...(await toldNow())].filter(([game, press]) => now >= phonesFrom(game, press));
+    if (!told.length) return new Map();
+    // Read now: settings a few seconds old may not know of the practice yet that this recap comes from.
+    const settings = context.viewer.tester ? context.settings : await mainWamSettingsState();
+    return new Map(told.flatMap(([game, press]) => (hiddenPractice({ ...context, settings }, game) ? [] : [[game, press.at] as const])));
+  } catch { return new Map(); }
 }
 
 /** A closing longer ago than this is no longer waiting: a rehearsal of days before, or a game nobody told. */
@@ -133,7 +145,7 @@ const waitingCheck = (teams: readonly RecapTeam[]): RecapCheck => {
   const count = teams.reduce((sum, team) => sum + team.waiting, 0);
   return { label: RESULT_WAIT, value: count ? `${count} foto` : "Tidak ada", wait: count > 0 };
 };
-const pointsBy = async (key: "gts" | "bingo" | "wahana"): Promise<Map<string, number>> => new Map((await groupStandings()).map(group => [group.id, group.scores[key]]));
+const pointsBy = async (key: "gts" | "bingo" | "wahana", game: PracticeGame): Promise<Map<string, number>> => new Map((await ((await readPractices())[game] ? practiceStandings() : groupStandings())).map(group => [group.id, group.scores[key]]));
 /** Photos of rides outside the list, approved or waiting; none before their migration. */
 const freePhotos = (venue: "bns" | "jtp1") => all((from, to) => db().from("mw_free_photos").select("id,ride_name,group_id,file_key,status,created_at").eq("venue", venue).in("status", ["sah", "ditinjau"]).order("created_at").order("id").range(from, to));
 const waits = (rows: readonly Row[]) => rows.filter(row => row.status !== "sah").length;
@@ -142,7 +154,7 @@ async function bingoResult(groups: readonly MwGroup[]): Promise<Result> {
   const [cellsR, subs, free, points] = await Promise.all([
     db().from("mw_bingo_cells").select("id,title,row_idx,col_idx").order("row_idx").order("col_idx").limit(16),
     all((from, to) => db().from("mw_bingo_submissions").select("id,cell_id,group_id,file_key,status,reviewed_at,created_at").in("status", ["sah", "ditinjau"]).order("created_at", { ascending: false }).order("id").range(from, to)),
-    freePhotos("bns"), pointsBy("bingo"),
+    freePhotos("bns"), pointsBy("bingo", "night-bingo"),
   ]);
   const cells = rowsOf(cellsR).map(row => ({ id: str(row.id), title: str(row.title), row: num(row.row_idx), col: num(row.col_idx) }));
   const progress = bingoTeams(cells, groups, subs.map(row => ({ cell_id: str(row.cell_id), group_id: str(row.group_id), status: str(row.status), reviewed_at: str(row.reviewed_at) || null, created_at: str(row.created_at) })));
@@ -170,7 +182,7 @@ async function wahanaResult(groups: readonly MwGroup[]): Promise<Result> {
   const [ridesR, subs, free, points] = await Promise.all([
     db().from("mw_wahana_rides").select("id,name").limit(200),
     all((from, to) => db().from("mw_wahana_submissions").select("id,ride_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"]).order("created_at").order("id").range(from, to)),
-    freePhotos("jtp1"), pointsBy("wahana"),
+    freePhotos("jtp1"), pointsBy("wahana", "wahana"),
   ]);
   const name = new Map(rowsOf(ridesR).map(row => [str(row.id), str(row.name)]));
   let total = 0;
@@ -191,7 +203,7 @@ async function wahanaResult(groups: readonly MwGroup[]): Promise<Result> {
 async function gtsResult(groups: readonly MwGroup[]): Promise<Result> {
   const [sessionsR, attempts, points] = await Promise.all([
     db().from("mw_gts_sessions").select("id,title,status").order("sort").limit(50),
-    all((from, to) => db().from("mw_gts_attempts").select("id,employee_id,group_id").not("guessed_spot", "is", null).order("id").range(from, to)), pointsBy("gts"),
+    all((from, to) => db().from("mw_gts_attempts").select("id,employee_id,group_id").not("guessed_spot", "is", null).order("id").range(from, to)), pointsBy("gts", "guess-the-spot"),
   ]);
   const teams = groups.map((group): RecapTeam => {
     const own = attempts.filter(row => row.group_id === group.id), players = new Set(own.map(row => str(row.employee_id))).size;
@@ -290,7 +302,8 @@ export async function announceRecap(game: RecapGame, by: string, now = new Date(
   if (board.told || board.sample) return board;
   if (board.blocked) throw new ServiceError(409, board.blocked);
   const at = now.toISOString();
-  await saveSetting(pressKey(game), { at, by, mode: (await mainWamSettingsState()).mode }, at);
+  const settings = await mainWamSettingsState();
+  await saveSetting(pressKey(game), { at, by, mode: practising(settings, game) ? "latihan" : settings.mode }, at);
   clearShared(game);
   const tell = () => tellPhones(game, at).catch(() => undefined);
   try { after(tell); } catch { await tell(); }
@@ -322,7 +335,7 @@ export async function recapForTv(game: RecapGame, now = new Date()): Promise<Rec
 
 /** The recap for this person, with their own kelompok; null while the phones have to wait. */
 export async function recapView(context: MainWamContext, game: RecapGame, now = Date.now()): Promise<RecapView | null> {
-  if (!(await recapsOnPhones(now)).has(game)) return null;
+  if (!(await recapsOnPhones(context, now)).has(game)) return null;
   const [{ teams, sum, ranking, favorit }, own] = await Promise.all([shared[game](), game === "guess-the-spot" ? ownGuesses(context.viewer.id) : []]);
   return { game, title: RECAP_TITLES[game], headline: recapHeadline(game, sum), team: teams.find(team => team.number === context.viewer.group?.number) ?? null, mine: own, ranking: ranking ?? [], favorit: favorit ?? null };
 }

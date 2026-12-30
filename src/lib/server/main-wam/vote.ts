@@ -201,7 +201,7 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
 
 /** The session open now that this person may vote in and has not yet, for Beranda's card (judged in turns: all the while); one small read while nothing is open. */
 export async function openVoteFor(context: MainWamContext, now: Date): Promise<{ id: string; title: string; closesAt: string | null } | null> {
-  if (outsiderRefusal(context) || !(await lockOf(context.settings, "vote", now.getTime())).open) return null;
+  if (outsiderRefusal(context) || !(await lockOf(context.settings, "vote", context.viewer, now.getTime())).open) return null;
   const read = await readNewColumns(columns => db().from("mw_vote_sessions").select(columns).eq("status", "dibuka").limit(20) as unknown as PromiseLike<Rows>, SESSION_COLUMNS, SETTINGS_COLUMNS);
   if (read.error) return null;
   const open = (read.data ?? []).map(sessionOf).find(session => effectiveStatus(session, now) === "dibuka");

@@ -6,6 +6,7 @@ import {
   type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaSlotRow,
   type WahanaStatus, type WahanaSubmissionRow, type WahanaTierName, type WahanaView,
 } from "@/lib/main-wam/wahana";
+import { triesGame } from "@/lib/main-wam/latihan";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
@@ -43,7 +44,7 @@ const rideOff = () => new ServiceError(409, "Wahana ini sedang dinonaktifkan pan
 const noStorage = () => new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
 const unknownUpload = () => new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
 const closed = { belum: "Slot baru bisa diambil setelah sesi dimulai.", selesai: "Waktu Jatim Park Time Bank Race sudah habis. Slot tidak bisa diambil lagi." };
-const trialOf = (context: MainWamContext) => context.settings.mode === "uji";
+const trialOf = (context: MainWamContext) => triesGame(context, "wahana");
 const slotGone = () => new ServiceError(409, "Slot wahana ini sudah lepas. Ambil slot lagi lalu kirim foto.");
 
 /** Rows, or 503 (menunggu migrasi) / the database's refusal. */

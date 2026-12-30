@@ -11,6 +11,7 @@ import { listEvents } from "../pra-wam/events";
 import { sharedRead } from "../shared-read";
 import { invalidateWamTakeoverCache } from "../wam-takeover-state";
 import { mwFail, mwMissing, mwWaiting } from "./errors";
+import { readPractices } from "./latihan";
 
 /*
  * Main WAM's settings (mw_settings, one row) and its penguji (mw_testers). Read once per request.
@@ -30,15 +31,16 @@ async function wamDates(): Promise<{ startDate: string; endDate: string } | null
 
 async function readSettingsUncached(): Promise<MainWamSettings> {
   if (!isSupabaseConfigured()) return defaultSettings();
-  const [{ data, error }, dates] = await Promise.all([
+  const [{ data, error }, dates, latihan] = await Promise.all([
     createPrivilegedClient().from("mw_settings").select(COLUMNS).eq("id", true).maybeSingle(),
     wamDates(),
+    readPractices(),
   ]);
   if (error) {
     if (mwMissing(error)) return { ...settingsFromRow(null, dates), migrated: false };
     databaseError(error);
   }
-  return settingsFromRow((data ?? null) as SettingsRow | null, dates);
+  return { ...settingsFromRow((data ?? null) as SettingsRow | null, dates), ...(Object.keys(latihan).length ? { latihan } : {}) };
 }
 
 /** The settings as saved, read now (throws on a database failure other than a missing migration): for Admin and whoever writes them back. */
@@ -73,8 +75,8 @@ const sharedSettings = sharedRead(() => shownSettings(readSettingsUncached()));
 async function orDefaults(read: Promise<MainWamSettings>): Promise<MainWamSettings> {
   try { return await read; } catch { return { ...defaultSettings(), modules: appModules(defaultSettings().modules) }; }
 }
-/** After a write: this server shows it at once. */
-function settingsChanged(): void {
+/** After a write, also of a practice (kunci.ts): this server shows it at once. */
+export function settingsChanged(): void {
   sharedSettings.clear();
   invalidateWamTakeoverCache();
 }

@@ -4,6 +4,7 @@ import type { LockedGroup } from "@/lib/main-wam/award-night";
 import { bingoTotal } from "@/lib/main-wam/bingo";
 import { freePoints } from "@/lib/main-wam/foto-bebas";
 import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
+import type { PracticeGame, Practices } from "@/lib/main-wam/latihan";
 import { MANUAL_REASON, olympicsRows } from "@/lib/main-wam/nilai";
 import { isWorkshop } from "@/lib/main-wam/spill";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
@@ -14,6 +15,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwMissing } from "./errors";
 import { allMissions } from "./misi/read";
+import { readPractices } from "./latihan";
 import { karaokeAnnounced, readKaraokeState, readKaraokeVotes } from "./karaoke";
 import { awardState } from "./kunci-skor";
 import { readOlympics } from "./nilai";
@@ -38,6 +40,7 @@ import { voteStandings } from "./vote";
  *   olympics WAM Olympics: the points of juara umum 1 to 3, once every sport has its juara (olympicsRows)
  *   Nilai manual (nilai.ts) stands in for that count, or for the vote of the Workshop, as long as it is filled in
  *   each game also takes the panitia's adjustments of its source; "lain" goes to adjustment
+ * A game in practice (latihan.ts) counts as 0 until its practice is wiped; its adjustments and manual points stay.
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
  * Once Admin locks the scores (kunci-skor.ts), groupStandings answers the ones kept then; only liveStandings goes on counting.
  * Mode demo with no kelompok saved shows the sample kelompok (the only place the sample numbers remain).
@@ -47,7 +50,9 @@ const db = () => createPrivilegedClient();
 type EntryRow = { employee_id: string; points: number | null; kind: string; mission_id: string | null };
 
 /** `missed` is called when a read failed and counted as 0. A table that waits for its migration is not a failure: it is empty. */
-async function standingsUncached(room: boolean, missed: () => void = () => {}): Promise<GroupStanding[]> {
+async function standingsUncached(room: boolean, missed: () => void = () => {}, withPractice = false): Promise<GroupStanding[]> {
+  // Asked for before anything else is read: what a game holds during its practice is no kelompok's points.
+  const practices = withPractice ? {} : readPractices();
   const or = <T,>(value: T) => () => { missed(); return value; };
   const rows = async <T,>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
     try { const { data, error } = await query; if (error && !mwMissing(error)) missed(); return error ? [] : ((data ?? []) as T[]); } catch { missed(); return []; }
@@ -88,17 +93,20 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}): 
     if (sum && points) sum[key] += points;
   };
 
+  const practice: Practices = await practices;
+  const real = <T,>(game: PracticeGame, list: T[]): T[] => (practice[game] ? [] : list);
+
   const gtsTotals = new Map<string, number>();
-  for (const row of gts) if (row.group_id) gtsTotals.set(row.group_id, (gtsTotals.get(row.group_id) ?? 0) + (row.points ?? 0));
+  for (const row of real("guess-the-spot", gts)) if (row.group_id) gtsTotals.set(row.group_id, (gtsTotals.get(row.group_id) ?? 0) + (row.points ?? 0));
   for (const group of groups) add(group.id, "gts", teamAverage(gtsTotals.get(group.id) ?? 0, group.members.length));
-  const sahCells = new Set(bingo.map(row => `${row.group_id}|${row.cell_id}`));
+  const sahCells = new Set(real("night-bingo", bingo).map(row => `${row.group_id}|${row.cell_id}`));
   for (const group of groups) add(group.id, "bingo", bingoTotal(bingoCells.map(cell => ({
     row: Number(cell.row_idx), col: Number(cell.col_idx), points: Number(cell.points ?? 0), status: sahCells.has(`${group.id}|${cell.id}`) ? "sah" as const : "kosong" as const,
   }))));
   const ridePoints = new Map(rides.map(ride => [ride.id, ride.points ?? 0]));
-  for (const key of new Set(wahana.map(row => `${row.group_id}|${row.ride_id}`))) { const [group, ride] = key.split("|"); add(group, "wahana", ridePoints.get(ride)); }
-  for (const group of groups) for (const [venue, key] of [["bns", "bingo"], ["jtp1", "wahana"]] as const) {
-    add(group.id, key, freePoints(freeSah.filter(row => row.group_id === group.id && row.venue === venue).map(row => row.ride_key)));
+  for (const key of new Set(real("wahana", wahana).map(row => `${row.group_id}|${row.ride_id}`))) { const [group, ride] = key.split("|"); add(group, "wahana", ridePoints.get(ride)); }
+  for (const group of groups) for (const [venue, key, game] of [["bns", "bingo", "night-bingo"], ["jtp1", "wahana", "wahana"]] as const) {
+    add(group.id, key, freePoints(real(game, freeSah).filter(row => row.group_id === group.id && row.venue === venue).map(row => row.ride_key)));
   }
 
   // A Misi kelompok counts once per kelompok, in full (its highest entry); what the members earn alone counts as their average.
@@ -118,8 +126,8 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}): 
 
   // Karaoke Night: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
   const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: karaokeBodWeight(karaokeState?.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
-  if (announced) for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
-  for (const [group, points] of votes) add(group, "vote", points);
+  if (announced) for (const [group, points] of karaokePoints(real("karaoke", karaokeVotes), karaokeSettings)) add(group, "karaoke", points);
+  for (const [group, points] of real("vote", [...votes])) add(group, "vote", points);
 
   if (olympics && !typed(adjustments, "olympics")) for (const row of olympicsRows({ groups, ...olympics })) add(row.id, "olympics", row.points);
 
@@ -138,6 +146,9 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}): 
 
 /** The points as they are counted right now, also while the scores are locked (Admin compares the two). */
 export const liveStandings = cache(() => standingsUncached(false));
+
+/** The points with those of a practice: for its own recap, which only the penguji and the panitia see. */
+export const practiceStandings = cache(() => standingsUncached(true, undefined, true));
 
 /** The locked scores with the members as they are now. */
 async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupStanding[]> {

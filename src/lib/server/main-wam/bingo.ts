@@ -7,6 +7,7 @@ import {
 } from "@/lib/main-wam/bingo";
 import type { VerifierResult } from "@/lib/main-wam/misi/verify";
 import { SAMPLE_BINGO_CELLS } from "@/lib/main-wam/sample-v2";
+import { triesGame } from "@/lib/main-wam/latihan";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { dayClock } from "@/lib/main-wam/panitia/format";
 import { wibClock } from "@/lib/main-wam/layar";
@@ -161,7 +162,7 @@ export async function bingoBoard(context: MainWamContext): Promise<BingoBoard> {
   return { mode: "nyata", group: realGroup, cells: withPlaces(boardCells(cells, subs, settings.maxRetries), places), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours, trial: isTrial(context) };
 }
 
-const isTrial = (context: MainWamContext) => context.settings.mode === "uji";
+const isTrial = (context: MainWamContext) => triesGame(context, "night-bingo");
 
 /** After a square turned sah: when it was the kelompok's last one, everyone concerned hears it. Never in the way of the approval. */
 async function tellWhenFull(groupId: string, now: number): Promise<void> {

@@ -21,7 +21,7 @@ export const metadata = { title: "Kerjakan misi · WAM", robots: { index: false 
 export default async function DoMissionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const context = await requireActionPage("misi", mainWamPath.missionDo(id));
-  if ((await lockOf(context.settings, "misi")).guide) redirect(mainWamPath.missions);
+  if ((await lockOf(context.settings, "misi", context.viewer)).guide) redirect(mainWamPath.missions);
   const { settings, ...view } = await loadMisi(context, new Date());
   void settings;
   const item = view.items.find(candidate => candidate.id === id);

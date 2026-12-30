@@ -215,7 +215,8 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, locks: await allLocks(await readMainWamSettingsNow()), groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
+  const settings = await readMainWamSettingsNow();
+  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, locks: await allLocks(settings), testing: settings.mode === "uji", groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";

@@ -85,8 +85,8 @@ describe("the gate's cost per request (S5)", () => {
     expect(tables).not.toContain("employees");
     // Before: 15 queries in 6 rounds (the room, every name and photo). Now: settings + the WAM dates, the session
     // (account with its roles) with the penguji list and Panitia WAM (20 Nov 2026) beside it, then the kelompok.
-    expect(tables.sort()).toEqual(["mw_groups", "mw_settings", "mw_testers", "pw_accounts", "pw_event_staff", "pw_events"]);
-    expect(queries).toBe(6);
+    expect(tables.sort()).toEqual(["mw_groups", "mw_latihan", "mw_settings", "mw_testers", "pw_accounts", "pw_event_staff", "pw_events"]);
+    expect(queries).toBe(7);
     expect(rounds).toBeLessThanOrEqual(3);
   });
 

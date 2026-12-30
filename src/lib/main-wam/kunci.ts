@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { practiceInputSchema, practiceText, type Practice } from "./latihan";
 import { LAYAR_GAMES, LAYAR_TITLES } from "./layar";
 import { clock, dayClock } from "./panitia/format";
 
@@ -30,8 +31,10 @@ export type GameLock = {
   /** Participants get the guide and nothing of the game. A photo game that has begun keeps its board, read only. */
   guide: boolean;
   hours: LockHours | null;
-  /** Open only because the app is in mode uji: participants would find it closed now. */
+  /** Open only for whoever tries it, in mode uji or a practice: participants would find it closed now. */
   trial: boolean;
+  /** The practice going on, for the penguji in it and the panitia's panel; never told to a participant. */
+  practice?: Practice;
 };
 
 /** The photo games also shut when their session ends. The others run late with the evening and end by the panitia's own button. */
@@ -51,8 +54,8 @@ export function pressInForce(press: LockPress | null | undefined, hours: LockHou
   return at >= Date.parse(hours.endsAt) || (now < Date.parse(hours.startsAt) && now - at < EARLY_OPEN_MS) ? press : null;
 }
 
-export function gameLock(game: LockGame, input: { press?: LockPress | null; hours: LockHours | null; now: number; trial: boolean }): GameLock {
-  const { hours, now, trial } = input;
+export function gameLock(game: LockGame, input: { press?: LockPress | null; hours: LockHours | null; now: number; trial: boolean; practice?: Practice }): GameLock {
+  const { hours, now, trial, practice } = input;
   const choice = pressInForce(input.press, hours, now)?.state ?? "jadwal";
   const started = !!hours && now >= Date.parse(hours.startsAt), ends = ENDS_WITH_SESSION.includes(game);
   const closed = choice === "kunci" ? "panitia"
@@ -61,9 +64,10 @@ export function gameLock(game: LockGame, input: { press?: LockPress | null; hour
     : !started ? "belum"
     : ends && now >= Date.parse(hours.endsAt) ? "selesai"
     : null;
-  const tried = trial && closed !== null && closed !== "panitia";
+  // Kunci holds in mode uji, but a practice is asked for by name and leaves the participants locked out.
+  const tried = closed !== null && (!!practice || (trial && closed !== "panitia"));
   const open = !closed || tried;
-  return { game, choice, open, reason: tried ? null : closed, guide: !open && !(ends && started), hours, trial: tried };
+  return { game, choice, open, reason: tried ? null : closed, guide: !open && !(ends && started), hours, trial: tried, ...(practice ? { practice } : {}) };
 }
 
 /** When a game that waits for its session opens by itself; null when only the panitia can open it. */
@@ -113,7 +117,8 @@ export const LOCK_CHOICE_LABELS: Record<LockChoice, string> = { kunci: "Kunci", 
 export const LOCK_DONE: Record<LockChoice, string> = { kunci: "dikunci", jadwal: "ikut jadwal", buka: "dibuka" };
 
 /** One or two sentences under a game: what participants find now, and what happens by itself. */
-export function lockText({ game, choice, open, reason, hours, trial }: GameLock, now: Date = new Date()): string {
+export function lockText({ game, choice, open, reason, hours, trial, practice }: GameLock, now: Date = new Date()): string {
+  if (practice) return practiceText(practice, now);
   if (choice === "kunci") return "Dikunci panitia sampai dibuka lagi. Peserta hanya bisa membaca cara mainnya.";
   if (trial) return `Penguji bisa mencoba. Untuk peserta, ${hours ? (now.getTime() < Date.parse(hours.startsAt) ? `terbuka sendiri ${dayClock(hours.startsAt, now)}` : "waktunya sudah habis") : "terkunci sampai panitia membukanya"}.`;
   if (reason === "belum") return `Terbuka sendiri ${dayClock(hours!.startsAt, now)}.`;
@@ -124,11 +129,13 @@ export function lockText({ game, choice, open, reason, hours, trial }: GameLock,
   return open && ENDS_WITH_SESSION.includes(game) ? `Tutup sendiri jam ${clock(hours!.endsAt)}.` : "Terbuka sejak sesinya mulai, sampai dikunci panitia.";
 }
 
-export function lockAsk(game: LockGame, choice: LockChoice): { title: string; body: string; confirmLabel: string } {
+/** `practice`: one goes on in this game, and Buka ends it. */
+export function lockAsk(game: LockGame, choice: LockChoice, practice = false): { title: string; body: string; confirmLabel: string } {
   const name = LOCK_TITLES[game];
-  if (choice === "buka") return { title: `Buka ${name}?`, body: "Semua peserta bisa masuk sekarang, walau belum waktunya.", confirmLabel: "Buka" };
+  if (choice === "buka") return { title: `Buka ${name}?`, body: `Semua peserta bisa masuk sekarang, walau belum waktunya.${practice ? " Latihannya selesai dan hasil latihan dihapus." : ""}`, confirmLabel: "Buka" };
   if (choice === "kunci") return { title: `Kunci ${name}?`, body: "Peserta tidak bisa main sampai dibuka lagi. Hasil yang sudah masuk tetap tersimpan.", confirmLabel: "Kunci" };
   return { title: `${name} ikut jadwal?`, body: game === "misi" ? "Tiap misi kembali terbuka dan tertutup menurut jamnya sendiri." : "Game terbuka saat sesinya di Agenda dimulai. Tanpa sesi, game tetap terkunci.", confirmLabel: "Ikut jadwal" };
 }
 
-export const lockInputSchema = z.object({ game: z.enum(LOCK_GAMES), choice: z.enum(LOCK_CHOICES) }).strict();
+export const lockInputSchema = z.union([z.object({ game: z.enum(LOCK_GAMES), choice: z.enum(LOCK_CHOICES) }).strict(), practiceInputSchema]);
+export type LockInput = z.infer<typeof lockInputSchema>;

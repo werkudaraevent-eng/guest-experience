@@ -9,6 +9,7 @@ import type { ModuleSwitches, SpillSettings } from "@/lib/main-wam/types";
 import { effectiveStatus, VOTE_POINTS_MAX } from "@/lib/main-wam/vote";
 import { createPrivilegedClient } from "../supabase/admin";
 import { readKaraokeState } from "./karaoke";
+import { readPractices } from "./latihan";
 import { allMissions } from "./misi/read";
 import { readOlympics } from "./nilai";
 import { readPointRules } from "./poin";
@@ -44,7 +45,7 @@ async function trainGames(): Promise<TeamPointSources["train"]> {
 /** `spill`: while it is closed, the Workshop's vote is left out here as it is in Vote (spill.ts). */
 export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSettings): Promise<TeamPointSources> {
   const now = new Date();
-  const [cells, rides, karaoke, votes, missions, { rules }, train, olympics, free] = await Promise.all([
+  const [cells, rides, karaoke, votes, missions, { rules }, train, olympics, free, practice] = await Promise.all([
     rows(db().from("mw_bingo_cells").select("row_idx,col_idx,points").limit(16)),
     rows(db().from("mw_wahana_rides").select("points").eq("active", true).limit(500)),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
@@ -54,6 +55,8 @@ export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSet
     trainGames(),
     readOlympics().catch(() => null),
     Promise.resolve(db().from("mw_free_photos").select("id").limit(1)).then(({ error }) => !error, () => false),
+    // A vote opened in a practice is still under wraps for everyone else.
+    readPractices(),
   ]);
   const missionPoints = (team: boolean) => rangeOf(missions.filter(mission => mission.active && (mission.scope === "kelompok") === team).map(mission => mission.points));
   return {
@@ -61,7 +64,7 @@ export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSet
     rides: rangeOf(rides.map(row => num(row.points))),
     free: free ? { points: FREE_POINTS, max: FREE_MAX } : null,
     karaoke: karaoke?.include_standings === false ? null : { max: 100 * KARAOKE_POINTS_PER_SCORE, bodWeight: karaokeBodWeight(karaoke?.bod_weight_pct) },
-    votes: votes.filter(session => session.settings.standings && !spillHidesVote({ title: session.title, status: effectiveStatus(session, now) }, spill)).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
+    votes: votes.filter(session => session.settings.standings && !spillHidesVote({ title: session.title, status: practice.vote ? "menunggu" : effectiveStatus(session, now) }, spill)).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
     olympics: olympics?.points[0] ? olympics.points : null,
     missionTeam: missionPoints(true),
     missionOwn: missionPoints(false),

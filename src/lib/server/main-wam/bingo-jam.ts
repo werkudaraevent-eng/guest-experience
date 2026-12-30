@@ -2,6 +2,7 @@ import "server-only";
 import { BINGO_SCHEDULE, type BingoHours } from "@/lib/main-wam/bingo";
 import { gameOfSession, type SessionGame } from "@/lib/main-wam/games";
 import { pressInForce, type LockHours } from "@/lib/main-wam/kunci";
+import { practising } from "@/lib/main-wam/latihan";
 import { isLive, sessionEnd } from "@/lib/main-wam/rundown";
 import { shownSessions } from "./read";
 import { readMainWamSettings } from "./settings";
@@ -16,9 +17,11 @@ export async function gameHours(key: SessionGame["key"]): Promise<{ startsAt: st
   }
 }
 
-/** The panitia's press from Kunci game as the photo games read it, or null: the hours decide. */
+/** The panitia's press from Kunci game as the photo games read it, or null: the hours decide. In a practice Kunci keeps only the participants out, at the door (lockOf). */
 async function gateOf(game: "night-bingo" | "wahana", hours: LockHours, now: number): Promise<BingoHours["gate"]> {
-  const press = pressInForce((await readMainWamSettings()).moduleConfig?.kunci?.[game], hours, now);
+  const settings = await readMainWamSettings();
+  if (practising(settings, game, now)) return null;
+  const press = pressInForce(settings.moduleConfig?.kunci?.[game], hours, now);
   return press && { state: press.state === "buka" ? "buka" : "tutup", at: press.at };
 }
 

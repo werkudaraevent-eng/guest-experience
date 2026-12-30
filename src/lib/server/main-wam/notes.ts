@@ -5,6 +5,7 @@ import { announcementKind, notePushDelivery, notePushTopic, noteTone } from "@/l
 import { linkFromStore, linkToStore } from "@/lib/main-wam/note-link";
 import { noteHash } from "@/lib/main-wam/peserta/notifications";
 import { chosenLabel, type DeliveryResult } from "@/lib/main-wam/panitia/recipients";
+import { gameOfLink, practiceTitle } from "@/lib/main-wam/latihan";
 import { NOTE_KIND } from "@/lib/main-wam/rows";
 import { isTakeoverActive, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import type { AnnouncementAudience, MainWamSettings, MwNotification, NoteKind, NoteTone, PinnedNote } from "@/lib/main-wam/types";
@@ -18,6 +19,7 @@ import { HIDDEN_AUDIENCE_LABEL } from "@/lib/main-wam-visibility";
 import { mainWamHidden } from "../main-wam-visibility";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing } from "./errors";
+import { readPractices } from "./latihan";
 import { mainWamEventPeople } from "./people";
 import { readMainWamSettingsNow, testerIds } from "./settings";
 
@@ -48,6 +50,20 @@ export async function mainWamAudience(settings?: MainWamSettings): Promise<strin
   if (mode === "semua" && !hidden) return [...people.accounts];
   const listed = await testerIds();
   return people.accounts.filter(id => listed.has(id) || people.panitia.has(id));
+}
+
+/** The penguji and Panitia WAM: who hears of a practice, and nobody else. */
+export async function practiceAudience(): Promise<string[]> {
+  const [people, listed] = await Promise.all([mainWamEventPeople(), testerIds()]);
+  return people.accounts.filter(id => listed.has(id) || people.panitia.has(id));
+}
+/**
+ * Whether this is the app's own news of a game in practice (kind kuis: opened, finished, its recap). What the panitia write themselves always goes where they send it.
+ * One that is over and not wiped yet still counts, so its last news never reaches the participants.
+ */
+async function ofPractice({ kind, link }: NoteInput): Promise<boolean> {
+  const game = kind === "kuis" && link ? gameOfLink(link) : null;
+  return !!game && !!(await readPractices())[game];
 }
 
 /** Who an announcement's audience means now, within Main WAM's audience. */
@@ -109,16 +125,18 @@ export async function sendMainWamNote(input: NoteInput): Promise<number> {
  * The same, and what reached the phones when `awaitPush` is set (else `delivery` is null: the push
  * goes after the response). `delivery.sent` and friends count phones, `withoutPhone` the people with none.
  */
-export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
-  const settings = await readMainWamSettingsNow();
-  const [resolved, within, eventId, hidden] = await Promise.all([
+export async function sendMainWamNoteDetailed(sent: NoteInput): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
+  const [settings, practice] = await Promise.all([readMainWamSettingsNow(), ofPractice(sent)]);
+  const input = practice ? { ...sent, title: practiceTitle(sent.title) } : sent;
+  const [resolved, within, eventId, hidden, trying] = await Promise.all([
     "audience" in input.to ? resolveAudience(input.to.audience, settings) : { ids: input.to.people, label: input.to.label, dropped: 0 },
     "audience" in input.to ? null : mainWamAudience(settings).then(ids => new Set(ids)),
     // No recipients is said first (422); the missing event only matters when there are some.
     wamEventId().catch((error: unknown) => ({ error })),
     mainWamHidden(),
+    practice ? practiceAudience().then(ids => new Set(ids)) : null,
   ]);
-  const ids = resolved.ids.filter(id => id !== input.except && (!within || within.has(id)));
+  const ids = resolved.ids.filter(id => id !== input.except && (!within || within.has(id)) && (!trying || trying.has(id)));
   if (!ids.length) throw new ServiceError(422, "Belum ada penerima untuk pilihan ini.");
   if (typeof eventId !== "string") throw eventId.error;
   const { data, error } = await db().from("pw_announcements")

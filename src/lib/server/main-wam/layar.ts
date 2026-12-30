@@ -349,7 +349,7 @@ export async function liveGames(): Promise<LayarGame[]> {
 
 /** Whether this person may open a game's Lihat live: once it is switched on and the game is not locked, and whoever runs the game always. */
 export async function mayWatchLive(context: MainWamContext, game: LayarGame): Promise<boolean> {
-  return moduleAllows(context.viewer, "lapangan", context.settings.modules) || ((await liveGames()).includes(game) && !(await lockOf(context.settings, game)).guide);
+  return moduleAllows(context.viewer, "lapangan", context.settings.modules) || ((await liveGames()).includes(game) && !(await lockOf(context.settings, game, context.viewer)).guide);
 }
 
 /** The panitia's switch of one game; the other games stay as they are. */

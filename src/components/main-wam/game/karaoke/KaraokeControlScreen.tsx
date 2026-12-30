@@ -359,7 +359,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
         {view.canReset && (
           <section className={css.card}>
             <h2 className={css.heading}>Uji coba</h2>
-            <p className={css.body}>Kembalikan Karaoke ke awal supaya bisa diuji lagi. Tombol ini hanya ada selama mode uji.</p>
+            <p className={css.body}>Kembalikan Karaoke ke awal supaya bisa diuji lagi. Tombol ini hanya ada selama mode uji atau latihan.</p>
             <Button block variant="danger-outline" icon={<RotateCcw />} disabled={busy} onClick={() => setResetting(true)}>Reset Karaoke</Button>
           </section>
         )}

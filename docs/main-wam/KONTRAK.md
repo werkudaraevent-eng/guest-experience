@@ -1342,6 +1342,17 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Panitia** tidak bisa membuka vote, penilaian Karaoke, Game di kereta, atau lobi kuis selama gamenya terkunci (409), karena pembukaan mengirim notifikasi ke semua orang. Buka otomatis Game di kereta menunggu kuncinya terbuka.
 - Layar yang sedang terbuka berganti sendiri (`LockWatch`): paling lama 20 detik untuk yang menunggu, 60 detik untuk yang sedang main. Server sudah menolak lebih dulu.
 
+## Mode latihan: penguji mencoba game saat aplikasi sudah terbuka (30 Des 2026, permintaan pemilik)
+
+- **Untuk apa**: di mode `semua`, penguji (`mw_testers`) dan Panitia WAM mencoba satu game yang masih tertutup untuk peserta, dengan data asli tetap utuh. Tombol "Mulai latihan" dan "Selesaikan latihan" ada di Monitoring → Kunci game (hak `kelola`) dan Admin → Game dan WLM, satu per game. Berlaku untuk Game di kereta, Karaoke, BNS, Time Bank Race, Vote, dan Kuis live. Misi tidak ikut: misi punya jam sendiri dan hasilnya tersimpan di tabel poin acara. Gelanggang juga tidak.
+- **Kunci tidak berubah**: `lockOf(settings, game)` selalu menjawab keadaan peserta; hanya `lockOf(settings, game, viewer)` untuk penguji yang terbuka, juga saat gamenya ditekan Kunci. Peserta tetap mendapat panduan dan 423, dan tidak ada tanda latihan di Beranda, Agenda, Klasemen, Mozaik, atau kabarnya.
+- **Mulai** ditolak di mode `uji`, saat game terbuka untuk peserta, saat sesinya kurang dari satu jam lagi, atau saat gamenya sudah punya jawaban, foto, atau suara (`MW_LATIHAN_ISI`). Jadi semua yang ada di game itu selama latihan pasti buatan latihan.
+- **Selesai**: ditekan panitia, 30 menit sebelum sesi, paling lama 12 jam, atau saat Buka ditekan. Yang habis waktunya dihapus oleh permintaan pertama sesudahnya. `mw_latihan_selesai` menyalin semua baris ke `mw_latihan.saved`, menghapusnya, dan mengembalikan game (jadwal buka otomatis, urutan Karaoke, status vote, sesi kuis) seperti sebelum latihan, dalam satu transaksi. Baris yang dibuat sejak peserta bisa masuk tidak pernah dihapus, walau dipanggil terlambat. Susunan Karaoke dan sesi kuis yang diubah selama latihan ikut kembali; soal dan pertanyaan tidak.
+- **Satu daftar**: `mw_latihan_targets()` (migrasi `202612300030`). Fitur baru yang menyimpan hasil sebuah game menambah tabelnya di sana.
+- **Kabar**: notifikasi buatan aplikasi (jenis `kuis`) yang tautannya menuju game yang sedang latihan hanya sampai ke penguji dan Panitia WAM, dengan judul "Latihan: ..." (`notes.ts`). Bunyi dan getarnya sama. Pengumuman yang ditulis panitia sendiri tetap ke penerima yang dipilih.
+- **Poin**: `klasemen.ts` menghitung game yang sedang latihan sebagai 0. Rekap latihan memakai `practiceStandings` dan hanya terlihat penguji dan panitia. Tautan TV sebuah game menampilkan latihannya, jadi jangan dibuka di layar yang dilihat peserta.
+- Tanpa migrasinya aplikasi berjalan seperti biasa, dan tombol Mulai latihan menjawab menunggu pembaruan sistem.
+
 - **Dresscode (slide pemilik, 30 Des 2026):** kartu "Outfit highlights" (`DRESSCODE_DAYS`: Retro 90s, Sporty, Wastra Couture, Nuansa putih; kegiatan lain `DRESSCODE_OTHER` bebas) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.
 
 ## Penutup game: hasil, rekap, dan Umumkan rekap (30 Des 2026, permintaan pemilik)
@@ -1353,7 +1364,7 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **TV** menampilkan jumlah bersama dan satu foto per kelompok: tanpa poin, nilai, atau peringkat. **HP** menampilkan kelompoknya sendiri; peringkat hanya di Karaoke (sesudah podium) dan Gelanggang (tabel medali).
 - **Peserta membukanya** di `game/{game}/rekap`: dari notifikasi, kartu Beranda sampai tengah malam, Detail sesi, dan layar gamenya. Rekap tetap terbuka walau gamenya dikunci lagi sesudah selesai, jadi halamannya tidak menanyakan `lockOf`; `recapView` menahannya sampai diumumkan. Navigator WAM tidak melihatnya.
 - **Membuka game lagi** menyembunyikan rekapnya, dan sesudah tutup perlu diumumkan lagi. **Tarik kembali** menghapus tekanannya; notifikasi yang sudah terkirim tidak bisa ditarik.
-- **Simpanan**: `pw_settings` `mwr_{game}` (tekanan panitia) dan `mwr_{game}_tv` (kapan TV pertama membacanya), tanpa migrasi. Isi rekap selalu dihitung dari data gamenya. Mode `uji`: BNS dan Time Bank Race bisa dicoba sebelum harinya, dan hanya penguji yang menerimanya. Tekanan menyimpan modenya: tekanan mode `uji` tidak berlaku sesudah aplikasi dibuka untuk semua.
+- **Simpanan**: `pw_settings` `mwr_{game}` (tekanan panitia) dan `mwr_{game}_tv` (kapan TV pertama membacanya), tanpa migrasi. Tanda hubung di nama game menjadi garis bawah (`mwr_night_bingo`), karena `pw_settings` menolak kunci dengan tanda hubung. Isi rekap selalu dihitung dari data gamenya. Mode `uji`: BNS dan Time Bank Race bisa dicoba sebelum harinya, dan hanya penguji yang menerimanya. Tekanan menyimpan modenya: tekanan mode `uji` tidak berlaku sesudah aplikasi dibuka untuk semua.
 
 ## Bonus rasa syukur: jawaban AI dan posting beruntun (30 Des 2026, permintaan pemilik)
 

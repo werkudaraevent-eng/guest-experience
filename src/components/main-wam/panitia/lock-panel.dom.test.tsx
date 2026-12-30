@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameGuideScreen } from "@/components/main-wam/game/kunci/GameGuideScreen";
 import { ToastProvider } from "@/components/main-wam/ui";
-import { gameLock, LOCK_GAMES, sampleLocks } from "@/lib/main-wam/kunci";
+import { gameLock, LOCK_GAMES, LOCK_TITLES, sampleLocks } from "@/lib/main-wam/kunci";
 import { mainWamApi } from "@/lib/routes";
 
 /* Kunci game: the panitia's list, and what a participant sees while a game is locked. */
@@ -34,6 +34,30 @@ describe("the panitia's list", () => {
     fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Buka Vote?" })).getByRole("button", { name: "Buka" }));
     await waitFor(() => expect(within(vote).getByText("Terbuka")).toBeTruthy());
     expect(request).toHaveBeenCalledWith(mainWamApi.locksControl, { method: "PUT", json: { game: "vote", choice: "buka" } });
+  });
+
+  it("starts a practice after a question, says participants still find it locked, and ends it again", async () => {
+    draw();
+    const vote = screen.getByRole("region", { name: "Vote" });
+    expect(within(screen.getByRole("region", { name: LOCK_TITLES.misi })).queryByRole("button", { name: "Mulai latihan" })).toBeNull();
+    const practice = { at: "2027-01-01T00:00:00Z", until: "2099-01-01T00:00:00Z" };
+    request.mockResolvedValueOnce({ data: { locks: sampleLocks().map(lock => (lock.game === "vote" ? { ...lock, practice } : lock)) }, message: "Latihan Vote dimulai." });
+    fireEvent.click(within(vote).getByRole("button", { name: "Mulai latihan" }));
+    const ask = await screen.findByRole("alertdialog", { name: "Mulai latihan Vote?" });
+    expect(within(ask).getByText(/Peserta lain tetap melihat game terkunci/)).toBeTruthy();
+    fireEvent.click(within(ask).getByRole("button", { name: "Mulai latihan" }));
+    const end = await within(vote).findByRole("button", { name: "Selesaikan latihan" });
+    expect(request).toHaveBeenCalledWith(mainWamApi.locksControl, { method: "PUT", json: { game: "vote", latihan: true } });
+    request.mockResolvedValueOnce({ data: { locks: sampleLocks() }, message: "Latihan Vote selesai." });
+    fireEvent.click(end);
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Selesaikan latihan Vote?" })).getByRole("button", { name: "Selesai" }));
+    expect(await within(vote).findByRole("button", { name: "Mulai latihan" })).toBeTruthy();
+    expect(request).toHaveBeenLastCalledWith(mainWamApi.locksControl, { method: "PUT", json: { game: "vote", latihan: false } });
+  });
+
+  it("offers no practice in mode uji", () => {
+    draw(true);
+    expect(screen.queryByRole("button", { name: "Mulai latihan" })).toBeNull();
   });
 
   it("says in mode uji how to see a locked screen", () => {

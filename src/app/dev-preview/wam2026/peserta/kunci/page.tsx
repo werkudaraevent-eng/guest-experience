@@ -12,7 +12,7 @@ import { Frame } from "../Frame";
 
 export const dynamic = "force-dynamic";
 
-/** The locked games (404 in production): ?g=guess-the-spot|karaoke|night-bingo|wahana|vote|misi|kuis, &kunci=1 when the panitia locked it; ?g=panel: Kunci game as the panitia see it; ?g=<a game with a recap>&rekap=1|tunggu: its recap, or the page before it is told. */
+/** The locked games (404 in production): ?g=guess-the-spot|karaoke|night-bingo|wahana|vote|misi|kuis, &kunci=1 when the panitia locked it; ?g=panel: Kunci game as the panitia see it, &latihan=1 with a practice going on; ?g=<a game with a recap>&rekap=1|tunggu: its recap, or the page before it is told. */
 export default async function PreviewLocks({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -25,6 +25,6 @@ export default async function PreviewLocks({ searchParams }: { searchParams: Pro
     press: params.kunci || game === "misi" ? { state: "kunci", at: now.toISOString() } : null,
   });
   return <Frame path={game === "misi" ? mainWamPath.missions : game === "kuis" ? mainWamPath.quiz("contoh") : game ? mainWamPath.game(game) : mainWamPath.locksManage} now={now} lang={previewLang(params)}>
-    {lock ? <GameGuideScreen lock={lock} /> : <ScreenContent><LockPanel initial={sampleLocks()} testing={false} preview /></ScreenContent>}
+    {lock ? <GameGuideScreen lock={lock} /> : <ScreenContent><LockPanel initial={sampleLocks().map(item => (params.latihan && item.game === "vote" ? { ...item, practice: { at: now.toISOString(), until: "2027-01-05T17:30:00+07:00" } } : item))} testing={false} preview /></ScreenContent>}
   </Frame>;
 }

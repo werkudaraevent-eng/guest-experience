@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** GET: the games that show only their guide now, so an open screen swaps when one is opened or locked. */
 export async function GET() {
   return handle(async () => {
-    const { settings } = await requireMainWamApi({ readOnly: true });
-    return success({ locked: await lockedGames(settings) }, "");
+    const { settings, viewer } = await requireMainWamApi({ readOnly: true });
+    return success({ locked: await lockedGames(settings, viewer) }, "");
   });
 }

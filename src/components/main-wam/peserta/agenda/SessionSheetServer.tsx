@@ -52,9 +52,9 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const mapLink = found ? (found.kind === "peta" ? { href: mainWamPath.map({ place: found.placeId }), external: false } : { href: found.url, external: true }) : null;
   const agenda = behind ? await loadAgenda(context, tab, now) : null;
   const game = gameOfSession(data.view);
-  const gameLocked = !!game && (await lockOf(context.settings, game.key)).guide;
+  const gameLocked = !!game && (await lockOf(context.settings, game.key, context.viewer)).guide;
   const played = isOlympicsSession(data.view.title) ? "olympics" : game?.key;
-  const recap = isRecapGame(played) && !isNavigator(context.viewer) && (await recapsOnPhones()).has(played) ? played : null;
+  const recap = isRecapGame(played) && !isNavigator(context.viewer) && (await recapsOnPhones(context)).has(played) ? played : null;
   // Kiriman spesial: the Award Night session links to the invitation once it reached this person.
   const awardNight = isAwardNight(data.view.title);
   const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
