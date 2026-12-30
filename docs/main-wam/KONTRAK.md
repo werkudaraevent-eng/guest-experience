@@ -1354,3 +1354,8 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Peserta membukanya** di `game/{game}/rekap`: dari notifikasi, kartu Beranda sampai tengah malam, Detail sesi, dan layar gamenya. Rekap tetap terbuka walau gamenya dikunci lagi sesudah selesai, jadi halamannya tidak menanyakan `lockOf`; `recapView` menahannya sampai diumumkan. Navigator WAM tidak melihatnya.
 - **Membuka game lagi** menyembunyikan rekapnya, dan sesudah tutup perlu diumumkan lagi. **Tarik kembali** menghapus tekanannya; notifikasi yang sudah terkirim tidak bisa ditarik.
 - **Simpanan**: `pw_settings` `mwr_{game}` (tekanan panitia) dan `mwr_{game}_tv` (kapan TV pertama membacanya), tanpa migrasi. Isi rekap selalu dihitung dari data gamenya. Mode `uji`: BNS dan Time Bank Race bisa dicoba sebelum harinya, dan hanya penguji yang menerimanya. Tekanan menyimpan modenya: tekanan mode `uji` tidak berlaku sesudah aplikasi dibuka untuk semua.
+
+## Bonus rasa syukur: jawaban AI dan posting beruntun (30 Des 2026, permintaan pemilik)
+
+- **Jawaban AI**: jatahnya 1.000 token (dulu 120, termasuk "berpikir" model), dan skornya tetap terbaca walau alasannya terpotong. Jawaban tanpa skor dan skor di bawah batas dicatat di log server (`[poin] rasa syukur`), tanpa isi statusnya.
+- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 1 menit tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.

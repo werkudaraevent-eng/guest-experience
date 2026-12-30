@@ -3,7 +3,7 @@ import { cache } from "react";
 import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
-  carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
+  carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
   NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
@@ -90,17 +90,35 @@ export async function momenPointsNow(employeeId: string, now = new Date()): Prom
   return { points: earns ? rules.momenPoints : 0, nextAt: earns ? null : momenNextAt(last, rules)?.toISOString() ?? null, gratitudeMax: rules.gratitudeMax };
 }
 
+/** The score in the AI's answer, also when its reason is cut off; null when there is none. */
+function gratitudeScoreIn(text: string): number | null {
+  const value = Number(text.match(/"skor"\s*:\s*"?(\d{1,3}(?:\.\d+)?)/)?.[1] ?? NaN);
+  return Number.isFinite(value) ? Math.min(100, Math.round(value)) : null;
+}
+
 /** The AI's 0 to 100 for how much gratitude the status shows; null when it cannot tell (no provider, switched off). */
 async function gratitudeScore(caption: string): Promise<{ score: number; threshold: number } | null> {
   const config = await loadAiPrompt("momen_gratitude");
   if (!config.enabled) return null;
-  const answer = await askAssistant({ instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 120 });
+  // The model's thinking counts toward maxOutputTokens, so a small cap can cut the answer off (it was 120, and no bonus was kept).
+  const answer = await askAssistant({ instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 1_000 });
   if (!answer.ok) return null;
+  const score = gratitudeScoreIn(answer.text);
+  // The logs never hold the status itself, only what became of it.
+  if (score === null) { console.warn(`[poin] rasa syukur: jawaban AI tanpa skor (${answer.model}, ${answer.text.length} huruf)`); return null; }
+  if (score < config.reviewPct) console.info(`[poin] rasa syukur: skor ${score} di bawah batas ${config.reviewPct}`);
+  return { score, threshold: config.reviewPct };
+}
+
+/** The person sends Timeline posts too fast for the bonus (gratitudeBurst). When the photos cannot be read, the bonus goes on. */
+async function inGratitudeBurst(employeeId: string, photoId: string): Promise<boolean> {
   try {
-    const parsed = JSON.parse(answer.text.match(/\{[\s\S]*\}/)?.[0] ?? "") as { skor?: unknown };
-    const score = typeof parsed.skor === "number" ? Math.max(0, Math.min(100, Math.round(parsed.skor))) : null;
-    return score === null ? null : { score, threshold: config.reviewPct };
-  } catch { return null; }
+    const { data, error } = await db().from("mw_photos").select("id,created_at").eq("owner_id", employeeId).eq("instan", false).order("created_at", { ascending: false }).limit(30);
+    if (error) return false;
+    const rows = (data ?? []) as { id: string; created_at: string }[];
+    const own = rows.find(row => row.id === photoId);
+    return own ? gratitudeBurst(own.created_at, rows.map(row => row.created_at)) : false;
+  } catch { return false; }
 }
 
 /** A kept Momen post as the points read it: its status and, for a text card, the words drawn into it. */
@@ -118,6 +136,7 @@ export async function awardMomenPost(employeeId: string, photo: MomenPointPost, 
   // A text card's words (drawn into the picture) are read with the status (owner, 24 Dec 2026).
   const caption = [photo.cardText, photo.caption].map(text => text?.trim() ?? "").filter(Boolean).join("\n");
   if (caption.length < 3 || rules.gratitudeMax <= 0) return;
+  if (await inGratitudeBurst(employeeId, photo.id)) { console.info("[poin] rasa syukur: posting beruntun, tanpa bonus"); return; }
   const judged = await gratitudeScore(caption).catch(() => null);
   if (!judged) return;
   await addEntry(employeeId, "gratitude", photo.id, gratitudePoints(judged.score, rules, judged.threshold), "Gratitude di status Momen");
