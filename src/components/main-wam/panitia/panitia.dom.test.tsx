@@ -34,6 +34,7 @@ function fakeApi(overrides: Partial<PanitiaApi> = {}): PanitiaApi {
     changeSession: vi.fn(async (_id, input) => ({ changed: 3, notified: input.notify, recipients: input.notify ? 122 : 0, versions: {} })),
     silent: vi.fn(async () => undefined),
     attendance: vi.fn(async () => ({ rows: [] })),
+    startAdhoc: vi.fn(),
     setPresent: vi.fn(async () => ({ rows: attendanceData().rows.map(row => row.name === "Bima" ? { ...row, checkedInAt: "2027-01-05T03:16:00Z", method: "manual" as const } : row) })),
     announce: vi.fn(async () => ({ id: "00000000-0000-4000-8050-000000000001", count: 122, audience: "Semua peserta", delivery: { sent: 118, failed: 2, removed: 1, people: 122, withoutPhone: announcePeople.filter(person => !person.phone).slice(0, 4).map(person => person.id), ready: true, dropped: 0 } })),
     announceTest: vi.fn(async () => ({ sent: 1, failed: 0, phones: 1 })),

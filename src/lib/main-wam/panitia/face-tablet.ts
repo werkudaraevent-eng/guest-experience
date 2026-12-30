@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cosine, EMBEDDING_SIZE, FACE_MATCH } from "@/lib/hr/face-match";
 import { SCAN_MAX_AGE_MS } from "../modul/absen";
+import { CHECK_IN_MARGIN_MINUTES, wibDate } from "../rundown";
 import type { AttendeeRow } from "./attendance";
 
 /*
@@ -114,7 +115,8 @@ export type TabletAnswer = { faces: TabletFaceAnswer[]; present: number; total: 
 
 /* ── The page's data ────────────────────────────────────────────────────────────────────────── */
 
-export type TabletSession = { id: string; title: string; time: string; day: string; required: boolean; opens: string; closes: string };
+/** `adhoc`: an absen dadakan, started on a tablet and not in the rundown. */
+export type TabletSession = { id: string; title: string; time: string; day: string; required: boolean; opens: string; closes: string; adhoc: boolean };
 export type TabletData = {
   migrated: boolean;
   sessions: TabletSession[];
@@ -124,6 +126,10 @@ export type TabletData = {
   rows: AttendeeRow[];
   /** How many of the expected people have a face that can be found. */
   enrolled: number;
+  /** Everyone expected (BOD do not check in). */
+  expected: number;
+  /** Absen dadakan can be started (its migration has run). */
+  adhocReady: boolean;
   /** The server's clock, to keep the window right on a tablet whose own clock is off. */
   now: string;
 };
@@ -132,6 +138,33 @@ export type WindowState = "belum" | "buka" | "tutup";
 export function windowOf(session: Pick<TabletSession, "opens" | "closes">, now: Date): WindowState {
   return now.getTime() < Date.parse(session.opens) ? "belum" : now.getTime() <= Date.parse(session.closes) ? "buka" : "tutup";
 }
+
+/** What the start screen offers first: open now (an absen dadakan before the rundown's), then what still opens today. */
+export function startChoices<T extends TabletSession>(sessions: readonly T[], now: Date): { first: T[]; rest: T[] } {
+  const today = wibDate(now.toISOString());
+  const rank = (session: T) => {
+    const state = windowOf(session, now);
+    if (state === "buka") return session.adhoc ? 0 : 1;
+    return state === "belum" && wibDate(session.opens) === today ? 2 : 3;
+  };
+  const sorted = [...sessions].sort((a, b) => rank(a) - rank(b) || Date.parse(a.opens) - Date.parse(b.opens));
+  return { first: sorted.filter(session => rank(session) < 3), rest: sorted.filter(session => rank(session) === 3) };
+}
+
+/* ── Absen dadakan ──────────────────────────────────────────────────────────────────────────── */
+
+/** How long an absen dadakan takes check-ins, in hours. */
+export const ADHOC_HOURS = [1, 2, 4] as const;
+/** POST mainWamApi.attendanceAdhoc. */
+export const adhocSchema = z.object({
+  title: z.string().trim().min(2, "Isi nama absennya, minimal 2 huruf.").max(80, "Nama paling panjang 80 huruf."),
+  hours: z.union(ADHOC_HOURS.map(hours => z.literal(hours)) as [z.ZodLiteral<1>, z.ZodLiteral<2>, z.ZodLiteral<4>]),
+}).strict();
+export type AdhocInput = z.infer<typeof adhocSchema>;
+/** Its times: the check-in window ends half an hour after a session, so this one ends that much earlier. */
+export const adhocTimes = (hours: number, now: Date) => ({
+  starts_at: now.toISOString(), ends_at: new Date(now.getTime() + (hours * 60 - CHECK_IN_MARGIN_MINUTES) * 60_000).toISOString(),
+});
 
 /* ── Which faces are read, and which box is which ───────────────────────────────────────────── */
 

@@ -46,19 +46,26 @@ function from(table: string) {
 }
 
 let session: Record<string, unknown> | null;
+let rundown: Record<string, unknown>[] = [];
+let adhoc: { session: Record<string, unknown>; checkIns: number }[] = [];
+let marked: string[] = [];
 let bodIds = new Set<string>();
-const SESSION = { id: "00000000-0000-4000-8000-0000000000a1", title: "Pemaparan departemen", status: "terbit", usesAttendance: true, required: true, startsAt: "2027-01-05T01:00:00Z", endsAt: "2027-01-05T05:00:00Z" };
+const SESSION = { id: "00000000-0000-4000-8000-0000000000a1", title: "Pemaparan departemen", kind: "sesi", status: "terbit", usesAttendance: true, required: true, startsAt: "2027-01-05T01:00:00Z", endsAt: "2027-01-05T05:00:00Z" };
 const PEOPLE = new Map(["a", "b", "c", "bod"].map(id => [id, { id, name: id.toUpperCase(), fullName: id, department: "CoE", photo: null }]));
 
 vi.mock("./common", async importOriginal => ({ ...(await importOriginal<typeof import("./common")>()), db: () => ({ from }) }));
-vi.mock("../people", () => ({ mainWamPeople: async () => PEOPLE, mainWamEventPeople: async () => ({ accounts: ["a", "b", "c", "bod"], bod: bodIds, panitia: new Set(["c"]) }) }));
-vi.mock("../read", () => ({ sessionById: async () => session, allSessions: async () => ({ data: [], migrated: true }) }));
+vi.mock("../people", () => ({ mainWamAttendees: async () => ["a", "b", "c"], mainWamPeople: async () => PEOPLE, mainWamEventPeople: async () => ({ accounts: ["a", "b", "c", "bod"], bod: bodIds, panitia: new Set(["c"]) }) }));
+vi.mock("../read", () => ({ sessionById: async () => session, allSessions: async () => ({ data: rundown, migrated: true }) }));
 vi.mock("../modul/absen", () => ({ presentCount: async () => ({ present: present.size, expected: 3 }) }));
+vi.mock("../absen-dadakan", () => ({
+  attendanceTime: () => "10.00–11.00", adhocSessions: async () => ({ data: adhoc, ready: true }), markUsesAttendance: async (of: { id: string }) => { marked.push(of.id); },
+  takesAttendance: async (of: { status: string; kind: string }) => (of.status === "terbit" ? of.kind !== "makan" : adhoc.length > 0),
+}));
 vi.mock("./attendance", () => ({ sessionRows: async () => ({ rows: [], migrated: true }) }));
 vi.mock("./rundown", () => ({ waitingUpdate: () => new Error("waiting") }));
 vi.mock("../demo-panitia", () => ({ demoAttendanceSessions: () => [], demoAttendeeRows: () => [] }));
 
-const { identifyFaces } = await import("./face-tablet");
+const { identifyFaces, tabletData } = await import("./face-tablet");
 
 const context = { viewer: { id: "panitia-1" }, settings: {} } as unknown as MainWamContext;
 const unit = (i: number) => Array.from({ length: EMBEDDING_SIZE }, (_, j) => (j === i ? 1 : 0));
@@ -73,6 +80,7 @@ beforeEach(() => {
   present = new Map();
   bodIds = new Set(["bod"]);
   session = { ...SESSION };
+  rundown = []; adhoc = []; marked = [];
   profiles = [profile("a", unit(0)), profile("b", unit(1)), profile("bod", unit(2))];
 });
 
@@ -180,13 +188,31 @@ describe("Absen mode tablet: the session's window", () => {
     expect(answer.faces[0]).toMatchObject({ kind: "di-luar-jam", window: "tutup" });
   });
 
-  it("a session that is not published or takes no attendance does not exist for the tablet", async () => {
+  it("a draft, a meal or a session that is gone does not exist for the tablet", async () => {
+    for (const none of [{ ...SESSION, status: "draf" }, { ...SESSION, kind: "makan" }, null]) {
+      session = none;
+      await expect(identifyFaces(context, request({ embedding: unit(0) }), INSIDE)).rejects.toMatchObject({ status: 404 });
+    }
+  });
+
+  it("any published session can be used; only a check-in marks it, a face nobody knows does not", async () => {
     session = { ...SESSION, usesAttendance: false };
-    await expect(identifyFaces(context, request({ embedding: unit(0) }), INSIDE)).rejects.toMatchObject({ status: 404 });
-    session = { ...SESSION, status: "draf" };
-    await expect(identifyFaces(context, request({ embedding: unit(0) }), INSIDE)).rejects.toMatchObject({ status: 404 });
-    session = null;
-    await expect(identifyFaces(context, request({ embedding: unit(0) }), INSIDE)).rejects.toMatchObject({ status: 404 });
+    await identifyFaces(context, request({ embedding: unit(50) }), INSIDE);
+    expect(marked).toEqual([]);
+    await identifyFaces(context, request({ embedding: unit(0) }), INSIDE);
+    expect(marked).toEqual([SESSION.id]);
+  });
+});
+
+describe("Absen mode tablet: the start screen", () => {
+  it("offers every published session but a meal, and the absen dadakan still open; the faces counted are the participants'", async () => {
+    const dadakan = (id: string, startsAt: string, endsAt: string) => ({ checkIns: 0, session: { ...SESSION, id, title: id, status: "draf", required: false, startsAt, endsAt } });
+    rundown = [{ ...SESSION, usesAttendance: false }, { ...SESSION, id: "makan", kind: "makan" }, { ...SESSION, id: "draf", status: "draf" }, { ...SESSION, id: "batal", status: "batal" }];
+    adhoc = [dadakan("buka", "2027-01-05T01:50:00Z", "2027-01-05T02:20:00Z"), dadakan("lewat", "2027-01-04T01:00:00Z", "2027-01-04T02:00:00Z")];
+    const page = await tabletData(undefined, INSIDE, { demo: null } as never);
+    expect(page.sessions.map(item => [item.id, item.adhoc])).toEqual([[SESSION.id, false], ["buka", true]]);
+    // a and b are enrolled; so is the BOD, who does not check in.
+    expect(page).toMatchObject({ enrolled: 2, expected: 3, adhocReady: true });
   });
 });
 

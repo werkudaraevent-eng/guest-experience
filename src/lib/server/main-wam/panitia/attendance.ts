@@ -3,7 +3,7 @@ import { sampleOnlyFor } from "@/lib/main-wam/demo";
 import { isSampleId } from "@/lib/main-wam/demo-sample";
 import { mayRecord, pickAttendanceSession, sessionChoice, windowCaption, type AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import { shortDate } from "@/lib/main-wam/panitia/format";
-import { timeRange, wibDate } from "@/lib/main-wam/rundown";
+import { byStart, checkInState, wibDate } from "@/lib/main-wam/rundown";
 import type { MainWamViewer, MwSession } from "@/lib/main-wam/types";
 import { ServiceError } from "../../config";
 import { databaseError } from "../../http";
@@ -11,6 +11,7 @@ import { demoAttendanceSessions, demoAttendeeRows } from "../demo-panitia";
 import { demoRundown } from "../demo";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
+import { adhocSessions, attendanceTime, markUsesAttendance, takesAttendance } from "../absen-dadakan";
 import { mainWamAttendees, mainWamPeople } from "../people";
 import { allSessions, attendanceOf, sessionById } from "../read";
 import { db } from "./common";
@@ -33,11 +34,16 @@ export type AttendanceData = {
   now: string;
 };
 
-/** The sessions that take attendance: published, marked "pakai absen", in order. */
-async function attendanceSessions(sample = false): Promise<{ data: MwSession[]; migrated: boolean }> {
+/**
+ * The sessions with a list of who is present, in order: published ones marked "pakai absen" (the first check-in marks
+ * one), and every absen dadakan someone checked in to or that is still open. `asked`: also one just opened on the tablet.
+ */
+async function attendanceSessions(now: Date, sample = false, asked?: string): Promise<{ data: MwSession[]; migrated: boolean }> {
   if (sample) return { data: demoAttendanceSessions(), migrated: true };
-  const { data, migrated } = await allSessions();
-  return { data: data.filter(session => session.status === "terbit" && session.usesAttendance), migrated };
+  const [{ data, migrated }, adhoc] = await Promise.all([allSessions(), adhocSessions()]);
+  const planned = data.filter(session => session.status === "terbit" && session.kind !== "makan" && (session.usesAttendance || session.id === asked));
+  const extra = adhoc.data.filter(item => item.checkIns > 0 || checkInState(item.session, now) === "buka").map(item => item.session);
+  return { data: [...planned, ...extra].sort(byStart), migrated };
 }
 
 /** Everyone expected at a session, with their check-in (one query for the session's rows). */
@@ -61,9 +67,9 @@ export async function sessionRows(sessionId: string): Promise<{ rows: AttendeeRo
 export async function attendanceData(asked: string | undefined, now = new Date(), viewer?: Pick<MainWamViewer, "demo">): Promise<AttendanceData> {
   // Mode demo: drawn as panitia without being panitia, the names of real people are not theirs to read: the sample's.
   const sample = !!viewer && sampleOnlyFor(viewer, "kelola");
-  const { data: sessions, migrated } = await attendanceSessions(sample);
+  const { data: sessions, migrated } = await attendanceSessions(now, sample, asked);
   const chosen = pickAttendanceSession(sessions, now, asked);
-  const options = sessions.map(session => ({ id: session.id, title: session.title, time: timeRange(session), day: shortDate(wibDate(session.startsAt)), required: session.required }));
+  const options = sessions.map(session => ({ id: session.id, title: session.title, time: attendanceTime(session), day: shortDate(wibDate(session.startsAt)), required: session.required }));
   if (!chosen) return { migrated, sessions: options, session: null, rows: [], now: now.toISOString() };
   const { rows, migrated: rowsMigrated } = sample ? { rows: demoAttendeeRows(chosen.id), migrated: true } : await sessionRows(chosen.id);
   return {
@@ -79,12 +85,13 @@ export async function attendanceData(asked: string | undefined, now = new Date()
  */
 export async function setAttendance(context: MainWamContext, sessionId: string, employeeId: string, present: boolean, now = new Date()): Promise<{ rows: AttendeeRow[] }> {
   const session = await sessionById(sessionId);
-  if (!session || session.status !== "terbit" || !session.usesAttendance) throw new ServiceError(404, "Sesi ini tidak memakai absen.");
+  if (!session || !(await takesAttendance(session))) throw new ServiceError(404, "Sesi ini tidak memakai absen.");
   if (present && !mayRecord(session, now)) throw new ServiceError(409, "Absen sesi ini belum dibuka.");
   const person = (await mainWamPeople()).get(employeeId);
   if (!person) throw new ServiceError(422, "Orang ini tidak dikenal. Muat ulang halaman.");
   const client = db();
   if (present) {
+    await markUsesAttendance(session, now);
     const { error } = await client.from("mw_attendance")
       .upsert({ session_id: sessionId, employee_id: employeeId, method: "manual", recorded_by: context.viewer.id, checked_in_at: now.toISOString() }, { onConflict: "session_id,employee_id", ignoreDuplicates: true });
     if (error) { if (mwMissing(error)) throw waitingUpdate(); if (error.code === "23503") throw new ServiceError(422, "Orang ini tidak dikenal. Muat ulang halaman."); databaseError(error); }

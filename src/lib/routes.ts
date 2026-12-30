@@ -816,6 +816,8 @@ export const mainWamApi = {
   attendance: (sessionId: string) => `${MAIN_WAM_API}/kelola/absen/${enc(sessionId)}`,
   /** POST {sessionId, faces: [{embedding, seenAt?}]}: who the faces in view are (only their numbers, never a picture), recorded as present (Absen mode tablet; panitia). */
   attendanceFace: `${MAIN_WAM_API}/kelola/absen/wajah`,
+  /** POST {title, hours}: start an absen dadakan (a check-in that is not in the rundown). */
+  attendanceAdhoc: `${MAIN_WAM_API}/kelola/absen/baru`,
   /** GET: sent announcements; POST: send one (K06). */
   announcements: `${MAIN_WAM_API}/kelola/pengumuman`,
   /** POST {title, body}: the announcement as a test push to the panitia's own phones only ("Kirim tes ke saya"). */

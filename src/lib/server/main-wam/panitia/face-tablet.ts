@@ -4,17 +4,18 @@ import { sampleOnlyFor } from "@/lib/main-wam/demo";
 import { acceptedScanTime, windowOutcome } from "@/lib/main-wam/modul/absen";
 import { pickAttendanceSession } from "@/lib/main-wam/panitia/attendance";
 import {
-  matchFaces, TABLET_FACE_STATUSES, type GalleryEntry, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletPerson, type TabletRequest, type TabletRole,
+  matchFaces, TABLET_FACE_STATUSES, type GalleryEntry, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletPerson, type TabletRequest, type TabletRole, type TabletSession, windowOf,
 } from "@/lib/main-wam/panitia/face-tablet";
 import { shortDate } from "@/lib/main-wam/panitia/format";
-import { checkInWindow, timeRange, wibDate } from "@/lib/main-wam/rundown";
+import { checkInWindow, wibDate } from "@/lib/main-wam/rundown";
 import type { MainWamViewer, MwSession } from "@/lib/main-wam/types";
 import { ServiceError } from "../../config";
 import { databaseError } from "../../http";
 import { demoAttendanceSessions, demoAttendeeRows } from "../demo-panitia";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
-import { mainWamEventPeople, mainWamPeople } from "../people";
+import { adhocSessions, attendanceTime, markUsesAttendance, takesAttendance } from "../absen-dadakan";
+import { mainWamAttendees, mainWamEventPeople, mainWamPeople } from "../people";
 import { allSessions, sessionById } from "../read";
 import { presentCount } from "../modul/absen";
 import { db } from "./common";
@@ -65,23 +66,34 @@ async function enrolledAmong(people: Iterable<string>): Promise<number> {
   return (await profiles("employee_id,model_version,status")).filter(row => wanted.has(row.employee_id)).length;
 }
 
-/** The page: sessions that take attendance with their windows, the first one's people, and how many faces can be found. */
+export const tabletSession = (session: MwSession, adhoc = false): TabletSession => ({
+  id: session.id, title: session.title, time: attendanceTime(session), day: shortDate(wibDate(session.startsAt)), required: session.required, adhoc, ...checkInWindow(session),
+});
+
+/** The page: every session the panitia can take attendance at with its window, the first one's people, and how many faces can be found. */
 export async function tabletData(asked: string | undefined, now: Date, viewer: Pick<MainWamViewer, "demo">): Promise<TabletData> {
   const sample = sampleOnlyFor(viewer, "kelola");
   const { data, migrated } = sample ? { data: demoAttendanceSessions(now), migrated: true } : await allSessions();
-  const sessions = data.filter(session => session.status === "terbit" && session.usesAttendance).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-  const options = sessions.map(session => ({
-    id: session.id, title: session.title, time: timeRange(session), day: shortDate(wibDate(session.startsAt)), required: session.required, ...checkInWindow(session),
-  }));
+  const adhoc = sample ? { data: [], ready: true } : await adhocSessions();
+  // A meal takes no attendance (the database refuses it); an absen dadakan that has closed is of no use on the tablet.
+  const planned = data.filter(session => session.status === "terbit" && session.kind !== "makan");
+  const extra = adhoc.data.map(item => item.session).filter(session => windowOf(checkInWindow(session), now) !== "tutup");
+  const extraIds = new Set(extra.map(session => session.id));
+  const sessions = [...planned, ...extra].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const options = sessions.map(session => tabletSession(session, extraIds.has(session.id)));
+  const adhocReady = adhoc.ready;
   // The one open now (running first), else the next, else the last: the same choice as Absen sesi.
   const chosen = pickAttendanceSession(sessions, now, asked);
-  if (!chosen) return { migrated, sessions: options, sessionId: null, rows: [], enrolled: 0, now: now.toISOString() };
+  const people = sample ? [] : await mainWamAttendees();
+  if (!chosen) {
+    return { migrated, sessions: options, sessionId: null, rows: [], enrolled: await enrolledAmong(people), expected: people.length, adhocReady, now: now.toISOString() };
+  }
   if (sample) {
     const rows = demoAttendeeRows(chosen.id);
-    return { migrated, sessions: options, sessionId: chosen.id, rows, enrolled: Math.floor(rows.length * 0.8), now: now.toISOString() };
+    return { migrated, sessions: options, sessionId: chosen.id, rows, enrolled: Math.floor(rows.length * 0.8), expected: rows.length, adhocReady, now: now.toISOString() };
   }
-  const [{ rows, migrated: rowsMigrated }, enrolled] = await Promise.all([sessionRows(chosen.id), enrolledAmong((await mainWamEventPeople()).accounts)]);
-  return { migrated: migrated && rowsMigrated, sessions: options, sessionId: chosen.id, rows, enrolled, now: now.toISOString() };
+  const [{ rows, migrated: rowsMigrated }, enrolled] = await Promise.all([sessionRows(chosen.id), enrolledAmong(people)]);
+  return { migrated: migrated && rowsMigrated, sessions: options, sessionId: chosen.id, rows, enrolled, expected: people.length, adhocReady, now: now.toISOString() };
 }
 
 /** Who already checked in to this session among these people, with when. */
@@ -92,10 +104,10 @@ async function presentAmong(sessionId: string, ids: readonly string[]): Promise<
   return new Map(((data ?? []) as { employee_id: string; checked_in_at: string }[]).map(row => [row.employee_id, row.checked_in_at]));
 }
 
-/** The session as the tablet may use it: published and taking attendance (404 otherwise: a tool for a session that has none does not exist). */
+/** The session as the tablet may use it: published and not a meal, or an absen dadakan (404 otherwise). */
 async function attendanceSession(sessionId: string): Promise<MwSession> {
   const session = await sessionById(sessionId);
-  if (!session || session.status !== "terbit" || !session.usesAttendance) throw new ServiceError(404, "Sesi ini tidak memakai absen.");
+  if (!session || !(await takesAttendance(session))) throw new ServiceError(404, "Sesi ini tidak memakai absen.");
   return session;
 }
 
@@ -139,6 +151,7 @@ export async function identifyFaces(context: MainWamContext, input: TabletReques
       });
       const inserted = new Set<string>();
       if (fresh.size) {
+        await markUsesAttendance(session, now);
         const { data, error } = await db().from("mw_attendance")
           .upsert([...fresh].map(([employeeId, at]) => ({ session_id: session.id, employee_id: employeeId, method: "manual", recorded_by: context.viewer.id, checked_in_at: at })), { onConflict: "session_id,employee_id", ignoreDuplicates: true })
           .select("employee_id");
