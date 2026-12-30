@@ -43,6 +43,10 @@ vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: [{ id: GROUP_ID,
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "s".repeat(40) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 
+// The settings (with Kunci game) are read only where Supabase is set up; a clean release copy has no such variables.
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "x");
+
 const GROUP_ID = vi.hoisted(() => "00000000-0000-4000-8000-000000000001");
 const bingo = await import("./bingo");
 
