@@ -7,7 +7,7 @@ import { useServerState } from "@/components/main-wam/panitia/api";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, IconButton, ProgressBar, SectionHeader, useToast } from "@/components/main-wam/ui";
 import { putFile, putProblem } from "@/components/pra-wam/photoUpload";
-import { LAB_ACCEPT, LAB_MAX_FILES, LAB_MAX_MB, labExt, LAB_TYPES, labStartSchema, type LabConfirm, type LabFile, type LabTicket, type LabView } from "@/lib/main-wam/ai-lab";
+import { LAB_MAX_FILES, LAB_MAX_GB, LAB_MIME, labStartSchema, type LabConfirm, type LabFile, type LabTicket, type LabView } from "@/lib/main-wam/ai-lab";
 import { translateKnown } from "@/lib/main-wam/i18n";
 import { dayTime } from "@/lib/main-wam/peserta/format";
 import { fileSizeLabel } from "@/lib/main-wam/wrapped";
@@ -66,7 +66,7 @@ export function AiLabScreen({ initial, hidden = false, uploading: sample = null 
     setSending({ name: agreed.name, share: 0 });
     try {
       const { data: ticket } = await mwRequest<LabTicket>(mainWamApi.aiLab, { method: "POST", json: agreed });
-      const problem = putProblem(await putFile(ticket.uploadUrl, file, LAB_TYPES[labExt(agreed.name)!].mime, share => setSending({ name: agreed.name, share: Math.min(share, 0.99) })));
+      const problem = putProblem(await putFile(ticket.uploadUrl, file, LAB_MIME, share => setSending({ name: agreed.name, share: Math.min(share, 0.99) })));
       if (problem) throw new MwRequestError(translateKnown(lang, problem));
       const { data } = await mwRequest<LabView>(mainWamApi.aiLab, { method: "PUT", json: { ...agreed, key: ticket.key, token: ticket.token } satisfies LabConfirm });
       setView(data);
@@ -118,9 +118,9 @@ export function AiLabScreen({ initial, hidden = false, uploading: sample = null 
         <p className={guide.note}>{t("lab.stay")}</p>
       </Card>}
       {open && (mine.files.length >= LAB_MAX_FILES ? <p className={guide.note}>{t("lab.full", { max: LAB_MAX_FILES })}</p> : <>
-        <input ref={input} type="file" accept={LAB_ACCEPT} hidden tabIndex={-1} aria-hidden data-testid="lab-file" onChange={event => void send(event.target.files?.[0])} />
+        <input ref={input} type="file" hidden tabIndex={-1} aria-hidden data-testid="lab-file" onChange={event => void send(event.target.files?.[0])} />
         <Button block icon={<FileUp />} disabled={active} onClick={() => input.current?.click()}>{t(mine.files.length ? "lab.uploadMore" : "lab.upload")}</Button>
-        <p className={guide.note}>{t("lab.help", { mb: LAB_MAX_MB, max: LAB_MAX_FILES })}</p>
+        <p className={guide.note}>{t("lab.help", { gb: LAB_MAX_GB })}</p>
       </>)}
     </section>}
     <ConfirmDialog open={!!removing} tone="danger" title={t("lab.removeTitle")} body={removing ? t("lab.removeBody", { name: removing.name }) : undefined} confirmLabel={t("lab.removeConfirm")}

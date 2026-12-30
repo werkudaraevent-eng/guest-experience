@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
-  labDownloadName, labExt, labPhase, labRowKeys, LAB_HOURS_KEY, LAB_TYPES, parseLabFile, parseLabHours,
+  labDownloadName, labPhase, labRowKeys, labRowPattern, LAB_HOURS_KEY, LAB_MIME, parseLabFile, parseLabHours,
   type LabBoard, type LabConfirm, type LabFile, type LabHours, type LabStart, type LabStored, type LabTicket, type LabView,
 } from "@/lib/main-wam/ai-lab";
 import { idAiLab } from "@/lib/main-wam/i18n/id/ai-lab";
@@ -16,17 +16,19 @@ import { worksheetGroup } from "./pasar";
 /*
  * AI Lab's files (src/lib/main-wam/ai-lab.ts), kept without a migration: a row of pw_settings per file, the file itself in
  * private storage. The server agrees a key and size while uploads are open, the browser puts the file there, and the server
- * checks it before listing it. An upload agreed before closing time may still finish (the token's half hour).
+ * checks it before listing it. An upload agreed before closing time may still finish (the token's three hours: large files, hotel Wi-Fi).
  */
 
 const TABLE = "pw_settings";
-const TOKEN_SECONDS = 30 * 60;
+const TOKEN_SECONDS = 3 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const db = () => createPrivilegedClient();
 type Row = { key: string; value: unknown };
 
-async function rowsOf(keys: string[]): Promise<Row[]> {
-  const { data, error } = await db().from(TABLE).select("key,value").in("key", keys);
+/** The opening hours and the files of one kelompok, of all of them (`null`), or of none. */
+async function rowsOf(groupId?: string | null): Promise<Row[]> {
+  const hours = `key.eq.${LAB_HOURS_KEY}`;
+  const { data, error } = await db().from(TABLE).select("key,value").or(groupId === undefined ? hours : `${hours},key.like.${labRowPattern(groupId ?? undefined)}`);
   if (error) databaseError(error);
   return (data ?? []) as Row[];
 }
@@ -45,7 +47,7 @@ export async function labView(context: MainWamContext, now: Date): Promise<LabVi
   const group = worksheetGroup(context);
   // Mode demo's sample kelompok has nothing saved.
   const real = group && UUID.test(group.id) ? group : null;
-  const rows = await rowsOf([LAB_HOURS_KEY, ...(real ? labRowKeys(real.id) : [])]);
+  const rows = await rowsOf(real?.id);
   const hours = hoursOf(rows);
   return { hours, phase: labPhase(hours, now.getTime()), storage: isR2Configured(), mine: group ? { team: group.name, files: real ? storedOf(rows, real.id).map(shown) : [] } : null };
 }
@@ -54,7 +56,7 @@ export async function labView(context: MainWamContext, now: Date): Promise<LabVi
 async function member(context: MainWamContext) {
   const group = worksheetGroup(context);
   if (!group || !UUID.test(group.id)) throw new ServiceError(403, idAiLab["srv.lab.members"]);
-  const rows = await rowsOf([LAB_HOURS_KEY, ...labRowKeys(group.id)]);
+  const rows = await rowsOf(group.id);
   return { group, hours: hoursOf(rows), files: storedOf(rows, group.id) };
 }
 
@@ -82,13 +84,12 @@ export async function startLabUpload(context: MainWamContext, input: LabStart, n
   const { group, hours, files } = await member(context);
   requireOpen(hours, now);
   if (files.length >= labRowKeys(group.id).length) throw full();
-  const ext = labExt(input.name)!;
-  const key = `main-wam/ai-lab/${group.id}/${randomUUID()}.${ext}`;
+  const key = `main-wam/ai-lab/${group.id}/${randomUUID()}`;
   const expires = Math.floor(now.getTime() / 1000) + TOKEN_SECONDS;
-  return { key, uploadUrl: await presignUpload(key, LAB_TYPES[ext].mime, input.size), token: `${expires}.${signature(group.id, { key, ...input }, expires)}` };
+  return { key, uploadUrl: await presignUpload(key, LAB_MIME, input.size), token: `${expires}.${signature(group.id, { key, ...input }, expires)}` };
 }
 
-/** Step two: the file is there, has the agreed size and is what it says; then it takes the first free row. */
+/** Step two: the file is there, has the agreed size; then it takes the first free row. */
 export async function confirmLabUpload(context: MainWamContext, { token, ...input }: LabConfirm, now: Date): Promise<LabView> {
   requireStorage();
   const { group, files } = await member(context);
@@ -96,7 +97,7 @@ export async function confirmLabUpload(context: MainWamContext, { token, ...inpu
   // The same answer once more (a lost reply, sent again): already listed.
   if (files.some(file => file.key === input.key)) return labView(context, now);
   try {
-    if (!LAB_TYPES[labExt(input.name)!].is(await uploadedStart(input.key, input.size))) throw new ServiceError(422, idAiLab["srv.lab.content"]);
+    await uploadedStart(input.key, input.size);
     const value: LabStored = { id: randomUUID(), name: input.name, size: input.size, by: context.viewer.name, at: now.toISOString(), key: input.key };
     let kept = false;
     for (const row of labRowKeys(group.id).filter(key => !files.some(file => file.row === key))) {
@@ -144,7 +145,7 @@ async function groups(): Promise<{ id: string; number: number; name: string }[]>
 
 export async function labBoard(now: Date): Promise<LabBoard> {
   const all = await groups();
-  const rows = await rowsOf([LAB_HOURS_KEY, ...all.flatMap(group => labRowKeys(group.id))]);
+  const rows = await rowsOf(null);
   const hours = hoursOf(rows);
   return { hours, phase: labPhase(hours, now.getTime()), storage: isR2Configured(), groups: all.map(group => ({ ...group, files: storedOf(rows, group.id).map(shown) })) };
 }
@@ -159,7 +160,7 @@ export async function setLabHours(hours: LabHours, now: Date): Promise<LabBoard>
 export async function labCollectAddress(groupId: string, id: string): Promise<string> {
   requireStorage();
   const group = UUID.test(groupId) ? (await groups()).find(item => item.id === groupId) : undefined;
-  const file = group && storedOf(await rowsOf(labRowKeys(group.id)), group.id).find(item => item.id === id);
+  const file = group && storedOf(await rowsOf(group.id), group.id).find(item => item.id === id);
   if (!group || !file) throw new ServiceError(404, idAiLab["srv.lab.gone"]);
   return address(file.key, labDownloadName(group.number, file.name));
 }

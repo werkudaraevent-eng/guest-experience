@@ -106,7 +106,7 @@ export function AiLabAdmin({ initial, preview = false }: { initial: LabBoard | n
         </div>
         <ConsoleButton type="submit" variant="primary" disabled={busy || !form.open || !changed}>Simpan jam</ConsoleButton>
       </form>
-      <p id="lab-tutup-info" className={isi.hint}>Kosongkan jam tutup kalau ingin menutupnya sendiri. Unggahan yang dimulai sebelum tutup masih diterima, paling lama 30 menit.</p>
+      <p id="lab-tutup-info" className={isi.hint}>Kosongkan jam tutup kalau ingin menutupnya sendiri. Unggahan yang dimulai sebelum tutup masih diterima, paling lama 3 jam.</p>
       <div className={meals.actions}>
         {phase === "buka"
           ? <ConsoleButton icon={<Lock size={16} />} disabled={busy} onClick={() => void change({ now: "tutup" })}>Tutup sekarang</ConsoleButton>

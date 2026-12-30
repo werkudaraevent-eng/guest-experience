@@ -7,39 +7,18 @@ import { idAiLab } from "./i18n/id/ai-lab";
  * and the tests.
  */
 
-/** Files a kelompok may have at once, and the size of one. The words in i18n name both. */
-export const LAB_MAX_FILES = 5;
-export const LAB_MAX_MB = 100;
-export const LAB_MAX_BYTES = LAB_MAX_MB * 1024 * 1024;
-
-const starts = (...magic: number[]) => (bytes: Uint8Array) => magic.every((byte, index) => bytes[index] === byte);
-const ZIP = starts(0x50, 0x4b, 0x03, 0x04), OLE = starts(0xd0, 0xcf, 0x11, 0xe0);
-/** MP4 and MOV name a box at byte 4: ftyp, or in older MOV files moov, mdat, wide, free or skip. */
-const MOVIE = (bytes: Uint8Array) => ["ftyp", "moov", "mdat", "wide", "free", "skip"].includes(String.fromCharCode(...bytes.slice(4, 8)));
-
-/** By the name's ending, never the browser's word: phones leave the type of a .key or .ppt empty. `is` checks the first bytes. */
-export const LAB_TYPES = {
-  pptx: { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", is: ZIP },
-  ppt: { mime: "application/vnd.ms-powerpoint", is: OLE },
-  key: { mime: "application/vnd.apple.keynote", is: ZIP },
-  pdf: { mime: "application/pdf", is: starts(0x25, 0x50, 0x44, 0x46) },
-  docx: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", is: ZIP },
-  jpg: { mime: "image/jpeg", is: starts(0xff, 0xd8, 0xff) },
-  jpeg: { mime: "image/jpeg", is: starts(0xff, 0xd8, 0xff) },
-  png: { mime: "image/png", is: starts(0x89, 0x50, 0x4e, 0x47) },
-  mp4: { mime: "video/mp4", is: MOVIE },
-  mov: { mime: "video/quicktime", is: MOVIE },
-} as const;
-export type LabExt = keyof typeof LAB_TYPES;
-export const LAB_ACCEPT = [...new Set(Object.entries(LAB_TYPES).flatMap(([ext, { mime }]) => [`.${ext}`, mime]))].join(",");
-
-export function labExt(filename: string): LabExt | null {
-  const ext = /\.([a-z0-9]+)$/i.exec(filename.trim())?.[1].toLowerCase();
-  return ext && Object.hasOwn(LAB_TYPES, ext) ? ext as LabExt : null;
-}
+/**
+ * Any kind of file (owner, 30 Dec 2026: "bisa upload apa saja jadi tidak membatasi"). What is left is technical: storage takes
+ * 5 GB in one upload, and a kelompok's row names (40 characters) leave room for 99 files.
+ */
+export const LAB_MAX_FILES = 99;
+export const LAB_MAX_GB = 5;
+export const LAB_MAX_BYTES = LAB_MAX_GB * 1000 ** 3;
+/** One type for every file, so storage never shows one as a page: it is always downloaded. */
+export const LAB_MIME = "application/octet-stream";
 
 export const labStartSchema = z.object({
-  name: z.string().trim().min(1, idAiLab["srv.lab.type"]).max(180, idAiLab["srv.lab.name"]).refine(name => labExt(name) !== null, idAiLab["srv.lab.type"]),
+  name: z.string().trim().min(1, idAiLab["srv.lab.name"]).max(180, idAiLab["srv.lab.name"]),
   size: z.number().int().min(1, idAiLab["srv.lab.empty"]).max(LAB_MAX_BYTES, idAiLab["srv.lab.big"]),
 });
 export type LabStart = z.infer<typeof labStartSchema>;
@@ -57,6 +36,8 @@ export type LabStored = LabFile & { key: string };
 const SLOTS = Array.from({ length: LAB_MAX_FILES }, (_, index) => index + 1);
 /** A kelompok's rows, one per file, beside its worksheet's (`mwp_`, so "Reset hasil uji" clears both). */
 export const labRowKeys = (groupId: string): string[] => SLOTS.map(slot => `mwp_${groupId.replace(/-/g, "").toLowerCase()}_f${slot}`);
+/** The same rows as a LIKE pattern: 99 names each would make the address too long. No id: every kelompok. */
+export const labRowPattern = (groupId?: string): string => `mwp_${groupId ? groupId.replace(/-/g, "").toLowerCase() : "%"}_f%`;
 export const LAB_HOURS_KEY = "mwl_atur";
 
 export function parseLabFile(value: unknown): LabStored | null {

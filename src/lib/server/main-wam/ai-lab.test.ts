@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isLabSession, labCloseNow, labExt, labHoursSchema, labOpenNow, labPhase, labRowKeys, labStartSchema, LAB_HOURS, LAB_HOURS_KEY, LAB_MAX_BYTES, LAB_MAX_FILES, LAB_MAX_MB } from "@/lib/main-wam/ai-lab";
+import { isLabSession, labCloseNow, labHoursSchema, labOpenNow, labPhase, labRowKeys, labRowPattern, labStartSchema, LAB_HOURS, LAB_HOURS_KEY, LAB_MAX_BYTES, LAB_MAX_FILES, LAB_MAX_GB } from "@/lib/main-wam/ai-lab";
 import { idAiLab } from "@/lib/main-wam/i18n/id/ai-lab";
 import { enAiLab } from "@/lib/main-wam/i18n/en/ai-lab";
 import { callsOf, fake, newRequest } from "./fake-db.test-helper";
@@ -11,12 +11,11 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("./spill", () => ({ spillNow: async () => undefined }));
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "contoh" }));
-const PPTX = [0x50, 0x4b, 0x03, 0x04];
-const store = vi.hoisted(() => ({ start: [] as number[], removed: [] as string[] }));
+const store = vi.hoisted(() => ({ there: true, removed: [] as string[] }));
 vi.mock("../r2", () => ({
   isR2Configured: () => true, presignUpload: async (key: string) => `https://simpan.contoh/${key}`,
   presignDownload: async (key: string, { filename }: { filename?: string }) => `https://simpan.contoh/${key}?nama=${filename}`,
-  removeObjects: async (keys: string[]) => { store.removed.push(...keys); }, uploadedStart: async () => new Uint8Array(store.start),
+  removeObjects: async (keys: string[]) => { store.removed.push(...keys); }, uploadedStart: async () => { if (!store.there) throw Object.assign(new Error("belum"), { status: 422 }); return new Uint8Array(); },
 }));
 
 const { confirmLabUpload, labBoard, labCollectAddress, labFileAddress, labView, removeLabFile, setLabHours, startLabUpload } = await import("./ai-lab");
@@ -31,7 +30,7 @@ const FILE = { name: "Presentasi.pptx", size: 1000 };
 
 beforeEach(() => {
   rows = new Map();
-  store.start = PPTX;
+  store.there = true;
   store.removed = [];
   newRequest(false);
   fake.answer = q => {
@@ -48,8 +47,9 @@ beforeEach(() => {
       if ((rows.get(where.key) as { id: string } | undefined)?.id === where["value->>id"]) rows.delete(where.key);
       return { data: null };
     }
-    const [[, keys]] = callsOf(q, "in") as [[string, string[]]];
-    return { data: [...rows].filter(([key]) => keys.includes(key)).map(([key, value]) => ({ key, value })) };
+    const [[filter]] = callsOf(q, "or") as [[string]];
+    const wanted = filter.split(",").map(part => new RegExp(`^${part.replace(/^key\.(eq|like)\./, "").replace(/%/g, ".*")}$`));
+    return { data: [...rows].filter(([key]) => wanted.some(pattern => pattern.test(key))).map(([key, value]) => ({ key, value })) };
   };
 });
 
@@ -69,6 +69,7 @@ describe("a kelompok's files", () => {
     await removeLabFile(other, file.id, OPEN);
     expect((await labView(who(), OPEN)).mine!.files).toHaveLength(1);
     expect(labRowKeys(A).every(key => /^mwp_[a-z0-9_]{2,36}$/.test(key))).toBe(true);
+    expect(labRowPattern(A)).toBe("mwp_0000000a000040008000000000000001_f%");
   });
 
   it("takes and deletes files only while open; an upload agreed before closing may finish", async () => {
@@ -77,21 +78,21 @@ describe("a kelompok's files", () => {
     const view = await confirmLabUpload(who(), { ...FILE, key, token }, LATE);
     expect(view.phase).toBe("tutup");
     await expect(removeLabFile(who(), view.mine!.files[0].id, LATE)).rejects.toMatchObject({ status: 409 });
-    await expect(confirmLabUpload(who(), { ...FILE, key, token }, new Date("2027-01-06T15:00:00+07:00"))).rejects.toMatchObject({ status: 403 });
+    await expect(confirmLabUpload(who(), { ...FILE, key, token }, new Date("2027-01-06T17:00:00+07:00"))).rejects.toMatchObject({ status: 403 });
     expect(rows.size).toBe(1);
   });
 
-  it("refuses another upload than the agreed one, and a file that is not what its name says", async () => {
+  it("refuses another upload than the agreed one, and one that never arrived whole", async () => {
     const { key, token } = await startLabUpload(who(), FILE, OPEN);
     await expect(confirmLabUpload(other, { ...FILE, key, token }, OPEN)).rejects.toMatchObject({ status: 403 });
     await expect(confirmLabUpload(who(), { ...FILE, size: 999, key, token }, OPEN)).rejects.toMatchObject({ status: 403 });
-    store.start = [0x4d, 0x5a, 0, 0];
+    store.there = false;
     await expect(confirmLabUpload(who(), { ...FILE, key, token }, OPEN)).rejects.toMatchObject({ status: 422 });
     expect(store.removed).toEqual([key]);
     expect(rows.size).toBe(0);
   });
 
-  it("holds five at most, two members at once included, and a deleted one makes room", async () => {
+  it("holds 99 at most, two members at once included, and a deleted one makes room", async () => {
     await Promise.all([upload(), upload(who({ id: "p2" }))]);
     expect(rows.size).toBe(2);
     for (let n = 2; n < LAB_MAX_FILES; n++) await upload();
@@ -135,12 +136,11 @@ describe("Admin", () => {
 });
 
 describe("the words and names", () => {
-  it("know the files by the name's ending and refuse the rest, in words that name the limits", () => {
-    for (const name of ["a.pptx", "a.PPT", "a.b.key", "a.pdf", "a.mov"]) expect(labExt(name), name).not.toBeNull();
-    for (const name of ["a.exe", "a", "pptx", "a.constructor"]) expect(labExt(name), name).toBeNull();
-    expect(labStartSchema.safeParse({ name: "a.pptx", size: LAB_MAX_BYTES + 1 }).success).toBe(false);
+  it("take any kind of file, up to what storage takes at once, in words that name the limits", () => {
+    for (const name of ["a.pptx", "a.zip", "a.psd", "a.html", "tanpa akhiran"]) expect(labStartSchema.safeParse({ name, size: LAB_MAX_BYTES }).success, name).toBe(true);
+    for (const input of [{ name: "a.pptx", size: LAB_MAX_BYTES + 1 }, { name: "a.pptx", size: 0 }, { name: " ", size: 1 }]) expect(labStartSchema.safeParse(input).success).toBe(false);
     for (const words of [idAiLab, enAiLab]) {
-      expect(words["srv.lab.big"]).toContain(`${LAB_MAX_MB} MB`);
+      expect(words["srv.lab.big"]).toContain(`${LAB_MAX_GB} GB`);
       expect(words["srv.lab.full"]).toContain(` ${LAB_MAX_FILES} file`);
     }
   });

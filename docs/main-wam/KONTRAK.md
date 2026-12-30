@@ -1133,10 +1133,10 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 ## AI Lab: keterangan dan file kelompok (30 Des 2026, permintaan pemilik)
 
 - **Tidak ada worksheet AI Lab di aplikasi.** `/wam2026/ai-lab` (`mainWamPath.aiLab`), dibuka dari Detail sesi AI Lab (`isLabSession`, `src/lib/main-wam/ai-lab.ts`) dan dari Panduan pasar, hanya berisi keterangan singkat dan file kelompok.
-- **File**: paling banyak 5 per kelompok, 100 MB per file: PPTX, PPT, Keynote, PDF, DOCX, JPG, PNG, MP4, MOV. Jenisnya dari akhiran nama, lalu byte pertamanya diperiksa. Semua anggota bisa mengunggah, membuka, dan menghapus. CoE dan orang tanpa kelompok hanya membaca keterangan.
-- **Jam buka tutup** diatur di Admin (`pw_settings` `mwl_atur` `{open, close}`; `close` null = sampai ditutup). Sebelum diatur: 6 Jan 2027 09.30 sampai 14.00 WIB (`LAB_HOURS`). Server yang memutuskan. Di luar jam itu tidak bisa mengunggah atau menghapus, tetapi file tetap bisa dibuka. Unggahan yang disetujui sebelum tutup boleh selesai dalam 30 menit.
+- **File**: semua jenis (30 Des 2026, permintaan pemilik: "bisa upload apa saja"). Yang tersisa hanya batas teknis: 5 GB per file (batas sekali unggah di R2) dan 99 file per kelompok. Semua disimpan sebagai `application/octet-stream`, jadi selalu diunduh dan tidak pernah tampil sebagai halaman. Semua anggota bisa mengunggah, membuka, dan menghapus. CoE dan orang tanpa kelompok hanya membaca keterangan.
+- **Jam buka tutup** diatur di Admin (`pw_settings` `mwl_atur` `{open, close}`; `close` null = sampai ditutup). Sebelum diatur: 6 Jan 2027 09.30 sampai 14.00 WIB (`LAB_HOURS`). Server yang memutuskan. Di luar jam itu tidak bisa mengunggah atau menghapus, tetapi file tetap bisa dibuka. Unggahan yang disetujui sebelum tutup boleh selesai dalam 3 jam.
 - **Admin WAM 2026, AI Lab** (`/admin/wam2026/ai-lab`): jam, Buka/Tutup sekarang, file tiap kelompok, Unduh satu per satu atau semua. Nama unduhan diawali nomor kelompok.
-- **Simpanan, tanpa migrasi**: `pw_settings` `mwp_<id kelompok>_f1` sampai `_f5`, satu baris per file, dan isinya di R2 `main-wam/ai-lab/<id kelompok>/`. Awalannya sama dengan worksheet supaya ikut "Reset hasil uji"; jamnya tidak ikut.
+- **Simpanan, tanpa migrasi**: `pw_settings` `mwp_<id kelompok>_f1` sampai `_f99`, satu baris per file, dan isinya di R2 `main-wam/ai-lab/<id kelompok>/`. Awalannya sama dengan worksheet supaya ikut "Reset hasil uji"; jamnya tidak ikut.
 - Pratinjau: `/dev-preview/wam2026/peserta/ai-lab?varian=kosong|belum|tutup|unggah|juri|rahasia` dan `/dev-preview/wam2026/admin/ai-lab?fase=belum|tutup&isi=kosong`.
 
 ## Vote menu makan (28 Des 2026, permintaan pemilik)

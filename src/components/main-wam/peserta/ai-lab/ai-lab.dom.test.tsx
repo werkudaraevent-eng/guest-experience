@@ -36,13 +36,16 @@ describe("AI Lab", () => {
     expect(put).toHaveBeenCalledOnce();
   });
 
-  it("refuses an unknown kind of file before anything is sent", () => {
-    const mock = vi.fn();
+  it("takes any kind of file, and refuses an empty one before anything is sent", async () => {
+    const mock = vi.fn(async (_url: string, init: RequestInit) => reply(init.method === "POST" ? { key: "k", uploadUrl: "https://simpan.contoh/k", token: "t" } : view([FILE])));
     vi.stubGlobal("fetch", mock);
     show(view());
-    pick("program.exe");
-    expect(screen.getByText(/belum didukung/)).toBeTruthy();
+    expect(screen.getByTestId("lab-file").hasAttribute("accept")).toBe(false);
+    fireEvent.change(screen.getByTestId("lab-file"), { target: { files: [new File([], "kosong.pdf")] } });
+    expect(screen.getByText("File ini kosong.")).toBeTruthy();
     expect(mock).not.toHaveBeenCalled();
+    pick("bahan tanpa akhiran");
+    await waitFor(() => expect(mock).toHaveBeenCalledTimes(2));
   });
 
   it("asks before deleting", async () => {
