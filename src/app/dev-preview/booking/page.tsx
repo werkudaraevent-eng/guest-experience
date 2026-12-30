@@ -5,12 +5,13 @@ import { AccessAdmin } from "@/components/booking/AccessAdmin";
 import { BookingForgot, BookingLogin, BookingNewPassword } from "@/components/booking/BookingAuth";
 import css from "@/components/booking/booking.module.css";
 import { AdminSchedule } from "@/components/booking/AdminSchedule";
-import { BookingList } from "@/components/booking/BookingList";
+import { AllBookingsView } from "@/components/booking/AllBookingsView";
 import { RoomsAdmin } from "@/components/booking/RoomsAdmin";
 import { RoomTimeline } from "@/components/booking/RoomTimeline";
 import { MyBookings } from "@/components/booking/MyBookings";
 import pw from "@/components/pra-wam/pra-wam.module.css";
 import { parseWamLook, parseWamTheme, wamBodyStyle } from "@/lib/pra-wam/theme";
+import { filterBookings } from "@/lib/booking/manage-filter";
 import { officeDates, type OfficeBooking } from "@/lib/booking/rules";
 import { wibDate, wibInstant, type Room } from "@/lib/pra-wam/appraisal";
 
@@ -57,7 +58,7 @@ export default async function DevBookingPage({ searchParams }: { searchParams: P
   const manage = ["daftar", "kelola", "ruangan", "akses"].includes(search.tampilan ?? "");
   return themed(<RoomFrame member={{ id: me.id, name: me.fullName, nickname: me.name, department: me.department, photo: null }} canManage theme={theme}><div className={manage ? `${css.app} ${css.page}` : undefined}>
     {search.tampilan === "daftar"
-      ? <><h1>Kelola booking</h1><BookingList bookings={bookings} rooms={rooms} empty="Tidak ada booking." /></>
+      ? <><h1>Kelola booking</h1><AllBookingsView filters={{}} from={date} to={date} cut={false} shown={filterBookings(bookings, {})} rooms={rooms} /></>
       : search.tampilan === "kelola"
       ? <><h1>Kelola booking</h1><AdminSchedule date={date} today={today} dates={officeDates(today)} rooms={rooms} bookings={bookings} people={people} meId={me.id} now={now.toISOString()} /></>
       : search.tampilan === "ruangan"
