@@ -1,3 +1,4 @@
+import { bookingPath } from "@/lib/routes";
 import type { MainWamMode } from "./types";
 
 /*
@@ -5,6 +6,7 @@ import type { MainWamMode } from "./types";
  * Kept free of "server-only" so src/proxy.ts, server modules, and client shells share one truth.
  */
 
+/** Every folder of src/app/wam/acara with a page. A new one is added here and to reservedSlugs (questionnaire.ts); takeover.test.ts reads the folders and fails until it is. */
 export const MAIN_WAM_SEGMENTS = [
   "masuk",
   "mulai",
@@ -20,6 +22,21 @@ export const MAIN_WAM_SEGMENTS = [
   "awarding",
   "silent-meeting",
   "jejak-karbon",
+  "ai-lab",
+  "award-night",
+  "bod",
+  "dresscode",
+  "game",
+  "intern",
+  "klasemen",
+  "kondisi-batu",
+  "makan",
+  "navigator",
+  "olympics",
+  "pasar",
+  "pilihan",
+  "selamat-datang",
+  "wrapped",
 ] as const;
 
 export const PRA_WAM_ONLY_SEGMENTS = [
@@ -38,7 +55,8 @@ export const PRA_WAM_ONLY_SEGMENTS = [
   "timeline",
 ] as const;
 
-const PASSTHROUGH_WAM_SEGMENTS = new Set([
+/** Addresses served as they are while taken over. */
+export const PASSTHROUGH_WAM_SEGMENTS: ReadonlySet<string> = new Set([
   "acara",
   "login",
   "forgot-password",
@@ -46,6 +64,9 @@ const PASSTHROUGH_WAM_SEGMENTS = new Set([
   "new-password",
   "manifest.webmanifest",
   "opengraph-image",
+  // Pra WAM pages with no counterpart in WAM 2026 that people still need by their own link: the shirt size and Christmas Tree Lighting.
+  "ukuran-kaos",
+  "treelight",
 ]);
 
 const MAIN_WAM_SEGMENT_SET = new Set<string>(MAIN_WAM_SEGMENTS);
@@ -132,7 +153,16 @@ export function resolveWamTakeoverAction(pathname: string, search: string, takeo
   if (first === "fotografer" && rest) return { kind: "rewrite", destination: `/fotografer${rest}${search}` };
   if (MAIN_WAM_SEGMENT_SET.has(first)) return { kind: "rewrite", destination: `/wam/acara/${first}${rest}${search}` };
   if (first === "notifications") return { kind: "redirect", destination: `/wam/notifikasi${search}` };
+  // Akses MCP (a BOD's) lives on Pra WAM's Pengaturan only; WAM 2026 opens it as praWamPath.mcp.
+  if (first === "settings" && !rest && new URLSearchParams(search).get("versi") === "pra") return { kind: "next" };
   if (first === "settings") return { kind: "redirect", destination: `/wam/saya/pengaturan${search}` };
+  // Other apps link here: Hosting's "Profil akun" (the photo is in Saya) and Booking Ruangan's "Buka di WAM" (the same rooms and bookings).
+  if (first === "account") return { kind: "redirect", destination: "/wam/saya" };
+  if (first === "book") {
+    const asked = new URLSearchParams(search);
+    const booking = asked.get("booking");
+    return { kind: "redirect", destination: booking ? bookingPath.booking(booking) : bookingPath.rooms({ date: asked.get("date") ?? undefined }) };
+  }
   if (PRA_WAM_ONLY_SEGMENT_SET.has(first)) return { kind: "redirect", destination: "/wam" };
 
   // Remaining slugs belong to HR questionnaires (/wam/[slug]).

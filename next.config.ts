@@ -28,8 +28,10 @@ const config: NextConfig = {
     return [
       // WAM 2026 (the event app) is published as /wam2026; the folder stays src/app/wam/acara (it shares /wam's layout) and
       // the rewrite below serves it. The old address keeps working for links already sent.
-      { source: "/wam/acara", destination: "/wam2026", permanent: true },
-      { source: "/wam/acara/:path*", destination: "/wam2026/:path*", permanent: true },
+      // Never permanent: with replacePraWam on, src/proxy.ts sends /wam2026 to /wam, and a phone that had stored
+      // "/wam/acara is /wam2026" for good would keep that answer after the switch is turned back.
+      { source: "/wam/acara", destination: "/wam2026", permanent: false },
+      { source: "/wam/acara/:path*", destination: "/wam2026/:path*", permanent: false },
       // Ringkasan panitia/BOD in the event app was removed on 23 Nov 2026 (the owner's ask); old links land on Beranda, not a 404.
       { source: "/wam2026/ringkasan/:path*", destination: "/wam2026", permanent: false },
       { source: "/wam/acara/ringkasan/:path*", destination: "/wam2026", permanent: false },

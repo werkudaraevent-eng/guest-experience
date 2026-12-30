@@ -312,7 +312,7 @@ describe("Pengaturan", () => {
     expect(screen.queryByRole("link", { name: /Akses MCP/ })).toBeNull();
     unmount();
     render(screenOf({ mcp: true }));
-    expect(screen.getByRole("link", { name: /Akses MCP/ }).getAttribute("href")).toBe(`${praWamPath.settings}#mcp`);
+    expect(screen.getByRole("link", { name: /Akses MCP/ }).getAttribute("href")).toBe(praWamPath.mcp);
   });
 
   it("axe finds nothing to fix, also with a sheet open", async () => {

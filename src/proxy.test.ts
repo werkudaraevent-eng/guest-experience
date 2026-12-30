@@ -88,7 +88,7 @@ describe("proxy", () => {
 
     const praBook = await proxy(request("/wam/book"));
     expect(praBook.status).toBe(307);
-    expect(praBook.headers.get("location")).toBe("http://localhost:3000/wam");
+    expect(praBook.headers.get("location")).toBe("http://localhost:3000/booking/ruangan");
 
     const praSettings = await proxy(request("/wam/settings"));
     expect(praSettings.status).toBe(307);

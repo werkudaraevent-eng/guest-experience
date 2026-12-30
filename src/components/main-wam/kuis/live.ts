@@ -71,7 +71,7 @@ export async function kuisRequest<T>(url: string, init: { method?: string; json?
   noteChange(init.method);
   let body: { ok?: boolean; data?: T; message?: string } = {};
   try { body = await response.json(); } catch { /* not JSON */ }
-  if (response.status === 401 && typeof window !== "undefined" && window.location.pathname.startsWith(mainWamPath.home)) {
+  if (response.status === 401 && typeof window !== "undefined" && /^\/(?:wam|wam2026)(?=$|\/)/.test(window.location.pathname)) {
     window.location.assign(mainWamPath.login(`${window.location.pathname}${window.location.search}`));
   }
   if (!response.ok || !body.ok) throw new KuisRequestError(translateKnown(activeLang(), body.message ?? ""), response.status);

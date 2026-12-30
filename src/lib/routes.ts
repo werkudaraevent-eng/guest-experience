@@ -235,6 +235,8 @@ export const praWamPath = {
   account: `${PRA_WAM_PATH}/account`,
   /** Pengaturan, pushed from Profil: password (`#password` opens it), theme, about, sign out. */
   settings: `${PRA_WAM_PATH}/settings`,
+  /** Akses MCP on that page, for WAM 2026's Pengaturan: `versi=pra` keeps it reachable while WAM 2026 replaces /wam (src/lib/main-wam/takeover.ts). */
+  mcp: `${PRA_WAM_PATH}/settings?versi=pra#mcp`,
   /** Right after the first sign-in: pick a new password, or skip for now. */
   newPassword: (next?: string) => `${PRA_WAM_PATH}/new-password${next ? `?next=${enc(next)}` : ""}`,
   /** Forgot password: ask for a link by email. */
