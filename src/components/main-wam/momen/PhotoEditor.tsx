@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronLeft, Download, MapPin, Send, Tag } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
-import { Button, ConfirmDialog, IconButton, Segmented, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
+import { Button, ConfirmDialog, IconButton, Segmented, Skeleton, SkeletonGroup, Switch } from "@/components/main-wam/ui";
 import { useModal } from "@/components/main-wam/ui/useModal";
 import { CAPTION_MAX } from "@/lib/main-wam/momen/filters";
 import type { Lang } from "@/lib/main-wam/i18n";
@@ -19,7 +19,7 @@ import css from "./photo-editor.module.css";
 /*
  * "Foto baru" (docs/main-wam/KONTRAK.md §40): the screen between the shutter (or the gallery pick) and Kirim, in the style of a posting app, on the app's own
  * theme (light or dark), drawn to fit one screen with no scrolling:
- *   top bar     back arrow = Ulangi (back to the camera, the photo dropped), the title, "2/4" when there are several photos, the "Simpan asli di HP" toggle (a download icon, tonal when on; none for gallery files)
+ *   top bar     back arrow = Ulangi (back to the camera, the photo dropped), the title, "2/4" when there are several photos, "Simpan asli di HP" (a download icon and a switch that shows on or off; none for gallery files)
  *   the photo   as big as the space left (4:5, small corners), the sign and the filter drawn live over the plain picture (nothing is changed in it: the
  *               look is drawn only when Kirim is pressed); several photos: a small strip of thumbnails under it (the shown one ringed in gold)
  *   style       a small [Sign | Filter] switch (and the chip "Terapkan ke semua foto" beside it when there are several photos) over ONE row of preview
@@ -75,6 +75,14 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
   const [tags, setTags] = useState<string[]>(demo?.tags ?? []);
   const [panel, setPanel] = useState<Panel>(demo?.panel ?? "sign");
   const [caption, setCaption] = useState("");
+  const captionBox = useRef<HTMLTextAreaElement | null>(null);
+  // As tall as its words (the style sheet stops it at four lines).
+  useLayoutEffect(() => {
+    const box = captionBox.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [caption]);
   const [sheet, setSheet] = useState(false);
   const thumbs = useRef<HTMLButtonElement | null>(null);
   const hasTags = candidates.length > 0;
@@ -109,7 +117,10 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
           <IconButton icon={ChevronLeft} label={t("momen.edit.back")} onClick={onRetake} disabled={sending} />
           <h2 id="momen-edit-title" ref={titleRef} tabIndex={-1} className={css.title}>{t("momen.edit.title")}</h2>
           {total > 1 && <span className={css.counter} role="status" aria-label={t("momen.edit.photoOf", { n: Math.min(at + 1, total), total })}>{Math.min(at + 1, total)}/{total}</span>}
-          {canKeep && <IconButton icon={Download} label={t("momen.edit.keep")} title={t("momen.edit.keepSub")} pressed={keep} variant={keep ? "tonal" : "standard"} onClick={() => onKeepChange(!keep)} disabled={sending} />}
+          {canKeep && <div className={css.keep} title={t("momen.edit.keepSub")} data-on={keep ? "" : undefined}
+            onClick={event => { if (!sending && !(event.target as Element).closest("button")) onKeepChange(!keep); }}>
+            <Download aria-hidden /><Switch label={t("momen.edit.keep")} checked={keep} onChange={onKeepChange} disabled={sending} />
+          </div>}
         </div>
 
         <div className={css.main}>
@@ -152,12 +163,13 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
           </div>
 
           <div className={css.captionWrap}>
-            <input
-              type="text"
+            <textarea
+              ref={captionBox}
+              rows={1}
               className={css.captionInput}
               value={caption}
               maxLength={CAPTION_MAX}
-              onChange={event => setCaption(event.target.value)}
+              onChange={event => setCaption(event.target.value.replace(/\s*\n\s*/g, " "))}
               placeholder="Tulis status atau cerita (opsional)"
               aria-label="Status atau deskripsi"
               disabled={sending}

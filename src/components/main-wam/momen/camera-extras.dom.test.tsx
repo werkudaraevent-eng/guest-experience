@@ -102,7 +102,7 @@ describe("the extras of a photo", () => {
     const editor = screen.getByRole("dialog", { name: "Posting baru" });
     expect(within(editor).queryByRole("switch", { name: "Tandai lokasi" })).toBeNull();
     expect(within(editor).queryByRole("button", { name: /^Tag orang/ })).toBeNull();
-    expect(within(editor).getByRole("button", { name: "Simpan asli di HP" })).toBeTruthy();
+    expect(within(editor).getByRole("switch", { name: "Simpan asli di HP" })).toBeTruthy();
   });
 
   it("Tandai lokasi is off until the browser allows it; the first time on, the app explains first, and Lanjutkan lets the browser ask, from the tap (a check when on)", async () => {
@@ -321,7 +321,7 @@ describe("accessibility", () => {
     render(<LangProvider lang="en"><ToastProvider><CameraScreen sessions={sampleSessions} nowIso="2027-01-05T15:20:00+07:00" absen migrated initialSession={null} candidates={[SARI, BIMA]} detect demo={{ phase: "kamera", live: "hp", geo: "ditolak", editor: { photos: 1, ask: false } }} /></ToastProvider></LangProvider>);
     expect(screen.getByRole("dialog", { name: "New post" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Location blocked" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Keep the original on my phone" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Keep the original on my phone" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tag people" })).toBeTruthy();
     expect(await violations()).toEqual([]);
   });

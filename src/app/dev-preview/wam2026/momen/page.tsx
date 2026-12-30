@@ -177,7 +177,7 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
     case "U01-umum": return at(kamera, camera({ phase: "kamera", live: "contoh" }, { now: new Date("2027-01-05T14:45:00+07:00") }), "teamBuilding");
     case "U-instan": case "U-instan-jeda": return at(mainWamPath.camera({ ke: "instan" }), <CameraScreen sessions={sessions} nowIso={teamNow.toISOString()} absen migrated initialSession={null} demo={{ phase: "kamera", live: "contoh" }}
       instan={{ gapMinutes: layar === "U-instan" ? 0 : 5, nextAt: layar === "U-instan" ? null : new Date(teamNow.getTime() + 272_000).toISOString() }} />, "teamBuilding");
-    case "U02": return at(kamera, <>{camera({ phase: "kamera", live: "contoh" })}<DemoToast text={sentText(1, lang)} sub={t(lang, "momen.cam.sentSession", { title: "Team building" })} action={t(lang, "momen.cam.undo")} secondary={t(lang, "ui.see")} timer thumb /></>, "teamBuilding");
+    case "U02": return at(kamera, <>{camera({ phase: "kamera", live: "contoh" })}<DemoToast text={sentText(1, lang)} sub={t(lang, "momen.cam.sentSession", { title: "Team building" })} action={t(lang, "momen.cam.undo")} timer thumb /></>, "teamBuilding");
     case "U02-dibatalkan": return at(kamera, <>{camera({ phase: "kamera", live: "contoh" })}<DemoToast text={t(lang, "momen.cam.cancelledOne")} tone="info" /></>, "teamBuilding");
     case "U03": return at(kamera, <>{camera({ phase: "kamera", live: "contoh", pill: 2, offline: true })}<DemoToast text={t(lang, "momen.cam.sendsOnline")} action="Batalkan" thumb /></>, "teamBuilding");
     case "U03-online": return at(momen, <><MomenStack {...stack({ demo: {} })} /><DemoToast text={flushedText(2, lang)} tone="success" /></>);

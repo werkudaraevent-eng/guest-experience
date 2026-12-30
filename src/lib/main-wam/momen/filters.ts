@@ -81,8 +81,10 @@ export const PHOTOS_PER_DAY = 200;
 export const INSTAN_GAP_MINUTES = 0;
 export const INSTAN_GAP_MAX = 240;
 export const instanGapMinutes = (config: { instanJeda?: number }): number => config.instanJeda ?? INSTAN_GAP_MINUTES;
-/** Max characters for a Timeline post's status and a text card (owner, 23 Dec 2026). */
-export const CAPTION_MAX = 120;
+/** Max characters for a Timeline post's status (owner, 30 Dec 2026: longer; 120 before). */
+export const CAPTION_MAX = 300;
+/** Max characters on a text card (owner, 23 Dec 2026): they are drawn large on the picture. */
+export const CARD_TEXT_MAX = 120;
 /** How many reports one person may send per 10 minutes (RISET §8: an attack is not a report). */
 export const REPORTS_PER_10_MINUTES = 10;
 /** Different reporters that hide a photo for everyone until panitia decide (task: ≥ 3). */
@@ -116,12 +118,12 @@ export const photoStartSchema = z.object({
   /** An Instan (sent from the Instan screen), not a Timeline post: no status, tags, position or session is kept with it. */
   instan: z.boolean().default(false),
   /** Optional status or description attached to the post. */
-  caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 120 karakter.").nullable().optional(),
+  caption: z.string().trim().max(CAPTION_MAX, `Status maksimal ${CAPTION_MAX} karakter.`).nullable().optional(),
   /**
    * The words of a text-card post (Tulis teks), which the photo carries only as pixels (owner, 24 Dec 2026): read with
    * the status for the gratitude bonus, never stored.
    */
-  cardText: z.string().trim().max(CAPTION_MAX, "Teks kartu maksimal 120 karakter.").nullable().optional(),
+  cardText: z.string().trim().max(CARD_TEXT_MAX, `Teks kartu maksimal ${CARD_TEXT_MAX} karakter.`).nullable().optional(),
 });
 /** What the phone sends (tags, geo, gallery and instan may be left out: the schema fills them in). */
 export type PhotoStart = z.input<typeof photoStartSchema>;

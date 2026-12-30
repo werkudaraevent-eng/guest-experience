@@ -5,7 +5,7 @@ const calls: string[] = [];
 const drawTemplate = vi.fn((...args: unknown[]) => { void args; calls.push("sign"); });
 vi.mock("@/lib/main-wam/momen/camera-template-draw", () => ({ drawTemplate: (...args: unknown[]) => (drawTemplate as unknown as (...a: unknown[]) => void)(...args), loadTemplateAssets: async () => ({ logo: null, net: null }) }));
 
-import { applyLook, grabFrame, type Picture } from "./compress";
+import { applyLook, frameFile, grabFrame, type Picture } from "./compress";
 
 function fakeCanvas() {
   const ctx = {
@@ -36,6 +36,17 @@ describe("grabFrame", () => {
   it("takes the plain frame: no canvas, no tone, no sign (they are chosen later, in the editor)", async () => {
     await grabFrame(video);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("frameFile", () => {
+  it("keeps the frame the way the camera gave it (never mirrored), and with a zoom only its middle", async () => {
+    const drawn: number[][] = [];
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: (_source: unknown, ...numbers: number[]) => { drawn.push(numbers); } }), toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"], { type: "image/jpeg" })) };
+    vi.stubGlobal("document", { createElement: () => canvas });
+    await frameFile(video);
+    await frameFile(video, 2);
+    expect(drawn).toEqual([[0, 0, 1600, 1200, 0, 0, 1600, 1200], [400, 300, 800, 600, 0, 0, 800, 600]]);
   });
 });
 

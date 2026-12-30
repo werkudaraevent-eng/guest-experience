@@ -4,6 +4,11 @@
  * inside the app, and replaces itself with its parent when it was opened from outside (a notification,
  * a QR), so closing never leaves the app.
  */
-let depth = 0;
-export const setTrailDepth = (value: number) => { depth = value; };
-export const hasTrail = () => depth >= 2;
+let trail: string[] = [];
+/** The shell's own list of the paths behind the screen, the one on screen last. */
+export const setTrail = (paths: string[]) => { trail = paths; };
+export const hasTrail = () => trail.length >= 2;
+/** The path Back leads to inside the app. */
+export const screenBehind = (): string | null => trail[trail.length - 2] ?? null;
+/** The screen on top is about to be replaced (router.replace) by another one: Back will not meet it. */
+export const leaveTrail = () => { trail.pop(); };

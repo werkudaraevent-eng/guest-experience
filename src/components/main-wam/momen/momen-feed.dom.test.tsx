@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HEART } from "@/lib/main-wam/momen/reactions";
+import { changedSince } from "@/lib/main-wam/changes";
 import type { FeedPhoto, InstanPeek } from "@/lib/main-wam/momen/types";
 import { ToastProvider } from "@/components/main-wam/ui";
 
@@ -16,6 +17,16 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/wam2026/momen",
 }));
 
+type Sent = { type: "sent"; item: { clientId: string; instan?: boolean }; photoId: string };
+const queue = vi.hoisted(() => ({ listeners: new Set<(event: unknown) => void>(), sent: new Map<string, string>() }));
+vi.mock("./upload/sender", () => ({
+  momenQueue: () => ({
+    onEvent: (listener: (event: unknown) => void) => { queue.listeners.add(listener); return () => { queue.listeners.delete(listener); }; },
+    sentId: async (id: string) => queue.sent.get(id) ?? null,
+  }),
+}));
+
+const { timelineSent } = await import("./timelineSent");
 const { MomenFeed, reactorsLine } = await import("./MomenFeed");
 const { ActionsSlotContext } = await import("@/components/main-wam/shell/ShellSlots");
 
@@ -295,5 +306,68 @@ describe("MomenFeed", () => {
       await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
       expect(requestMock).toHaveBeenCalledWith("/api/wam/acara/momen/a", { method: "DELETE" });
     });
+  });
+});
+
+describe("the Timeline stays current", () => {
+  const names = () => screen.queryAllByRole("article").map(article => article.getAttribute("data-photo"));
+  const live = { ...baseProps, demo: undefined };
+  const feed = (items: FeedPhoto[]) => <ToastProvider><MomenFeed {...live} items={items} /></ToastProvider>;
+  const mine = post("new", { mine: true, takenAt: "2027-01-05T10:06:00+07:00" });
+  const firstPage = () => { requestMock.mockClear(); requestMock.mockImplementation(async () => ({ data: { items: [mine, ...baseProps.items], next: null, total: 3, sessions: null, migrated: true } })); };
+  const tell = (event: Sent) => act(async () => { queue.sent.set(event.item.clientId, event.photoId); queue.listeners.forEach(listener => listener(event)); });
+  const scrollTo = vi.fn();
+  beforeEach(() => { queue.listeners.clear(); queue.sent.clear(); timelineSent.clear(); firstPage(); scrollTo.mockClear(); window.scrollTo = scrollTo as never; });
+  afterEach(() => { requestMock.mockReset(); requestMock.mockImplementation(async () => ({ data: {} })); });
+
+  it("the server's newer answer for the same screen shows in place", () => {
+    const view = render(feed(baseProps.items));
+    expect(names()).toEqual(["a", "b"]);
+    view.rerender(feed([mine, ...baseProps.items]));
+    expect(names()).toEqual(["new", "a", "b"]);
+  });
+
+  it("a page read before the post was saved, arriving after the list that has it, takes nothing away; a newer one counts", async () => {
+    const at = (items: FeedPhoto[], nowIso: string) => <ToastProvider><MomenFeed {...live} items={items} nowIso={nowIso} /></ToastProvider>;
+    requestMock.mockImplementation(async () => ({ data: { items: [mine, ...baseProps.items], next: null, total: 3, sessions: null, migrated: true, readAt: "2027-01-05T10:06:02+07:00" } }));
+    const view = render(at(baseProps.items, "2027-01-05T10:06:00+07:00"));
+    await tell({ type: "sent", item: { clientId: "c-1" }, photoId: "new" });
+    const drawn = Date.now();
+    view.rerender(at([...baseProps.items], "2027-01-05T10:06:01+07:00"));
+    expect(names()).toEqual(["new", "a", "b"]);
+    expect(changedSince(drawn)).toBe(true);
+    view.rerender(at([baseProps.items[1]], "2027-01-05T10:06:03+07:00"));
+    expect(names()).toEqual(["b"]);
+  });
+
+  it("back from the camera: at the top, and the post appears once the server has it; an Instan asks nothing", async () => {
+    timelineSent.tell(["c-1"]);
+    render(feed(baseProps.items));
+    await act(async () => undefined);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    expect(timelineSent.get()).toEqual([]);
+    expect(names()).toEqual(["a", "b"]);
+    await tell({ type: "sent", item: { clientId: "i-1", instan: true }, photoId: "instan" });
+    expect(names()).toEqual(["a", "b"]);
+    await tell({ type: "sent", item: { clientId: "c-1" }, photoId: "new" });
+    expect(names()).toEqual(["new", "a", "b"]);
+  });
+
+  it("a post the server got before this screen was up is read at once", async () => {
+    queue.sent.set("c-1", "new");
+    timelineSent.tell(["c-1"]);
+    render(feed(baseProps.items));
+    await waitFor(() => expect(names()).toEqual(["new", "a", "b"]));
+  });
+
+  it("Batalkan takes the post off, and a late answer does not bring it back; opened without a new post the scroll is left alone", async () => {
+    render(feed(baseProps.items));
+    expect(scrollTo).not.toHaveBeenCalled();
+    await tell({ type: "sent", item: { clientId: "c-1" }, photoId: "new" });
+    expect(names()).toEqual(["new", "a", "b"]);
+    await act(async () => { timelineSent.cancelled(["c-1"]); });
+    expect(names()).toEqual(["a", "b"]);
+    await tell({ type: "sent", item: { clientId: "c-2" }, photoId: "other" });
+    expect(names()).toEqual(["a", "b"]);
   });
 });

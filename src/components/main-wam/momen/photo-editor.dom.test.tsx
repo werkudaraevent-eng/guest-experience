@@ -18,7 +18,8 @@ import { ToastProvider } from "@/components/main-wam/ui";
 
 const push = vi.fn();
 const back = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push, back, refresh: vi.fn() }), usePathname: () => "/wam2026/momen/kamera" }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push, back, refresh: vi.fn() }), usePathname: () => "/wam2026/momen/kamera" }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 const compress = vi.hoisted(() => ({ looks: [] as [string | undefined, string | undefined][], taken: [] as (string | undefined)[], frame: null as null | (() => Promise<File>) }));
@@ -49,6 +50,8 @@ vi.mock("./upload/QueueRunner", () => ({ MomenQueueRunner: () => null, useMomenQ
 vi.mock("@/components/main-wam/misi/request", () => ({ misiRequest: vi.fn(), errorText: () => "Gagal." }));
 
 const { CameraScreen } = await import("./CameraScreen");
+const { timelineSent } = await import("./timelineSent");
+const { setTrail } = await import("@/components/main-wam/shell/trail");
 
 const person = (name: string, department: string, extra: Partial<TagCandidate> = {}): TagCandidate => ({ id: `00000000-0000-4000-8000-${String(name.length * 1000 + name.charCodeAt(0)).padStart(12, "0")}`, name, department, bod: false, seatmate: false, roommate: false, ...extra });
 const ARMAN = person("Arman", "BOD", { bod: true });
@@ -65,7 +68,7 @@ beforeAll(() => {
   URL.createObjectURL = () => "blob:foto";
   URL.revokeObjectURL = () => undefined;
 });
-beforeEach(() => { queue.added = []; saved.files = []; saved.fail = false; compress.looks = []; compress.taken = []; compress.frame = null; push.mockClear(); back.mockClear(); window.localStorage.clear(); window.localStorage.setItem("mw-momen-kamera", "izin"); });
+beforeEach(() => { queue.added = []; saved.files = []; saved.fail = false; compress.looks = []; compress.taken = []; compress.frame = null; push.mockClear(); back.mockClear(); replace.mockClear(); timelineSent.clear(); timelineSent.opened(false); setTrail([]); window.localStorage.clear(); window.localStorage.setItem("mw-momen-kamera", "izin"); });
 afterEach(() => { cleanup(); setActiveLang("id"); });
 
 /** Not a preview, so what this phone chose before (browser storage) is read; `ask` false = "Tanya setiap foto" off (the Tag sheet does not open by itself). */
@@ -113,6 +116,17 @@ describe("the points note", () => {
   });
 });
 
+describe("the status", () => {
+  it("takes 300 characters in a box that wraps, as one paragraph", async () => {
+    await mount({ ask: false });
+    await shoot();
+    const box = within(editor()).getByRole("textbox", { name: "Status atau deskripsi" }) as HTMLTextAreaElement;
+    expect([box.tagName, box.maxLength]).toEqual(["TEXTAREA", 300]);
+    fireEvent.change(box, { target: { value: "Pagi di Batu\n\nudara dingin" } });
+    expect(box.value).toBe("Pagi di Batu udara dingin");
+  });
+});
+
 describe("the layout", () => {
   it("is one screen in the style of a posting app: a plain top bar (back = Ulangi, the title, the Simpan asli di HP toggle at the right), the photo, [Sign | Filter] over ONE row of tiles, the chips, and Kirim alone at the bottom", async () => {
     await mount({ candidates: MANY, detect: true, ask: false });
@@ -120,7 +134,7 @@ describe("the layout", () => {
     const dialog = editor();
     expect(within(dialog).getByRole("heading", { name: "Posting baru" })).toBeTruthy();
     expect(control("Ulangi, kembali ke kamera")).toBeTruthy();
-    expect(control("Simpan asli di HP").getAttribute("aria-pressed")).toBe("true");
+    expect(toggle("Simpan asli di HP").getAttribute("aria-checked")).toBe("true");
     expect(within(dialog).queryByRole("button", { name: "Batal" })).toBeNull(); // no ✕: back is the way out
     const segments = within(dialog).getByRole("radiogroup", { name: "Gaya foto" });
     expect(within(segments).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Sign", "Filter"]);
@@ -422,17 +436,17 @@ describe("Tag orang (a bottom sheet)", () => {
 });
 
 describe("Simpan asli di HP", () => {
-  it("is a toggle in the top bar, on by default (pressed); turned off it is remembered on this phone", async () => {
+  it("is a switch in the top bar, on by default; turned off it is remembered on this phone", async () => {
     await mount();
     await shoot();
-    expect(control("Simpan asli di HP").getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(control("Simpan asli di HP"));
+    expect(toggle("Simpan asli di HP").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle("Simpan asli di HP"));
     expect(window.localStorage.getItem("mw-momen-asli")).toBe("tidak");
-    expect(control("Simpan asli di HP").getAttribute("aria-pressed")).toBe("false");
+    expect(toggle("Simpan asli di HP").getAttribute("aria-checked")).toBe("false");
     cleanup();
     await mount();
     await shoot();
-    expect(control("Simpan asli di HP").getAttribute("aria-pressed")).toBe("false");
+    expect(toggle("Simpan asli di HP").getAttribute("aria-checked")).toBe("false");
   });
 
   it("saves the plain capture (no sign, no filter) to the phone when Kirim is pressed, and the original is not what is uploaded", async () => {
@@ -457,10 +471,10 @@ describe("Simpan asli di HP", () => {
     expect(saved.files).toEqual([]);
   });
 
-  it("is not saved for pictures picked from the gallery (they live on the phone already): the toggle is hidden", async () => {
+  it("is not saved for pictures picked from the gallery (they live on the phone already): the switch is hidden", async () => {
     await mount();
     await pick(2);
-    expect(within(editor()).queryByRole("button", { name: "Simpan asli di HP" })).toBeNull();
+    expect(within(editor()).queryByRole("switch", { name: "Simpan asli di HP" })).toBeNull();
     await send();
     await waitFor(() => expect(queue.added).toHaveLength(1));
     expect(saved.files).toEqual([]);
@@ -499,12 +513,68 @@ describe("Ulangi", () => {
   });
 });
 
-describe("the unchanged parts", () => {
-  it("after Kirim the toast still says it went, with Batalkan", async () => {
+describe("after Kirim", () => {
+  const TIMELINE = mainWamPath.moments();
+  const CAMERA = mainWamPath.camera();
+  const sentIds = () => (queue.added.flat() as QueueItem[]).map(item => item.clientId);
+
+  it("the toast says it went, with Batalkan (which the Timeline hears), and no Lihat: the Timeline is where the person lands", async () => {
+    const cancelled = vi.fn();
+    const off = timelineSent.onCancelled(cancelled);
     await mount();
     await shoot();
     await send();
     expect(await screen.findByRole("button", { name: "Batalkan" })).toBeTruthy();
     expect(screen.getByText(/Terkirim/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lihat" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
+    expect(cancelled).toHaveBeenCalledWith(sentIds());
+    off();
+  });
+
+  it("goes back one step when the Timeline is the screen behind the camera, and hands it what was sent", async () => {
+    setTrail([mainWamPath.home, TIMELINE, CAMERA]);
+    timelineSent.opened(true);
+    await mount();
+    await pick(2);
+    await waitFor(() => expect(control(/^Kirim/).hasAttribute("disabled")).toBe(false));
+    await send();
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(replace).not.toHaveBeenCalled();
+    expect(sentIds()).toHaveLength(2);
+    expect(timelineSent.get()).toEqual(sentIds());
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /Ambil foto/ }).disabled).toBe(true); // nothing more here while it closes
+  });
+
+  it("takes the camera's place when it was opened from another screen, or from a Timeline of one session only", async () => {
+    const trail = [mainWamPath.home, CAMERA];
+    setTrail(trail);
+    await mount();
+    await shoot();
+    await send();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(TIMELINE));
+    expect(back).not.toHaveBeenCalled();
+    expect(trail).toEqual([mainWamPath.home]); // the shell's trail knows Back will not meet the camera
+    cleanup();
+    replace.mockClear();
+    setTrail([mainWamPath.home, TIMELINE, CAMERA]);
+    timelineSent.opened(false);
+    await mount();
+    await shoot();
+    await send();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(TIMELINE));
+  });
+
+  it("without a signal it stays on the camera: the photo waits on the phone", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await mount();
+    await shoot();
+    await send();
+    expect(await screen.findByText("Akan terkirim saat online")).toBeTruthy();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 60)); });
+    expect(back).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /Ambil foto/ }).disabled).toBe(false);
+    online.mockRestore();
   });
 });
