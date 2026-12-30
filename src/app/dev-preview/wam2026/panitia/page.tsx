@@ -132,7 +132,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       const [state, open] = varian.split("-");
       return { path: mainWamPath.gameResults("bingo"), peran: "panitia", body: <RecapControlScreen initial={sampleRecapBoard("night-bingo", (["jalan", "habis", "selesai", "diumumkan"] as const).find(item => item === state) ?? "selesai")} openTeam={open ? 1 : null} /> };
     },
-    // The matches of one sport. ?varian=badminton (over), renang (not drawn yet), or none (basket, being played).
+    // The matches of one sport. ?varian=badminton (over), renang (not begun), or none (basket, being played).
     skor: () => { const sportId = varian === "badminton" || varian === "renang" ? varian : "basket"; return { path: mainWamPath.sportControl(sportId), peran: "panitia", body: <SportScreen initial={matchesSample()} sportId={sportId} /> }; },
     nilai: () => ({ path: mainWamPath.manualPoints, peran: "panitia", body: <ManualScreen initial={manualSample} /> }),
   };

@@ -146,7 +146,7 @@ function TeamResults({ id, playing, groups }: { id: string; playing: Playing[]; 
         {score && <span className={css.result}>{score}</span>}
         {!bout.done ? <Pill tone="active" dot>{t("olympics.playing")}</Pill>
           : rules.kind === "skor" ? <Pill tone={won ? "success" : "neutral"}>{t(won ? "olympics.win" : "olympics.lose")}</Pill>
-            : <Pill tone={place === 1 ? "success" : "neutral"}>{place ? t("olympics.finish", { n: place }) : t("olympics.noFinish")}</Pill>}
+            : <Pill tone={place === 1 ? "success" : "neutral"}>{place ? t("olympics.finish", { n: place }) : t(bout.order ? "olympics.tookPart" : "olympics.noFinish")}</Pill>}
       </li>;
     })}</ul>
   </div>)}</div>;

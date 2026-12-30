@@ -77,12 +77,12 @@ export const setupSchema = z.object({
 }).strict();
 export const manualSchema = z.object({ key: z.enum(MANUAL_KEYS), values: z.record(z.uuid(), point) }).strict();
 const slot = z.enum([...new Set([...SLOTS.skor, ...SLOTS.waktu])] as [Slot, ...Slot[]]);
-const teams = z.array(z.uuid()).max(TEAMS / 2).refine(ids => new Set(ids).size === ids.length, "Kelompoknya tidak boleh sama.");
+const teams = z.array(z.uuid()).max(TEAMS).refine(ids => new Set(ids).size === ids.length, "Kelompoknya tidak boleh sama.");
 const elapsed = z.number().int().min(0).max(CLOCK_MAX);
 /** A match as the phone at the court has it. `teams` empty: back to not begun. `device`: one opening of that screen, so its own late answer is no clash. */
 export const boutSchema = z.object({
   sportId: z.string().regex(SPORT_ID), slot, rev: z.number().int().min(0), device: z.string().min(8).max(64),
-  teams, marks: z.array(z.number().int().min(0).max(CLOCK_MAX).nullable()).max(TEAMS / 2), order: teams.optional(), elapsed, running: z.boolean(), done: z.boolean(),
+  teams, marks: z.array(z.number().int().min(0).max(CLOCK_MAX).nullable()).max(TEAMS), order: teams.optional(), elapsed, running: z.boolean(), done: z.boolean(),
 }).strict().refine(bout => bout.teams.length === bout.marks.length, "Data pertandingan tidak lengkap.").refine(bout => !(bout.done && bout.running), "Hentikan waktunya dulu.")
   .refine(({ order, teams, marks, done }) => !order || (done && order.length > 0 && order.every(id => teams.includes(id)) && marks.every(mark => mark === null)), "Urutan pemenang tidak bisa dibaca. Muat ulang halaman.");
 const pool = z.array(z.uuid()).length(TEAMS / 2);
@@ -138,7 +138,7 @@ function parsePlay(saved: ReadonlyMap<string, unknown>, sport: Sport): SportPlay
   const pools = poolsSchema.shape.pools.safeParse(object(saved.get(poolsKey(sport.id))).pools);
   const bouts: Partial<Record<Slot, Bout>> = {};
   for (const at of SLOTS[rules.kind]) { const bout = savedBout.safeParse(saved.get(boutKey(sport.id, at))); if (bout.success) bouts[at] = bout.data; }
-  return { pools: pools.success ? pools.data : null, bouts };
+  return { pools: rules.kind === "skor" && pools.success ? pools.data : null, bouts };
 }
 
 /** The rows as a setup and the juara of each sport: as filled in by hand, or else as its matches say. What does not read as one counts as not filled in; a removed sport's row is ignored. */

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Banner, Button, ConfirmDialog, GroupBadge, Sheet, TextField } from "@/components/main-wam/ui";
-import { expectedTeams, finishProblem, heatPlaces, isPoolSlot, MARK_MAX, parseTime, timeText, winnerOf, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
+import { expectedTeams, finishProblem, isSetSlot, MARK_MAX, parseTime, racePlaces, timeText, winnerOf, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
 import type { ScoreGroup } from "@/lib/main-wam/nilai";
 import css from "./skor.module.css";
 import type { LocalBout } from "./useBouts";
@@ -13,7 +13,7 @@ const parsePoints = (text: string) => (/^\d{1,2}$/.test(text.trim()) && Number(t
 function savedOrder(rules: Rules, bout: LocalBout | null): string[] {
   if (!bout?.done) return [];
   const kept = { ...bout, rev: 0, at: null };
-  if (rules.kind === "waktu") return heatPlaces(kept).map(row => row.id);
+  if (rules.kind === "waktu") return racePlaces(kept).map(row => row.id);
   const winner = winnerOf(kept);
   return winner ? [winner, ...bout.teams.filter(id => id !== winner)] : [];
 }
@@ -26,9 +26,9 @@ export function DirectSheet({ open, slot, title, rules, play, bout, groups, lock
   open: boolean; slot: Slot; title: string; rules: Rules; play: SportPlay; bout: LocalBout | null; groups: ScoreGroup[]; locked: boolean;
   onSave: (bout: LocalBout) => void; onClose: () => void;
 }) {
-  const swim = rules.kind === "waktu", size = swim ? 3 : 2;
+  const swim = rules.kind === "waktu", size = 2;
   const saved = bout && bout.teams.length > 0 ? bout : null;
-  const expected = expectedTeams(play, slot);
+  const expected = expectedTeams(play, slot, groups);
   const textOf = (mark: number | null | undefined) => (mark === null || mark === undefined || (saved && !saved.done && !swim && saved.marks.every(value => !value)) ? "" : swim ? timeText(mark) : String(mark));
   const [teams, setTeams] = useState<string[]>(saved?.teams ?? expected ?? []);
   const [picking, setPicking] = useState(!saved && !expected);
@@ -51,7 +51,7 @@ export function DirectSheet({ open, slot, title, rules, play, bout, groups, lock
     : wrong.some(Boolean) ? (swim ? "Tulis waktunya seperti 0:41,32." : `Isi skor dengan angka 0 sampai ${MARK_MAX}.`)
       : numbers && !complete ? "Isi skor keduanya, atau kosongkan keduanya."
         : draw ? "Skornya seri. Periksa lagi, atau kosongkan skornya lalu pilih pemenangnya."
-          : !shown.length ? null : swim && !numbers && shown.length < teams.length ? "Yang tidak diketuk dianggap tidak finis." : null;
+          : !shown.length ? null : swim && shown.length < 3 ? "Juara cabang ini lengkap setelah tiga kelompok terisi." : null;
   const ready = full && shown.length > 0 && !wrong.some(Boolean);
   const lineup = !!saved && !!expected && [...expected].sort().join() !== [...saved.teams].sort().join();
 
@@ -63,7 +63,7 @@ export function DirectSheet({ open, slot, title, rules, play, bout, groups, lock
   }
 
   return <>
-    <Sheet open={open} onClose={onClose} title={title} subtitle={swim ? "Ketuk sesuai urutan finis. Waktunya boleh dikosongkan." : "Ketuk yang menang. Skornya boleh dikosongkan."}
+    <Sheet open={open} onClose={onClose} title={title} subtitle={swim ? "Ketuk juara 1, 2, lalu 3. Waktunya boleh dikosongkan." : "Ketuk yang menang. Skornya boleh dikosongkan."}
       footer={locked ? undefined : <Button block disabled={!ready} onClick={save}>{ready && !swim ? `Simpan, ${nameOf(shown[0])} menang` : "Simpan hasil"}</Button>}>
       <div className={css.body}>
         {saved && !saved.done && !locked && <Banner tone="warning">Pertandingan ini sedang dicatat. Menyimpan di sini langsung menyelesaikannya.</Banner>}
@@ -74,7 +74,7 @@ export function DirectSheet({ open, slot, title, rules, play, bout, groups, lock
             {!expected && <p className={css.note}>Belum bisa ditentukan dari hasil sebelumnya, jadi pilih sendiri {size} kelompoknya.</p>}
             <div className={css.picks}>{groups.map(group => <button key={group.id} type="button" className={css.pick} aria-pressed={teams.includes(group.id)} disabled={locked || (!teams.includes(group.id) && teams.length >= size)} onClick={() => pickTeam(group.id)}><GroupBadge number={group.number} size="s" /><span>{group.name}</span></button>)}</div>
           </fieldset>
-          : !isPoolSlot(slot) && !locked && <Button block variant="text" onClick={() => setPicking(true)}>Ganti kelompok</Button>}
+          : !isSetSlot(slot) && !locked && <Button block variant="text" onClick={() => setPicking(true)}>Ganti kelompok</Button>}
         {full && <>
           <fieldset className={css.group}>
             <legend>{swim ? "Urutan finis" : "Siapa yang menang?"}</legend>

@@ -84,11 +84,23 @@ describe("a match kept at the court", () => {
     await expect(save({ teams: [A, D] })).rejects.toMatchObject({ status: 409 });
     await expect(save({ marks: [7, 7], running: false, done: true })).rejects.toMatchObject({ status: 422 });
     await expect(save({ marks: [100, 7] })).rejects.toMatchObject({ status: 422 });
-    await expect(save({ slot: "h1" })).rejects.toMatchObject({ status: 404 });
+    await expect(save({ slot: "r" })).rejects.toMatchObject({ status: 404 });
     await expect(save({ sportId: "voli" })).rejects.toMatchObject({ status: 404 });
     lock.on = true;
     await expect(save({})).rejects.toMatchObject({ status: 409 });
     expect(rows.has("mwo_laga_badminton_a1")).toBe(false);
+  });
+
+  it("has one race in renang for every kelompok, without a draw", async () => {
+    const all = [A, B, C, D, E, F], race = { sportId: "renang", slot: "r" as const, teams: all, running: false, done: true };
+    await expect(draw("renang")).rejects.toMatchObject({ status: 409 });
+    await expect(save({ ...race, teams: [A, B, C], marks: [1, 2, 3] })).rejects.toMatchObject({ status: 409 });
+    await save({ ...race, marks: [41_000, 39_500, null, 40_000, 45_000, 38_000] });
+    const winners = async () => (await olympicsForAll()).sports.find(sport => sport.id === "renang")!.winners.map(group => group?.number ?? null);
+    expect(await winners()).toEqual([6, 2, 4]);
+    await save({ ...race, rev: 1, marks: all.map(() => null), order: [C, A, E] });
+    expect(await winners()).toEqual([3, 1, 5]);
+    expect(boutSchema.safeParse({ ...race, rev: 0, device: "hp-lapangan-1", elapsed: 0, marks: all.map(() => null), order: [C, A, E] }).success).toBe(true);
   });
 
   it("gives the juara, which everyone sees at once, and which a corrected score still changes", async () => {

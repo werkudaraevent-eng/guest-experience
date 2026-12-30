@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, Minus, Pause, Play } from "lucide-react";
 import { useScreenOn, useTick } from "@/components/main-wam/lomba/clock";
 import { Banner, Button, ConfirmDialog, GroupBadge, IconButton, Pill, Sheet, TextField } from "@/components/main-wam/ui";
-import { expectedTeams, finishProblem, isPoolSlot, leftText, MARK_MAX, parseTime, poolOf, timeText, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
+import { expectedTeams, finishProblem, isSetSlot, leftText, MARK_MAX, parseTime, poolOf, timeText, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
 import type { ScoreGroup } from "@/lib/main-wam/nilai";
 import css from "./skor.module.css";
 import { localElapsed, type LocalBout } from "./useBouts";
@@ -17,8 +17,8 @@ export function ScoreSheet({ open, slot, title, rules, play, bout, groups, locke
   open: boolean; slot: Slot; title: string; rules: Rules; play: SportPlay; bout: LocalBout | null; groups: ScoreGroup[]; locked: boolean;
   saving: boolean; offline: boolean; onChange: (bout: LocalBout) => void; onClose: () => void;
 }) {
-  const expected = expectedTeams(play, slot);
-  const size = rules.kind === "skor" ? 2 : 3;
+  const expected = expectedTeams(play, slot, groups);
+  const size = 2;
   const [picked, setPicked] = useState<string[] | null>(null);
   const [again, setAgain] = useState(false);
   const going = bout && bout.teams.length > 0 ? bout : null;
@@ -40,7 +40,7 @@ export function ScoreSheet({ open, slot, title, rules, play, bout, groups, locke
   if (!going) {
     const teams = picked ?? expected ?? [];
     const level = slot[0] === "s" && [0, 1].some(at => poolOf(play, at as 0 | 1).level);
-    const choosing = !isPoolSlot(slot) && (picked !== null || !expected);
+    const choosing = !isSetSlot(slot) && (picked !== null || !expected);
     const toggle = (id: string) => setPicked(teams.includes(id) ? teams.filter(item => item !== id) : teams.length < size ? [...teams, id] : teams);
     const ready = rules.kind === "skor" ? teams.length === 2 : teams.length > 0;
     body = <>
@@ -52,7 +52,7 @@ export function ScoreSheet({ open, slot, title, rules, play, bout, groups, locke
           </div>
         </>
         : <ul className={css.lineup}>{teams.map(id => <li key={id}><GroupBadge number={teamOf(id)?.number ?? 0} /><span>{teamOf(id)?.name}</span></li>)}</ul>}
-      {!choosing && !isPoolSlot(slot) && !locked && <Button block variant="text" onClick={() => setPicked(teams)}>Ganti kelompok</Button>}
+      {!choosing && !isSetSlot(slot) && !locked && <Button block variant="text" onClick={() => setPicked(teams)}>Ganti kelompok</Button>}
     </>;
     footer = !locked && <Button block icon={<Play />} disabled={!ready} onClick={() => { setPicked(null); onChange({ teams, marks: teams.map(() => (rules.kind === "skor" ? 0 : null)), elapsed: 0, since: Date.now(), done: false }); }}>{rules.kind === "skor" ? "Mulai pertandingan" : "Mulai waktu"}</Button>;
   } else {
