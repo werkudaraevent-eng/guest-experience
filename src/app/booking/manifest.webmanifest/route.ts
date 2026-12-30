@@ -15,8 +15,9 @@ export function GET() {
     background_color: "#F5F7FA",
     theme_color: "#006EC1",
     icons: [
-      { src: bookingPath.icon, sizes: "64x64", type: "image/png", purpose: "any" },
-      { src: bookingPath.appleIcon, sizes: "180x180", type: "image/png", purpose: "any" },
+      { src: bookingPath.icon("icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: bookingPath.icon("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: bookingPath.icon("icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   }, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" } });
 }

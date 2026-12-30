@@ -92,33 +92,3 @@ export function appPreviewCard(options: AppPreviewOptions): ImageResponse {
     APP_PREVIEW_SIZE,
   );
 }
-
-/** Renders a simple square app icon (`icon.tsx` / `apple-icon.tsx`) with a monogram. */
-export function appSquareIcon(monogram: string, tone: { bg: string; accent: string; ink: string }, size: number, rounded: boolean): ImageResponse {
-  const fontSize = Math.round(size * 0.42);
-  const borderWidth = Math.max(2, Math.round(size * 0.06));
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: tone.bg,
-          borderRadius: rounded ? Math.round(size * 0.24) : 0,
-          border: `${borderWidth}px solid ${tone.accent}`,
-          color: tone.ink,
-          fontSize,
-          fontWeight: 800,
-          fontFamily: "sans-serif",
-          letterSpacing: -1,
-        }}
-      >
-        {monogram}
-      </div>
-    ),
-    { width: size, height: size },
-  );
-}

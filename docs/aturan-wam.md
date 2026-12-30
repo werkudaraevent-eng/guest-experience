@@ -125,6 +125,7 @@ Keputusan pemilik 30 Des 2026: tampilan, alur, dan warnanya sama dengan Pra WAM 
 - Menu: Beranda, Agenda (Booking saya), Timeline (kalender dan ruang per hari), Kelola (hanya bagian administrasi). Alamat lama tetap: `/booking/saya`, `/booking/ruangan`, `/booking/kelola`.
 - Book ruang: empat langkah lalu ringkasan, seperti Pra WAM (`src/components/booking/RoomForm.tsx`), ditambah Internal/Eksternal. Tanpa agenda acara, absen, notulen, dokumen, HOD, ITEM, dan "Di luar kantor".
 - Tanpa periode: hari ini sampai 30 hari ke depan, jam dan batas ruang seperti bagian 6 (`src/lib/booking/rules.ts`). Akun, ruang, dan booking berbagi tabel dengan WAM, jadi tidak bisa bentrok.
+- Logo (30 Des 2026, pilihan pemilik): `public/booking/logo.svg` dan PNG-nya, dipakai di ikon aplikasi, halaman masuk, halaman utama Journey, dan menu admin. Warnanya tetap, tidak ikut tema WAM.
 - Warna mengikuti tema WAM yang dipasang admin; gelap/terang dipilih orangnya (cookie `wam_theme` dengan Path `/booking`).
 - Booking yang sedang berjalan boleh diubah: tanggal dan jam mulainya tetap, jam selesai harus masih di depan (form dan server, `startKept`).
 - Saran ruang saat bentrok hanya ruang yang boleh dan muat untuk pemesannya (`roomTaken`).

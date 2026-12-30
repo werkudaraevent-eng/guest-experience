@@ -1301,8 +1301,8 @@ export const bookingPath = {
   /** Kelola → Akses: who is Admin Booking. */
   manageAccess: `${BOOKING_PATH}/kelola/akses`,
   manifest: `${BOOKING_PATH}/manifest.webmanifest`,
-  icon: `${BOOKING_PATH}/icon`,
-  appleIcon: `${BOOKING_PATH}/apple-icon`,
+  /** An app icon of public/booking, e.g. "icon-192.png". */
+  icon: (name: string) => `${BOOKING_PATH}/${encodeURIComponent(name)}`,
   opengraph: `${BOOKING_PATH}/opengraph-image`,
 };
 export const bookingApi = {

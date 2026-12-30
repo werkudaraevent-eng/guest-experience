@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CalendarClock, Check, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
 import { errorText, PraWamApiError, praWamRequest } from "@/components/pra-wam/api";
 import { passwordRules } from "@/lib/pra-wam/password";
 import { RESET_NOTE_MAX } from "@/lib/pra-wam/reset-requests";
@@ -91,7 +91,8 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
   return <div className={css.authPage}>
     <div className={css.authCard}>
       <div className={css.authHead}>
-        <span className={css.authMark}><CalendarClock size={26} aria-hidden /></span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={css.authMark} src={bookingPath.icon("logo.svg")} width={52} height={52} alt="" />
         <p className={css.authApp}>{booking.name}</p>
         <h1>{title}</h1>
         {lead && <p className={css.lead}>{lead}</p>}
