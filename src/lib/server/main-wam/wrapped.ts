@@ -6,9 +6,9 @@ import { TAGGED_CAP } from "@/lib/main-wam/momen/tagged";
 import { perPersonKg } from "@/lib/main-wam/peserta/carbon";
 import { personalCarbonEstimate } from "@/lib/main-wam/peserta/carbon-saya";
 import {
-  EMPTY_WRAPPED_VIDEO, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, summarizeAttendance, teamPlace, topPhoto,
+  EMPTY_WRAPPED_VIDEO, isWrappedVideoKey, parseWrappedVideoManifest, sniffVideo, teamPlace, topPhoto,
   videoManifestKey, WRAPPED_BOD_VIDEO, wrappedVideoAdminOf, wrappedVideoKey, wrappedVideoOf,
-  type VideoSlot, type WrappedAttendance, type WrappedData, type WrappedMediaFile, type WrappedMomen, type WrappedTeam, type WrappedVideoAdmin,
+  type VideoSlot, type WrappedData, type WrappedMediaFile, type WrappedMomen, type WrappedTeam, type WrappedVideoAdmin,
   type WrappedVideoConfirm, type WrappedVideoManifest, type WrappedVideoPart, type WrappedVideoStart,
 } from "@/lib/main-wam/wrapped";
 import { currentAdmin } from "../admin-actor";
@@ -20,13 +20,12 @@ import { groupStandings } from "./klasemen";
 import { pointTotals } from "./misi/read";
 import { viewAddress } from "./momen/storage";
 import { loadCarbonModel } from "./peserta/carbon";
-import { attendanceOf, shownSessions } from "./read";
+import { shownSessions } from "./read";
 
 /*
  * WAM 2026 Wrapped v2 for the person asking, from what is saved. Each part is read on its own and fails soft: a table
  * that is not there yet, a failed read or nothing saved makes that part null (the screen says so), the others still
  * show. Only the person's own numbers and the event's totals leave here, never another person's.
- *   Kehadiran  mw_attendance against the published sessions with Absen; the most lively = the most Momen photos
  *   Momen      their shown photos (mw_photos), the reactions of others on them, the tags on others' photos (mw_photo_tags)
  *   Tim        the Klasemen (groupStandings), Riwayat poin (pointTotals), Jejak karbon (loadCarbonModel)
  */
@@ -41,16 +40,6 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
 }
 async function soft<T>(work: () => Promise<T | null>): Promise<T | null> {
   try { return await work(); } catch { return null; }
-}
-
-async function attendancePart(employeeId: string): Promise<WrappedAttendance | null> {
-  const [sessions, attended] = await Promise.all([shownSessions(), attendanceOf({ employeeId })]);
-  if (!sessions.migrated || !attended.migrated) return null;
-  const ids = [...new Set(attended.data.map(row => row.sessionId))];
-  // Photos per attended session, for "paling seru" (a failed read leaves it out, the rest still shows).
-  const reads = await Promise.all(chunks(ids).map(part => rows<{ session_id: string | null }>(db().from("mw_photos").select("session_id").eq("status", "tampil").in("session_id", part).limit(20_000))));
-  const photoSessions = reads.flatMap(read => (read ?? []).map(row => row.session_id));
-  return summarizeAttendance(sessions.data, ids, photoSessions);
 }
 
 async function momenPart(employeeId: string): Promise<WrappedMomen | null> {
@@ -107,13 +96,12 @@ async function teamPart(context: Pick<MainWamContext, "settings" | "viewer">, no
 /** The person's Wrapped; never throws (each part is null when it has nothing to tell). */
 export async function loadWrapped(context: Pick<MainWamContext, "settings" | "viewer">, now = new Date()): Promise<WrappedData> {
   const { viewer } = context;
-  const [attendance, momen, team, video] = await Promise.all([
-    soft(() => attendancePart(viewer.id)),
+  const [momen, team, video] = await Promise.all([
     soft(() => momenPart(viewer.id)),
     soft(() => teamPart(context, now)),
     soft(async () => wrappedVideoOf(await readWrappedVideo())),
   ]);
-  return { name: viewer.name, attendance, momen, team, video: video ?? WRAPPED_BOD_VIDEO };
+  return { name: viewer.name, momen, team, video: video ?? WRAPPED_BOD_VIDEO };
 }
 
 /* ── Video penutup BOD and the invitation's opening video, by slot (src/lib/main-wam/wrapped.ts) ─────────────────────────────────────────────── */

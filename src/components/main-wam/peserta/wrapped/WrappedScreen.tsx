@@ -11,13 +11,13 @@ import css from "./wrapped.module.css";
 
 /*
  * WAM 2026 Wrapped v2 (prototype dc/wrapped.html, owner 23 Dec 2026: built as designed, revised later). Full-screen
- * story on the KV's dark night: Pembuka, Kehadiran, Momen, Tim dan poin, Penutup (the BOD's video), Kartu bagikan 9:16.
+ * story on the KV's dark night: Pembuka, Momen, Tim dan poin, Penutup (the BOD's video), Kartu bagikan 9:16.
  * A tap on the left third goes back, elsewhere forward; arrow keys and two buttons for the keyboard do the same.
  * A part without data says so plainly: no number is made up.
  */
 
 const noChange = () => () => {};
-const SLIDES = ["pembuka", "kehadiran", "momen", "tim", "penutup", "bagikan"] as const;
+const SLIDES = ["pembuka", "momen", "tim", "penutup", "bagikan"] as const;
 type Slide = (typeof SLIDES)[number];
 
 /* eslint-disable @next/next/no-img-element -- fixed KV pictures from public/ and a short-lived storage address, drawn as is */
@@ -42,22 +42,6 @@ function Empty({ kick, title, text }: { kick: string; title: string; text: strin
     <span className={css.kick}>{kick}</span>
     <h1 className={css.h}>{title}</h1>
     <p className={css.p}>{text}</p>
-  </div>;
-}
-
-function Attendance({ data }: { data: WrappedData["attendance"] }) {
-  if (!data) return <div className={`${css.slide} ${css.attend}`}>
-    <Empty kick="Kehadiran" title="Kehadiranmu belum tercatat" text="Belum ada catatan absen sesi untukmu." />
-    <p className={css.tap} aria-hidden>Ketuk untuk lanjut</p>
-  </div>;
-  const chips = [["Sesi pertama", data.first], ["Paling seru", data.lively], ["Sesi terakhir", data.last]].filter((chip): chip is [string, string] => Boolean(chip[1]));
-  return <div className={`${css.slide} ${css.attend}`}>
-    <span className={css.big}>{data.attended}</span>
-    <h1 className={css.h}>dari {data.total} sesi kamu hadiri</h1>
-    <ul className={css.chips} role="list">
-      {chips.map(([label, value]) => <li key={label} className={css.chip}>{label}<b>{value}</b></li>)}
-    </ul>
-    <p className={css.tap} aria-hidden>Ketuk untuk lanjut</p>
   </div>;
 }
 
@@ -193,7 +177,6 @@ export function WrappedScreen({ data, closeHref = mainWamPath.home }: { data: Wr
 
   let body: ReactNode;
   if (slide === "pembuka") body = <Opening name={data.name} />;
-  else if (slide === "kehadiran") body = <Attendance data={data.attendance} />;
   else if (slide === "momen") body = <Moments data={data.momen} />;
   else if (slide === "tim") body = <Team data={data.team} />;
   else if (slide === "penutup") body = <Closing video={data.video} />;
