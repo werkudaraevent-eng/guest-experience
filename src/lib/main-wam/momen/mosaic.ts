@@ -47,7 +47,21 @@ const FONT: Record<string, string[]> = {
   8: [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
   9: [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
 };
-const GLYPH_W = 5, GLYPH_H = 7, LETTER_GAP = 1, WORD_GAP = 3, LINE_GAP = 2;
+const LETTER_GAP = 1, WORD_GAP = 3;
+
+/** The same letters with strokes two cells wide, for the Mozaik itself: each pixel also fills the one to its right, below, and between. */
+const BOLD: Record<string, string[]> = Object.fromEntries(Object.entries(FONT).map(([char, rows]) => [char, Array.from({ length: 8 }, (_, y) =>
+  Array.from({ length: 6 }, (_, x) => ([[0, 0], [1, 0], [0, 1], [1, 1]].some(([dx, dy]) => rows[y - dy]?.[x - dx] === "#") ? "#" : ".")).join(""))]));
+// Drawn by hand where thickening closes the shape.
+Object.assign(BOLD, {
+  A: ["..###..", ".#####.", "###.###", "##...##", "##...##", "#######", "##...##", "##...##"],
+  M: ["##.....##", "###...###", "####.####", "#########", "##.###.##", "##..#..##", "##.....##", "##.....##"],
+  N: ["##...##", "###..##", "####.##", "#######", "##.####", "##..###", "##...##", "##...##"],
+  W: ["##.....##", "##.....##", "##..#..##", "##..#..##", "##.###.##", "#########", "####.####", ".##...##."],
+  0: [".####.", "######", "##..##", "##..##", "##..##", "##..##", "######", ".####."],
+  2: [".####.", "######", "##..##", "...###", "..###.", ".###..", "######", "######"],
+  6: [".####.", "#####.", "##....", "#####.", "######", "##..##", "######", ".####."],
+});
 
 /** The Mozaik's text: the event's name in capitals ("WAM 2026"), only what the font can draw. */
 export function mosaicText(eventName: string | null | undefined): string {
@@ -58,20 +72,22 @@ export function mosaicText(eventName: string | null | undefined): string {
 type Bitmap = { width: number; height: number; at: (x: number, y: number) => string | null };
 
 /** The text drawn in lines, each centred; null = empty, otherwise the character of that pixel. */
-function draw(lines: string[]): Bitmap {
-  const widthOf = (line: string) => [...line].reduce((sum, char, index) => sum + (char === " " ? WORD_GAP : GLYPH_W) + (index > 0 ? LETTER_GAP : 0), 0);
+function draw(lines: string[], bold = false): Bitmap {
+  const font = bold ? BOLD : FONT, glyphH = bold ? 8 : 7, lineGap = bold ? 1 : 2;
+  const glyphW = (char: string) => font[char]?.[0].length ?? (bold ? 6 : 5);
+  const widthOf = (line: string) => [...line].reduce((sum, char, index) => sum + (char === " " ? WORD_GAP : glyphW(char)) + (index > 0 ? LETTER_GAP : 0), 0);
   const width = Math.max(1, ...lines.map(widthOf));
-  const height = lines.length * GLYPH_H + (lines.length - 1) * LINE_GAP;
+  const height = lines.length * glyphH + (lines.length - 1) * lineGap;
   const pixels: (string | null)[] = new Array(width * height).fill(null);
   lines.forEach((line, row) => {
     let x = Math.floor((width - widthOf(line)) / 2);
-    const top = row * (GLYPH_H + LINE_GAP);
+    const top = row * (glyphH + lineGap);
     [...line].forEach((char, index) => {
       if (index > 0) x += LETTER_GAP;
       if (char === " ") { x += WORD_GAP; return; }
-      const glyph = FONT[char];
-      if (glyph) for (let gy = 0; gy < GLYPH_H; gy++) for (let gx = 0; gx < GLYPH_W; gx++) if (glyph[gy][gx] === "#") pixels[(top + gy) * width + x + gx] = char;
-      x += GLYPH_W;
+      const glyph = font[char];
+      if (glyph) for (let gy = 0; gy < glyphH; gy++) for (let gx = 0; gx < glyph[gy].length; gx++) if (glyph[gy][gx] === "#") pixels[(top + gy) * width + x + gx] = char;
+      x += glyphW(char);
     });
   });
   return { width, height, at: (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? null : pixels[y * width + x]) };
@@ -88,14 +104,15 @@ function layouts(text: string): string[][] {
 /**
  * The text on a grid of columns × rows: one character per cell, row by row, "." for the cells
  * outside it. The layout with the largest letters wins (a margin of one cell around); whole pixel
- * sizes when they fit, so the letters stay crisp.
+ * sizes when they fit, so the letters stay crisp. `bold`: strokes two cells wide (the Mozaik itself; the
+ * mini one on Beranda keeps the thin letters).
  */
-export function letterCells(columns: number, rows: number, text = "WAM 2026"): string {
+export function letterCells(columns: number, rows: number, text = "WAM 2026", bold = false): string {
   const cells = new Array(columns * rows).fill(".");
   const roomX = Math.max(1, columns - 2), roomY = Math.max(1, rows - 2);
   let best: { bitmap: Bitmap; scale: number } | null = null;
   for (const lines of layouts(text)) {
-    const bitmap = draw(lines);
+    const bitmap = draw(lines, bold);
     const scale = Math.min(roomX / bitmap.width, roomY / bitmap.height);
     if (!best || scale > best.scale) best = { bitmap, scale };
   }

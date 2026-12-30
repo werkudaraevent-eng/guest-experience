@@ -533,7 +533,7 @@ describe("the Mozaik", () => {
   it("marks one's own photos with numbers and where they are", () => {
     render(<ToastProvider><Mosaic initial={sampleMosaic()} mark={false} title="Mozaik WAM 2026" demo /></ToastProvider>);
     expect(screen.getByText("4 fotomu ada di mozaik")).toBeTruthy();
-    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Mozaik WAM 2026, 936 dari 1.800 foto");
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Mozaik WAM 2026, 1.048 dari 2.016 foto");
     fireEvent.click(screen.getByRole("switch"));
     expect(screen.getByRole("list", { name: "Fotomu di mozaik" }).querySelectorAll("li")).toHaveLength(4);
     // "Lihat foto" opens the viewer in place (no address to a gallery or the stack).
@@ -572,6 +572,53 @@ describe("the Mozaik canvas draws the prototype's grid", () => {
     expect(fills.filter(fill => fill.alpha === 1)).toHaveLength(letters);
     expect(fills.filter(fill => fill.alpha < 1)).toHaveLength(manifest.columns * manifest.rows - letters);
     expect(strokes).toHaveLength(0);
+  });
+
+  it("draws every photo from its sheet in its own colours, with only a little shade in the letters and light around them", async () => {
+    sized();
+    const drawn: unknown[][] = [], light: { alpha: number; fill: unknown }[] = [];
+    const context = new Proxy({ globalAlpha: 1, globalCompositeOperation: "source-over" } as Record<string, unknown>, {
+      get: (target, key: string) => key === "drawImage" ? (...args: unknown[]) => drawn.push([target.globalAlpha, target.globalCompositeOperation, ...args])
+        : key === "fillRect" ? () => { if (target.globalAlpha !== 1 && target.globalAlpha !== 0.3 || target.fillStyle === "#FFF6EA") light.push({ alpha: target.globalAlpha as number, fill: target.fillStyle }); }
+        : key in target ? target[key] : () => undefined,
+      set: (target, key: string, value) => { target[key] = value; return true; },
+    });
+    HTMLCanvasElement.prototype.getContext = (() => context) as never;
+    vi.stubGlobal("Image", class { complete = true; naturalWidth = 640; naturalHeight = 640; src = ""; decoding = ""; onload = null; });
+    const sample = sampleMosaic(0.45, 0);
+    const letter = (cell: number) => sample.cells[cell] !== ".";
+    // Dark photos in the letters and light ones around them need no help; every third is a middling one.
+    const manifest = { ...sample, tiles: sample.tiles.map((tile, seq) => ({ ...tile, src: null, seq, lum: seq % 3 ? (letter(tile.cell) ? 30 : 230) : 128 })), sheets: Array.from({ length: 10 }, (_, sheet) => `/lembar/${sheet}`) };
+    const middling = manifest.tiles.filter(tile => tile.lum === 128);
+    render(<MosaicCanvas manifest={manifest} mark={false} zoom={1} onZoom={() => undefined} focus={null} label="Mozaik" />);
+    await waitFor(() => expect(drawn).toHaveLength(manifest.tiles.length));
+    vi.unstubAllGlobals();
+    expect(drawn.every(([alpha, mode]) => alpha === 1 && mode === "source-over")).toBe(true);
+    // Photo 137 is on sheet 1, fourth row, eighth place.
+    expect(drawn.filter(call => (call[2] as { src: string }).src === "/lembar/1" && call[3] === 7 * 64 && call[4] === 3 * 64 && call[5] === 64)).toHaveLength(1);
+    expect(light.filter(item => item.fill === "#140A06" && item.alpha === 0.25)).toHaveLength(middling.filter(tile => letter(tile.cell)).length);
+    expect(light.filter(item => item.fill === "#FFF6EA" && item.alpha === 0.4)).toHaveLength(middling.filter(tile => !letter(tile.cell)).length);
+    expect(light).toHaveLength(middling.length);
+  });
+
+  it("zoomed in, fetches only the photos on the screen sharp, once it stands still", async () => {
+    sized();
+    record();
+    const asked: string[] = [];
+    vi.stubGlobal("Image", class { complete = false; naturalWidth = 0; naturalHeight = 0; decoding = ""; onload = null; set src(value: string) { asked.push(value); } });
+    const sample = sampleMosaic(1, 0);
+    const manifest = { ...sample, tiles: sample.tiles.map((tile, seq) => ({ ...tile, src: null, seq, other: seq % 2 === 0 })), sheets: [] };
+    const canvas = (zoom: number) => <MosaicCanvas manifest={manifest} mark={false} zoom={zoom} onZoom={() => undefined} focus={null} label="Mozaik" />;
+    const { rerender } = render(canvas(1));
+    await new Promise(done => setTimeout(done, 200));
+    expect(asked).toHaveLength(0);
+    // 16 times: some four by three photos on the screen, at 1 device px per px still small enough for the light copy.
+    rerender(canvas(16));
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    vi.unstubAllGlobals();
+    expect(asked.length).toBeLessThan(25);
+    expect(asked.every(src => src.includes("ukuran=kecil"))).toBe(true);
+    expect(asked.some(src => src.includes("/mozaik/foto/")) && asked.some(src => src.includes("/momen/"))).toBe(true);
   });
 
   it("Tandai fotoku rings each of one's own cells and does not dim the rest", async () => {

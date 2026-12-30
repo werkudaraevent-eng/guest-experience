@@ -153,7 +153,7 @@ export const enMomen: Record<keyof typeof idMomen, string> = {
   "momen.mos.fullscreen": "Full screen",
   "momen.mos.markMine": "Mark my photos",
   "momen.mos.marked": "My photos marked",
-  "momen.mos.intro": "Every photo sent to Momen becomes one tile. All the participants' photos together make the WAM 2026 mosaic.",
+  "momen.mos.intro": "Every photo from Momen, the missions, the games and the event gallery becomes one tile. Together they make the WAM 2026 mosaic.",
   "momen.mos.statFilled": "photos collected",
   "momen.mos.statMine": "my photos",
   "momen.mos.statPeople": "people joined",

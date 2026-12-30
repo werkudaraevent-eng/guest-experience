@@ -83,6 +83,8 @@ vi.mock("../../supabase/admin", () => ({
       if (name === "mw_photo_feed") return Promise.resolve(feedError ? { data: null, error: feedError } : { data: feedRows.slice(0, Number(args.p_limit)), error: null });
       if (name === "mw_photo_feed_taken") return Promise.resolve(takenAnswer ?? { data: null, error: { code: "PGRST202", message: "Could not find the function public.mw_photo_feed_taken" } });
       if (name === "mw_photo_unseen_count") return Promise.resolve(unseenAnswer);
+      // Before migration 202612290070 (mosaic-items.test.ts covers after it).
+      if (name === "mw_mosaic_mark") return Promise.resolve({ data: null, error: { code: "PGRST202", message: "Could not find the function public.mw_mosaic_mark" } });
       if (name === "mw_mosaic_version") return Promise.resolve({ data: versionAnswer, error: null });
       return Promise.resolve({ data: [], error: null });
     },

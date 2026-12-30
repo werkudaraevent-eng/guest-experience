@@ -191,7 +191,7 @@ describe("Mozaik", () => {
 
   it("sample a half-full mosaic with four of mine on letters", () => {
     const mosaic = sampleMosaic();
-    expect(mosaic.filled).toBe(936);
+    expect(mosaic.filled).toBe(1048);
     expect(mosaic.mine).toBe(4);
     expect(mosaic.tiles.filter(tile => tile.mine).every(tile => mosaic.cells[tile.cell] !== ".")).toBe(true);
     expect(sampleMosaic(1).complete).toBe(true);
