@@ -36,6 +36,8 @@ vi.mock("../r2", () => ({
   verifyUpload: async () => db.kind,
 }));
 vi.mock("../ai/assistant", () => ({ askAssistant: async () => ({ ok: false, reason: "none", attempts: [] }) }));
+const told = vi.hoisted(() => ({ finished: [] as [string, number][] }));
+vi.mock("./bingo-selesai", () => ({ noteBingoFinished: async (group: string, missions: number) => { told.finished.push([group, missions]); } }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: [{ id: GROUP_ID, number: 3, name: "KOMET" }], migrated: true }) }));
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "s".repeat(40) }));
@@ -54,7 +56,9 @@ let maxRetries: number;
 let insertError: { code: string; message: string } | null;
 
 beforeEach(() => {
-  db.calls = []; db.removed = []; db.kind = "jpeg"; subs = []; maxRetries = 3; insertError = null;
+  // During the game (planned hours 16.30 to 19.30): outside them no photo is signed.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-06T17:30:00+07:00") });
+  told.finished = []; db.calls = []; db.removed = []; db.kind = "jpeg"; subs = []; maxRetries = 3; insertError = null;
   db.answer = call => {
     if (call.table === "mw_bingo_cells") {
       const row = { id: CELL, row_idx: 0, col_idx: 0, category: "Rides", title: "Bianglala malam", description: "Foto bersama di depan bianglala.", points: 150 };
@@ -237,5 +241,50 @@ describe("the panitia's review", () => {
     expect(review.items.map(item => [item.group, item.status])).toEqual([["KOMET", "tinjau"], ["KOMET", "sah"]]);
     expect(review.sahCells).toBe(1);
     expect(review.reasons).toEqual(["Foto gelap"]);
+  });
+});
+
+describe("the end of the game and a finished board", () => {
+  // Without a session in the rundown: the planned hours, until 19.30.
+  const LATE = Date.parse("2027-01-06T19:30:00+07:00");
+  const mode = (value: string) => ({ ...context(), settings: { mode: value } }) as unknown as MainWamContext;
+
+  it("signs no new photo before the start or once the time is up, but keeps one that was signed before; mode uji stays open", async () => {
+    await expect(bingo.startBingoPhoto(mode("semua"), { cellId: CELL, size: 1000 }, LATE)).rejects.toMatchObject({ status: 409, message: "Game BNS sudah ditutup pukul 19.30." });
+    const SOON = Date.parse("2027-01-06T16:29:00+07:00");
+    await expect(bingo.startBingoPhoto(mode("semua"), { cellId: CELL, size: 1000 }, SOON)).rejects.toMatchObject({ status: 409, message: "Game BNS belum dibuka. Mulai 16.30." });
+    await expect(bingo.startBingoPhoto(mode("uji"), { cellId: CELL, size: 1000 }, SOON)).resolves.toHaveProperty("token");
+    await expect(bingo.startBingoPhoto(mode("uji"), { cellId: CELL, size: 1000 }, LATE)).resolves.toHaveProperty("token");
+    const { key, token } = await bingo.startBingoPhoto(mode("semua"), { cellId: CELL, size: 1000 }, LATE - 1000);
+    await expect(bingo.confirmBingoPhoto(mode("semua"), { cellId: CELL, size: 1000, key, token }, LATE + 5000, ragu)).resolves.toMatchObject({ status: "ditinjau" });
+  });
+
+  it("tells once the last square is sah, and shows the kelompok as finished to the panitia", async () => {
+    const usual = db.answer;
+    const grid = Array.from({ length: 9 }, (_, i) => ({ id: i ? uuid(40 + i) : CELL, row_idx: Math.floor(i / 3), col_idx: i % 3, category: "Rides", title: `Misi ${i}`, description: null, points: 150 }));
+    db.answer = call => (call.table === "mw_bingo_cells" && !call.filters.length ? { data: grid, error: null } : usual(call));
+    subs = grid.slice(1).map((cell, i) => ({ id: uuid(60 + i), cell_id: cell.id, group_id: GROUP, file_key: null, status: i ? "sah" : "ditinjau", attempt: 1, review_note: null, created_at: "2027-01-06T12:00:00Z" }));
+    subs.push({ id: SUB, cell_id: CELL, group_id: GROUP, file_key: null, status: "ditinjau", attempt: 1, review_note: null, created_at: "2027-01-06T12:00:00Z" });
+    await bingo.reviewBingoSubmission(context(null, PANITIA), SUB, { action: "sah" });
+    expect(told.finished).toEqual([]);
+    await bingo.reviewBingoSubmission(context(null, PANITIA), uuid(60), { action: "sah" });
+    expect(told.finished).toEqual([[GROUP, 9]]);
+    const review = await bingo.bingoReview();
+    expect(review.teams).toMatchObject([{ number: 3, name: "KOMET", done: 9, total: 9 }]);
+    expect(review.teams![0].finishedAt).toBeTruthy();
+  });
+
+  it("closes at the panitia's Tutup, also in mode uji, and takes photos after the end once they press Buka", async () => {
+    const usual = db.answer;
+    let door: unknown = null;
+    db.answer = call => (call.table === "pw_settings" ? { data: door && { value: door }, error: null } : usual(call));
+    const send = (value: string, now: number) => bingo.startBingoPhoto(mode(value), { cellId: CELL, size: 1000 }, now);
+    door = { state: "tutup", at: "2027-01-06T18:00:00+07:00" };
+    await expect(send("semua", LATE - 1000)).rejects.toMatchObject({ status: 409, message: "Game BNS sudah ditutup pukul 18.00." });
+    await expect(send("uji", LATE - 1000)).rejects.toMatchObject({ status: 409 });
+    door = { state: "buka", at: "2027-01-06T19:35:00+07:00" };
+    await expect(send("semua", LATE + 600_000)).resolves.toHaveProperty("token");
+    door = { state: "rusak" };
+    await expect(send("semua", LATE)).rejects.toMatchObject({ status: 409 });
   });
 });

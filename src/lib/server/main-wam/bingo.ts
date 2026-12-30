@@ -1,13 +1,15 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
-  BINGO_DEFAULT_REASONS, BINGO_DEFAULT_SETTINGS, BINGO_MIGRATION, BINGO_SCHEDULE, bingoPhotoKey, bingoSubmitBlock, cellStateOf, isBingoPhotoKeyOf,
+  BINGO_DEFAULT_REASONS, BINGO_DEFAULT_SETTINGS, BINGO_MIGRATION, BINGO_SCHEDULE, bingoClosed, bingoFull, bingoPhotoKey, bingoSubmitBlock, bingoTeams, cellStateOf, isBingoPhotoKeyOf,
   type BingoBoard, type BingoBoardCell, type BingoCategory, type BingoPhotoConfirm, type BingoPhotoStart, type BingoReview,
-  type BingoReviewInput, type BingoReviewItem, type BingoSubmissionStatus,
+  type BingoReviewInput, type BingoReviewItem, type BingoSubmissionStatus, type BingoTeam,
 } from "@/lib/main-wam/bingo";
 import type { VerifierResult } from "@/lib/main-wam/misi/verify";
 import { SAMPLE_BINGO_CELLS } from "@/lib/main-wam/sample-v2";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
+import { dayClock } from "@/lib/main-wam/panitia/format";
+import { wibClock } from "@/lib/main-wam/layar";
 import { mainWamApi } from "@/lib/routes";
 import { askAssistant } from "../ai/assistant";
 import { ServiceError } from "../config";
@@ -15,6 +17,7 @@ import { databaseError } from "../http";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { bingoHours } from "./bingo-jam";
+import { noteBingoFinished } from "./bingo-selesai";
 import { demoOn } from "./demo";
 import { mwMissing, mwWaiting, type DbError } from "./errors";
 import { readNewColumns } from "./kolom-baru";
@@ -35,6 +38,9 @@ import { listGroupsReal } from "./read";
  *     touches a row still "ditinjau", so a panitia who was faster wins.
  *   - The panitia (kelola) approves (sah), asks for another photo with a quick reason (ulangi), or takes an
  *     approval back (ditinjau). Each write is guarded on the status it expects (409 when someone else was faster).
+ *   - It opens and closes by itself with its session in the rundown: no new photo is signed outside it, except in
+ *     mode uji. The panitia and Admin can close it sooner or open it again (bingo-buka.ts). A photo signed before it may still arrive, and the panitia still decide on what waits.
+ *   - The square that fills a board tells the panitia and the kelompok (bingo-selesai.ts).
  *   - The Klasemen (klasemen.ts) counts a square's points once per kelompok when one of its photos is sah.
  * Before the migration the board reads "menunggu" and every writer answers 503. Mode demo with no squares saved
  * shows the sample board, where nothing is sent.
@@ -46,13 +52,13 @@ const TOKEN_SECONDS = 15 * 60;
 const CATEGORIES: readonly BingoCategory[] = ["Rides", "Arcade", "Landmark", "Chill"];
 
 type CellRow = { id: string; row_idx: number; col_idx: number; category: string; title: string; description: string | null; points: number; place_name?: string | null; about?: string | null; image_key?: string | null };
-type SubRow = { id: string; cell_id: string; group_id: string; file_key: string | null; status: string; attempt: number | null; review_note: string | null; created_at: string | null };
+type SubRow = { id: string; cell_id: string; group_id: string; file_key: string | null; status: string; attempt: number | null; review_note: string | null; reviewed_at?: string | null; created_at: string | null };
 export type BingoSettings = { aiPass: number; aiReview: number; maxRetries: number; reasons: string[] };
 
 const CELL_COLUMNS = "id,row_idx,col_idx,category,title,description,points";
 /** Migration 202612280090: where a mission is played, with its photo. */
 const PLACE_COLUMNS = "place_name,about,image_key";
-const SUB_COLUMNS = "id,cell_id,group_id,file_key,status,attempt,review_note,created_at";
+const SUB_COLUMNS = "id,cell_id,group_id,file_key,status,attempt,review_note,reviewed_at,created_at";
 
 const waiting = () => mwWaiting(BINGO_MIGRATION);
 const notMember = () => new ServiceError(403, "Hanya anggota kelompok yang bisa mengirim foto Bingo.");
@@ -152,7 +158,17 @@ export async function bingoBoard(context: MainWamContext): Promise<BingoBoard> {
   if (!cells.length) return { mode: migrated ? "kosong" : "menunggu", group: realGroup, cells: [], maxRetries: settings.maxRetries, canSubmit: false, hours };
   if (!realGroup) return { mode: "nyata", group: null, cells: withPlaces(boardCells(cells, [], settings.maxRetries), await placesOf(cells)), maxRetries: settings.maxRetries, canSubmit: false, hours };
   const [subs, places] = await Promise.all([groupSubmissions(realGroup.id).catch(() => [] as SubRow[]), placesOf(cells)]);
-  return { mode: "nyata", group: realGroup, cells: withPlaces(boardCells(cells, subs, settings.maxRetries), places), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours };
+  return { mode: "nyata", group: realGroup, cells: withPlaces(boardCells(cells, subs, settings.maxRetries), places), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours, trial: isTrial(context) };
+}
+
+const isTrial = (context: MainWamContext) => context.settings.mode === "uji";
+
+/** After a square turned sah: when it was the kelompok's last one, everyone concerned hears it. Never in the way of the approval. */
+async function tellWhenFull(groupId: string, now: number): Promise<void> {
+  try {
+    const [{ cells }, subs] = await Promise.all([readCells(), groupSubmissions(groupId)]);
+    if (bingoFull(boardCells(cells, subs, 1))) await noteBingoFinished(groupId, cells.length, now);
+  } catch { /* the board and the panitia's screen show it anyway */ }
 }
 
 /* ── Upload token ─────────────────────────────────────────────────────────────────────────────── */
@@ -199,7 +215,10 @@ function refuseIfBlocked(cell: BingoBoardCell, maxRetries: number): void {
 export async function startBingoPhoto(context: MainWamContext, input: BingoPhotoStart, now = Date.now()): Promise<{ key: string; uploadUrl: string; token: string }> {
   const groupId = myGroupId(context);
   if (!isR2Configured()) throw noStorage();
-  const { cell, settings } = await squareFor(groupId, input.cellId);
+  const [{ cell, settings }, hours] = await Promise.all([squareFor(groupId, input.cellId), bingoHours(now)]);
+  const shut = bingoClosed(hours, isTrial(context), now);
+  if (shut === "belum") throw new ServiceError(409, `Game BNS belum dibuka. Mulai ${dayClock(hours.startsAt, new Date(now))}.`);
+  if (shut) throw new ServiceError(409, `Game BNS sudah ditutup pukul ${wibClock(hours.gate?.at ?? hours.endsAt)}.`);
   refuseIfBlocked(cell, settings.maxRetries);
   const key = bingoPhotoKey(groupId, input.cellId, randomUUID());
   const expires = Math.floor(now / 1000) + TOKEN_SECONDS;
@@ -274,6 +293,7 @@ export async function confirmBingoPhoto(context: MainWamContext, input: BingoPho
     // The row was saved; a failed or lost AI write leaves it waiting for the panitia.
     if (writeError || !Array.isArray(written) || !written.length) status = "ditinjau";
   }
+  if (status === "sah") await tellWhenFull(groupId, now);
   const note = status === "ulangi" ? (patch?.review_note as string) : undefined;
   return { cell: { ...cell, status, attempts: attempt, ...(note ? { note } : { note: undefined }) }, status };
 }
@@ -286,11 +306,14 @@ const SAMPLE_REVIEW: BingoReviewItem[] = [
   { id: "nb-3", group: "CARBON", groupNumber: 3, cell: "Bianglala berputar", category: "Rides", points: 150, status: "sah", attempt: 1, note: null, photoUrl: null, at: "2027-01-06T12:35:00Z" },
 ];
 
+const SAMPLE_TEAMS: BingoTeam[] = ([["OPUS", 9], ["HAIKU", 7], ["CARBON", 5], ["NEON", 9], ["ASTRA", 6], ["LUNA", 6]] as const)
+  .map(([name, done], i) => ({ number: i + 1, name, done, total: 9, finishedAt: done === 9 ? `2027-01-06T1${1 + (i % 2)}:4${i}:00Z` : null }));
+
 /** The panitia's queue (waiting first, oldest first) and the approved photos, with the TV numbers. */
 export async function bingoReview(): Promise<BingoReview> {
   const [{ migrated, cells }, settings, groupsRead, hours] = await Promise.all([readCells(), bingoSettings(), listGroupsReal().catch(() => ({ data: [] as { id: string; number: number; name: string }[], migrated: false })), bingoHours()]);
   const groups = groupsRead.data;
-  if (!cells.length && (await demoOn())) return { mode: "demo", hours, items: SAMPLE_REVIEW, reasons: settings.reasons, sahCells: 42, groups: 6 };
+  if (!cells.length && (await demoOn())) return { mode: "demo", hours, items: SAMPLE_REVIEW, reasons: settings.reasons, sahCells: 42, groups: 6, teams: SAMPLE_TEAMS };
   if (!migrated) return { mode: "menunggu", hours, items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length };
   const { data, error } = await db().from("mw_bingo_submissions").select(SUB_COLUMNS).in("status", ["ditinjau", "sah"]).order("created_at", { ascending: true }).limit(2000);
   if (error) { if (mwMissing(error)) return { mode: "menunggu", hours, items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length }; fail(error); }
@@ -309,16 +332,16 @@ export async function bingoReview(): Promise<BingoReview> {
     };
   });
   const sahCells = new Set(rows.filter(row => row.status === "sah").map(row => `${row.group_id}|${row.cell_id}`)).size;
-  return { mode: "nyata", hours, items, reasons: settings.reasons, sahCells, groups: groups.length };
+  return { mode: "nyata", hours, items, reasons: settings.reasons, sahCells, groups: groups.length, teams: bingoTeams(cells, groups, rows) };
 }
 
 /** A panitia's decision on one photo; guarded on the status it expects (409 when someone else was faster). */
 export async function reviewBingoSubmission(context: MainWamContext, id: string, input: BingoReviewInput, now = Date.now()): Promise<{ id: string; status: BingoSubmissionStatus }> {
   if (!UUID.test(id)) throw noSubmission();
-  const { data, error } = await db().from("mw_bingo_submissions").select("id,status").eq("id", id).maybeSingle();
+  const { data, error } = await db().from("mw_bingo_submissions").select("id,status,group_id").eq("id", id).maybeSingle();
   if (error) fail(error);
   if (!data) throw noSubmission();
-  const current = (data as { status: string }).status;
+  const { status: current, group_id: groupId } = data as { status: string; group_id: string };
   const at = new Date(now).toISOString();
   let expected: BingoSubmissionStatus, patch: Record<string, unknown>, status: BingoSubmissionStatus;
   if (input.action === "batal") {
@@ -334,6 +357,7 @@ export async function reviewBingoSubmission(context: MainWamContext, id: string,
   const { data: written, error: writeError } = await db().from("mw_bingo_submissions").update(patch).eq("id", id).eq("status", expected).select("id");
   if (writeError) fail(writeError);
   if (!Array.isArray(written) || !written.length) throw new ServiceError(409, "Foto ini baru saja ditinjau panitia lain. Muat ulang halaman.");
+  if (status === "sah") await tellWhenFull(groupId, now);
   return { id, status };
 }
 

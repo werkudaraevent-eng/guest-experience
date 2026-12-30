@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
+import { BINGO_SCHEDULE, bingoPhase, bingoTeams, bingoTimeLeft } from "@/lib/main-wam/bingo";
 import { activeTurn } from "@/lib/main-wam/karaoke";
 import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
@@ -148,7 +148,7 @@ async function karaokeLayar(now: Date, phone = false): Promise<KaraokeLayar> {
 async function bingoLayar(now: Date): Promise<BingoLayar> {
   const cells = first(await db().from("mw_bingo_cells").select("id,title").limit(16)) ?? [];
   if (!cells.length && (await demoOn())) return sampleLayar("night-bingo", now) as BingoLayar;
-  const [{ data: groups }, hours] = await Promise.all([listGroupsReal(), bingoHours()]);
+  const [{ data: groups }, hours] = await Promise.all([listGroupsReal(), bingoHours(now.getTime())]);
   const rows = cells.length
     ? await all((from, to) => db().from("mw_bingo_submissions").select("id,cell_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
       .order("created_at", { ascending: false }).order("id").range(from, to))
@@ -156,10 +156,11 @@ async function bingoLayar(now: Date): Promise<BingoLayar> {
   const sah = rows.filter(row => row.status === "sah");
   const title = new Map(cells.map(cell => [str(cell.id), str(cell.title)]));
   return {
-    game: "night-bingo", now: now.toISOString(), sample: false, phase: bingoTimeLeft(hours, now.getTime()).kind,
-    startsAt: hours.startsAt, endsAt: hours.endsAt, venue: BINGO_SCHEDULE.venue,
+    game: "night-bingo", now: now.toISOString(), sample: false, phase: bingoPhase(hours, now.getTime()),
+    startsAt: hours.startsAt, endsAt: hours.endsAt, gate: hours.gate, venue: BINGO_SCHEDULE.venue,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
     waiting: rows.length - sah.length,
+    finished: bingoTeams(cells.map(cell => ({ id: str(cell.id) })), groups, sah.map(row => ({ cell_id: str(row.cell_id), group_id: str(row.group_id), status: "sah" }))).filter(team => team.finishedAt !== null).map(team => team.name),
     photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS DOSE Experience", groups),
   };
 }

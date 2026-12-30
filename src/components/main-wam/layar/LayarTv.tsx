@@ -16,7 +16,7 @@ export function endOf(view: TvView): string | null {
   if (view.game === "guess-the-spot") return view.phase === "jalan" ? view.closesAt : null;
   if (view.game === "vote") return view.stage === "buka" ? view.closesAt : null;
   if (view.game === "wahana") return view.phase === "jalan" ? view.endsAt : null;
-  if (view.game === "night-bingo") return view.phase === "jalan" ? view.endsAt : null;
+  if (view.game === "night-bingo") return view.phase === "jalan" && !view.gate ? view.endsAt : null;
   return null;
 }
 

@@ -35,7 +35,7 @@ export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number 
     : { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game, pilih kotak, lalu kirim fotonya." };
   return (
     <TvFrame game="BNS DOSE Experience" sub={view.venue} stale={stale} band={band}
-      clock={running ? <TimeLeft seconds={left} /> : view.phase === "belum" ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
+      clock={running ? (view.gate ? null : <TimeLeft seconds={left} />) : view.phase === "belum" ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum mulai" : "Selesai" }}>
       <div className={cx(css.main, css.mainPhotos)}>
         <aside className={css.side}>

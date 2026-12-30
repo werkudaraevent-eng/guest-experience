@@ -6,11 +6,12 @@ import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, cx, GroupBadge, Sheet, useToast } from "@/components/main-wam/ui";
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
-import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoSize, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
+import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoShownHours, bingoSize, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
 import { DoseLegend, DoseTag } from "../dose/Dose";
+import { SessionTime, useSessionClock } from "../dose/SessionTime";
 import { PlacePhoto } from "../dose/PlacePhoto";
 import { doseOfCategory, dosesIn } from "@/lib/main-wam/dose";
 import { BingoMoment } from "./BingoMoment";
@@ -110,8 +111,14 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
         : !board.group ? { tone: "info" as const, text: "Kamu belum masuk kelompok. Papan ini hanya untuk dilihat." }
           : !board.canSubmit ? { tone: "warning" as const, text: "Penyimpanan foto belum disiapkan. Hubungi admin WAM." }
             : null;
+  const clock = useSessionClock(board.hours);
+  const gate = board.hours.gate ?? null, shown = bingoShownHours(board.hours);
+  const endedAt = hhmm(gate?.at ?? board.hours.endsAt);
+  // Before the phone has drawn once the clock is null; the server refuses a late photo either way.
+  const closed = !demo && (gate ? gate.state === "tutup" : !board.trial && clock?.phase === "selesai");
+  const early = !demo && !gate && !board.trial && clock?.phase === "belum";
   const openBlock = openCell ? bingoSubmitBlock(openCell, openCell.maxAttempts ?? board.maxRetries) : null;
-  const mayShoot = !!openCell && (openCell.status === "kosong" || openCell.status === "ulangi") && openBlock === null && (demo || board.canSubmit);
+  const mayShoot = !!openCell && (openCell.status === "kosong" || openCell.status === "ulangi") && openBlock === null && !closed && !early && (demo || board.canSubmit);
 
   return (
     <ScreenContent>
@@ -126,7 +133,11 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
               <p className={css.body}>{dayTime(board.hours.startsAt)} sampai {hhmm(board.hours.endsAt)}</p>
             </div>
           </div>
-          <p className={mood.lead}>Beranikan diri, kirim fotonya, dan nyalakan papan ini.</p>
+          {shown && <SessionTime hours={shown} clock={gate ? { phase: "selesai", left: 0 } : clock} />}
+          <p className={mood.lead}>{full ? <b>Semua {cells.length} misi selesai. Panitia sudah diberi tahu.</b>
+            : early ? `Lihat dulu misinya. Foto bisa dikirim mulai ${dayTime(board.hours.startsAt)}.`
+            : closed ? "Game sudah ditutup. Foto yang sudah dikirim tetap diperiksa panitia."
+              : `Beranikan diri, kirim fotonya, dan nyalakan papan ini. ${gate ? "Panitia sudah membuka game ini." : `Game tertutup sendiri pukul ${endedAt}.`}`}</p>
           <dl className={css.bingoStats}>
             <div><dt>Poin tim</dt><dd>{totalPoints.toLocaleString("id-ID")}</dd></div>
             <div><dt>Garis</dt><dd>{lines.length}</dd></div>
@@ -174,6 +185,8 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
                   {openBlock === "habis" ? " Batas percobaan habis. Hubungi panitia." : ""}
                 </Banner>
               )}
+              {closed && (openCell.status === "kosong" || openCell.status === "ulangi") && <Banner tone="info">Game sudah ditutup pukul {endedAt}.</Banner>}
+              {early && openCell.status === "kosong" && <Banner tone="info">Foto bisa dikirim mulai {dayTime(board.hours.startsAt)}.</Banner>}
               {mayShoot && (
                 <Button block icon={<Camera />} loading={!!busy} loadingLabel={busy ?? undefined} onClick={() => submitProof(openCell.id)}>
                   {openCell.status === "ulangi" ? "Kirim ulang foto" : "Ambil foto bukti"}

@@ -11,7 +11,7 @@ const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${name
 
 /** "Baris 1 jadi garis lurus pertama kelompokmu." */
 export function bingoSentence(news: BingoNews, linesNow: number, squares: number): string {
-  if (news.full) return `Semua ${squares} kotak sah.`;
+  if (news.full) return `Semua ${squares} kotak sah. Panitia sudah diberi tahu.`;
   const names = listOf([...new Set(news.lines.map(line => line.name))]);
   if (news.lines.length > 1) return `${news.lines.length} garis lurus jadi: ${names}.`;
   return linesNow === 1 ? `${names} jadi garis lurus pertama kelompokmu.` : `${names} jadi garis lurus ke-${linesNow} kelompokmu.`;
@@ -48,7 +48,7 @@ export function BingoMoment({ news, cells, group, total, onClose }: {
     <dialog ref={dialogRef} className={css.moment} aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} onKeyDown={onKeyDown} onCancel={onCancel}>
       {news && <div className={css.inner} key={`${news.full}:${news.lines.map(line => line.id).join()}`}>
         {group && <p className={css.group}><GroupBadge number={group.number} size="s" />Kelompok {group.name}</p>}
-        <h2 ref={titleRef} tabIndex={-1} id={`${id}-title`} className={cx(css.word, news.full && css.wordFull)}>{news.full ? "Papan penuh" : "Bingo"}</h2>
+        <h2 ref={titleRef} tabIndex={-1} id={`${id}-title`} className={cx(css.word, news.full && css.wordFull)}>{news.full ? "Misi selesai" : "Bingo"}</h2>
         <div className={css.board} style={{ "--size": size } as CSSProperties} aria-hidden>
           <svg viewBox={`0 0 ${size} ${size}`} className={css.chains}>{!news.full && news.lines.map(line => <Chain key={line.id} line={line} />)}</svg>
           {cells.map(cell => {

@@ -13,7 +13,7 @@ const board = (sah: number[]): BingoBoard => ({
   mode: "nyata", group: { id: `g-${kelompok}`, number: 1, name: "OPUS" }, maxRetries: 5, canSubmit: true, hours: { startsAt: "2027-01-06T17:00:00+07:00", endsAt: "2027-01-06T20:00:00+07:00" },
   cells: Array.from({ length: 16 }, (_, i) => ({ id: `c-${i}`, row: Math.floor(i / 4), col: i % 4, category: "Chill", title: `Misi ${i + 1}`, points: 100, status: sah.includes(i) ? "sah" : "kosong" })),
 });
-const moment = () => screen.queryByRole("dialog", { name: /Bingo|Papan penuh/ });
+const moment = () => screen.queryByRole("dialog", { name: /Bingo|Misi selesai/ });
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -53,8 +53,30 @@ describe("Night Bingo on the participant's phone", () => {
     expect(moment()).not.toBeNull();
   });
 
-  it("says Papan penuh when all 16 are sah", () => {
+  it("says Misi selesai when all 16 are sah", () => {
     render(<BingoScreen initial={board(Array.from({ length: 16 }, (_, i) => i))} />);
-    expect(screen.getByRole("dialog", { name: "Papan penuh" }).textContent).toContain("Semua 16 kotak sah.");
+    expect(screen.getByRole("dialog", { name: "Misi selesai" }).textContent).toContain("Semua 16 kotak sah. Panitia sudah diberi tahu.");
+  });
+
+  it("takes no photo before the session or after its end, says so, and stays open in mode uji", async () => {
+    vi.setSystemTime(new Date("2027-01-06T20:00:00+07:00"));
+    const { unmount } = render(<BingoScreen initial={board([])} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    expect(screen.getByText(/Game sudah ditutup\. Foto yang sudah dikirim/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Misi 9/ }));
+    expect(screen.getByText("Game sudah ditutup pukul 20.00.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ambil foto bukti" })).toBeNull();
+    unmount();
+    vi.setSystemTime(new Date("2027-01-06T09:00:00+07:00"));
+    const before = render(<BingoScreen initial={board([])} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    fireEvent.click(screen.getByRole("button", { name: /Misi 9/ }));
+    expect(screen.getAllByText(/Foto bisa dikirim mulai/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Ambil foto bukti" })).toBeNull();
+    before.unmount();
+    render(<BingoScreen initial={{ ...board([]), trial: true }} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    fireEvent.click(screen.getByRole("button", { name: /Misi 9/ }));
+    expect(screen.getByRole("button", { name: "Ambil foto bukti" })).toBeTruthy();
   });
 });

@@ -8,7 +8,7 @@ import type { BingoLayar, WahanaLayar } from "@/lib/main-wam/layar";
 import { activeTurn } from "@/lib/main-wam/karaoke";
 import { REVIEW_STATUSES } from "@/lib/main-wam/misi/verify";
 import type { MwSession } from "@/lib/main-wam/types";
-import { gameHours } from "../bingo-jam";
+import { bingoHours, gameHours } from "../bingo-jam";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
 import { loadGtsControl } from "../gts";
@@ -40,10 +40,12 @@ async function readCore(now: Date): Promise<Core> {
   const read = async <T>(name: string, promise: Promise<T>): Promise<T | null> => {
     try { return await promise; } catch { missing.push(name); return null; }
   };
-  const [rundown, gts, vote, karaoke, bingo, wahana, wahanaHours, free] = await Promise.all([
+  const [rundown, gts, vote, karaoke, bingo, wahana, wahanaHours, free, bns] = await Promise.all([
     read("Rundown", shownSessions()), read("Game di kereta", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
     read("BNS DOSE Experience", layarView("night-bingo", now) as Promise<BingoLayar>), read("The Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), gameHours("wahana"),
     read("Foto wahana di luar daftar", freeWaiting()),
+    // The live view is shared for a few seconds; the button's answer has to show at once.
+    bingoHours(now.getTime()),
   ]);
   const sessions: MwSession[] = rundown?.data ?? [];
   const on = (game: FieldItem["game"]) => gameIsOn(sessions, game, now);
@@ -51,7 +53,7 @@ async function readCore(now: Date): Promise<Core> {
     ...(gts ? gtsItems(gts, on("guess-the-spot")) : []),
     ...(karaoke ? [karaokeItem(karaoke, on("karaoke"))] : []),
     ...(vote ? [voteItem(vote, on("vote"))] : []),
-    ...(bingo ? [bingoItem(bingo, now)] : []),
+    ...(bingo ? [bingoItem({ ...bingo, ...(bingo.sample ? {} : bns) }, now)] : []),
     ...(wahana ? [wahanaItem(wahana, wahanaHours, now)] : []),
   ];
 

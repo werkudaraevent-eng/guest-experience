@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bingoShownHours, type BingoHours } from "./bingo";
 import { isListed, noPoints, rideKey } from "./wahana-lain";
 
 /*
@@ -8,7 +9,7 @@ import { isListed, noPoints, rideKey } from "./wahana-lain";
  *   - A member picks a ride (wahana-lain.ts) or types its name, and sends one photo. It waits for the panitia, who make it "sah" or "ditolak".
  *   - One photo per ride per kelompok; at most FREE_MAX photos per place that are waiting or sah. A rejected one
  *     frees its place. A ride that is on the app's own list is sent there, where it is worth more.
- *   - Photos are taken from the start of the place's session until an hour after it; mode uji leaves it open.
+ *   - Photos are taken from the start of the place's session until its end at BNS, an hour after it at Jatim Park 1; mode uji leaves it open.
  *   - The Klasemen adds FREE_POINTS per sah ride to that game's points, in full, once per kelompok.
  */
 
@@ -19,8 +20,8 @@ export const FREE_PLACE: Record<FreeVenue, string> = { bns: "BNS", jtp1: "Jatim 
 
 export const FREE_POINTS = 50;
 export const FREE_MAX = 5;
-/** How long after the session a photo may still be sent. */
-export const FREE_GRACE_MINUTES = 60;
+/** How long after the session a photo may still be sent. BNS closes with its board (owner, 30 Dec 2026). */
+export const FREE_GRACE_MINUTES: Record<FreeVenue, number> = { bns: 0, jtp1: 60 };
 export const FREE_NAME_MAX = 60;
 export const FREE_PHOTO_BYTES = 900 * 1024;
 
@@ -32,9 +33,11 @@ export { rideKey };
 export const freePoints = (rides: Iterable<string>): number => Math.min(new Set(rides).size, FREE_MAX) * FREE_POINTS;
 
 /** When photos may be sent; null: always (no session in the rundown, or mode uji). */
-export function freeWindow(hours: { startsAt: string; endsAt: string } | null, trial: boolean): { startsAt: string; endsAt: string } | null {
+export function freeWindow(venue: FreeVenue, hours: BingoHours | null, trial: boolean): { startsAt: string; endsAt: string } | null {
+  // BNS has a button too: closed is closed, also in mode uji.
+  if (hours?.gate) return bingoShownHours(hours);
   if (!hours || trial) return null;
-  return { startsAt: hours.startsAt, endsAt: new Date(Date.parse(hours.endsAt) + FREE_GRACE_MINUTES * 60_000).toISOString() };
+  return { startsAt: hours.startsAt, endsAt: new Date(Date.parse(hours.endsAt) + FREE_GRACE_MINUTES[venue] * 60_000).toISOString() };
 }
 export function freeClosed(open: { startsAt: string; endsAt: string } | null, now: number): "belum" | "selesai" | null {
   if (!open) return null;

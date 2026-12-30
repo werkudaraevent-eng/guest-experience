@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { previewLang } from "@/components/main-wam/dev/lang";
+import { BingoControlScreen } from "@/components/main-wam/game/bingo/BingoControlScreen";
 import { BingoScreen } from "@/components/main-wam/game/bingo/BingoScreen";
 import { GtsScreen } from "@/components/main-wam/game/gts/GtsScreen";
 import { KaraokeScreen } from "@/components/main-wam/game/karaoke/KaraokeScreen";
@@ -37,7 +38,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The five game screens with their Mode demo data (404 in production), to check the look after they were wired to
- * the database (24 Dec 2026): ?g=gts|bingo|karaoke|vote|wahana. With ?usul=1: the rides the owner chose (BNS then has the 3x3 board).
+ * the database (24 Dec 2026): ?g=gts|bingo|bingo-panitia|karaoke|vote|wahana. With ?usul=1: the rides the owner chose (BNS then has the 3x3 board); ?usul=9: with every square sah.
  */
 export default async function PreviewGame({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -47,7 +48,9 @@ export default async function PreviewGame({ searchParams }: { searchParams: Prom
   const board = demoBoard({ viewer }, 5);
   const wahana = sampleWahanaView();
   if (params.usul) {
-    board.cells = THRILLER.map(([title, category, about, description], i) => ({ id: `u-${i}`, row: Math.floor(i / 3), col: i % 3, category, title, points: 150, description, place: { name: title, about, imageUrl: null }, status: ([3, 4] as number[]).includes(i) ? "sah" : i === 5 ? "ditinjau" : "kosong" }));
+    board.cells = THRILLER.map(([title, category, about, description], i) => ({ id: `u-${i}`, row: Math.floor(i / 3), col: i % 3, category, title, points: 150, description, place: { name: title, about, imageUrl: null }, status: params.usul === "9" || ([3, 4] as number[]).includes(i) ? "sah" : i === 5 ? "ditinjau" : "kosong" }));
+    // eslint-disable-next-line react-hooks/purity -- a preview that must show a running clock
+    board.hours = { startsAt: new Date(Date.now() - 2 * 3_600_000).toISOString(), endsAt: new Date(Date.now() + 48 * 60_000).toISOString() };
     wahana.rides = ACTION.map(([name, tier, points], i) => ({ ...wahana.rides[0], id: `u-${i}`, name, tier, points, heightReq: "", slotsTaken: i % 3 }));
     // eslint-disable-next-line react-hooks/purity -- a preview that must show a running clock
     const start = Date.now() - 2 * 3_600_000;
@@ -56,6 +59,7 @@ export default async function PreviewGame({ searchParams }: { searchParams: Prom
   const screens: Record<string, React.ReactNode> = {
     gts: <GtsScreen initial={sampleGtsView(group)} />,
     bingo: <BingoScreen initial={board} free={sampleFreeView("bns")} />,
+    "bingo-panitia": <BingoControlScreen initial={{ mode: "demo", hours: board.hours, items: [], reasons: [], sahCells: 42, groups: 6, teams: ([["OPUS", 9], ["HAIKU", 7], ["CARBON", 5], ["NEON", 9], ["ASTRA", 6], ["LUNA", 6]] as const).map(([name, done], i) => ({ number: i + 1, name, done, total: 9, finishedAt: done === 9 ? `2027-01-06T1${1 + (i % 2)}:4${i}:00Z` : null })) }} />,
     karaoke: <KaraokeScreen initial={sampleKaraokeView({ groupName: group.name, isBod: false })} />,
     vote: <VoteScreen initial={sampleForMe()} />,
     wahana: <WahanaScreen initial={wahana} free={sampleFreeView("jtp1")} />,

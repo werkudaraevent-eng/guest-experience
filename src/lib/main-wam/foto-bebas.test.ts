@@ -34,12 +34,16 @@ describe("wahana di luar daftar", () => {
     expect([...open, ...closed].some(ride => /Swinger|Gyroscope/.test(ride.name))).toBe(false);
   });
 
-  it("is open from the session's start to an hour after it, and always in a trial", () => {
+  it("is open from the session's start to its end at BNS, an hour longer at Jatim Park 1, and always in a trial", () => {
     const hours = { startsAt: "2027-01-06T16:40:00+07:00", endsAt: "2027-01-06T19:40:00+07:00" };
-    const at = (time: string) => freeClosed(freeWindow(hours, false), Date.parse(`2027-01-06T${time}:00+07:00`));
+    const at = (time: string, venue: "bns" | "jtp1" = "jtp1") => freeClosed(freeWindow(venue, hours, false), Date.parse(`2027-01-06T${time}:00+07:00`));
     expect([at("16:39"), at("16:40"), at("20:39"), at("20:40")]).toEqual(["belum", null, null, "selesai"]);
-    expect(freeClosed(freeWindow(hours, true), 0)).toBeNull();
-    expect(freeClosed(freeWindow(null, false), 0)).toBeNull();
+    expect([at("19:39", "bns"), at("19:40", "bns")]).toEqual([null, "selesai"]);
+    const pressed = (state: "buka" | "tutup", at: string) => freeWindow("bns", { ...hours, gate: { state, at } }, true);
+    expect(freeClosed(pressed("tutup", hours.startsAt), Date.parse(hours.endsAt) - 1)).toBe("selesai");
+    expect(pressed("buka", hours.endsAt)).toBeNull();
+    expect(freeClosed(freeWindow("bns", hours, true), 0)).toBeNull();
+    expect(freeClosed(freeWindow("bns", null, false), 0)).toBeNull();
   });
 
   it("asks for a name and tidies it", () => {

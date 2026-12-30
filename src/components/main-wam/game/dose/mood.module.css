@@ -14,6 +14,7 @@
 .clock { display: flex; flex-direction: column; padding-block: var(--mw-space-12); border-block: 1px solid var(--mw-outline); }
 .clock span { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .clock b { font: 700 52px/56px var(--mw-display-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--mw-action-accent); }
+.night .clock b { color: var(--mw-night-accent); }
 .clock .words { font-size: 34px; line-height: 44px; }
 /* The last five minutes. */
-.clock .last { align-self: flex-start; padding-inline: var(--mw-space-8); border-radius: var(--mw-radius-12); background: var(--mw-error); color: var(--mw-on-error); }
+.clock b.last, .night .clock b.last { align-self: flex-start; padding-inline: var(--mw-space-8); border-radius: var(--mw-radius-12); background: var(--mw-error); color: var(--mw-on-error); }

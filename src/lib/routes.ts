@@ -938,7 +938,7 @@ export const mainWamApi = {
   bingoPhotoStart: `${MAIN_WAM_API}/bingo/foto/unggah`,
   /** POST {cellId, size, key, token}: the photo is in storage; check it, save it, let the AI look. */
   bingoPhotoConfirm: `${MAIN_WAM_API}/bingo/foto/kirim`,
-  /** GET: the panitia's Bingo queue and approved photos (kelola). */
+  /** GET: the panitia's Bingo queue and approved photos (kelola). POST {action: buka | tutup}: opens or closes the game. */
   bingoReview: `${MAIN_WAM_API}/kelola/bingo`,
   /** POST {action: "sah" | "ulangi" | "batal", reason?}: a panitia's decision on one photo. */
   bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
