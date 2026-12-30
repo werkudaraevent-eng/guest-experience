@@ -10,10 +10,8 @@ import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
-import { DoseLegend, DoseTag } from "../dose/Dose";
 import { SessionTime, useSessionClock } from "../dose/SessionTime";
 import { PlacePhoto } from "../dose/PlacePhoto";
-import { doseOfCategory, dosesIn } from "@/lib/main-wam/dose";
 import { BingoMoment } from "./BingoMoment";
 import { useBingoSeen } from "./useBingoSeen";
 import { FreePhotos, useFreePhotos } from "../foto-bebas/FreePhotos";
@@ -154,7 +152,6 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
               const line = inLine.has(bingoSquare(cell.row, cell.col));
               return (
                 <button key={cell.id} type="button" className={cx(css.bingoCell, status?.css ?? css.bingoNight, line && css.bingoLine)} onClick={() => setOpenId(cell.id)}>
-                  <DoseTag dose={doseOfCategory(cell.category)} className={line ? css.bingoLineTag : undefined} />
                   <span className={css.bingoTitle}>{cell.title}</span>
                   <span className={css.bingoPts}>
                     {status ? <><status.icon aria-hidden />{line ? "Garis" : status.text}</> : `+${cell.points}`}
@@ -164,7 +161,6 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
             })}
           </div>
           <p className={css.body}>Pilih misi mana saja. <b>Lebih bagus kalau {size} kotak membentuk satu garis lurus: bonus +{BINGO_LINE_POINTS} tiap garis</b>, papan penuh +{BINGO_FULL_POINTS}.</p>
-          <DoseLegend doses={dosesIn(cells.map(cell => doseOfCategory(cell.category).key), true)} />
           {free.view ? <p className={css.body}><b>Main yang lain di BNS juga dapat poin.</b> Daftarnya di bawah papan.</p>
             : <p className={css.body}><b>Kamu juga bebas main yang lain di BNS</b>, tanpa aplikasi. Poin hanya dari {size * size} misi di papan ini.</p>}
         </section>
@@ -176,7 +172,7 @@ export function BingoScreen({ initial, free: initialFree = null }: { initial: Bi
           onClose={() => setOpenId(null)}
           locked={!!busy}
           title={openCell?.title ?? "Misi Bingo"}
-          subtitle={openCell ? `${doseOfCategory(openCell.category).name} · +${openCell.points} poin` : undefined}
+          subtitle={openCell ? `+${openCell.points} poin` : undefined}
         >
           {openCell && (
             <div className={css.stack}>
