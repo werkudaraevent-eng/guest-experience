@@ -828,12 +828,21 @@ Di Kamar (L01) setiap teman sekamar (bukan diri sendiri) adalah tombol "Lihat pr
 
 - **Akses (server):** hanya teman dalam kamar yang sama (pairing HR yang dipakai layar Kamar, `viewerRoom`) dan masih aktif. Diri sendiri, orang
   di luar kamar, id tak dikenal, dan viewer tanpa kamar: semuanya **404** satu jawaban (tidak membocorkan keberadaan). 401 tanpa sesi. Batas 120 per 10 menit per orang.
-- **Isi:** hanya yang keluar dari `colleagueOf` (src/lib/server/pra-wam/colleagues.ts): kartu tokoh dan jawaban bertanda **`rekan`**
+- **Isi:** tipe MBTI (`pw_person_mbti`, 30 Des 2026) dan yang keluar dari `colleagueOf` (src/lib/server/pra-wam/colleagues.ts): kartu tokoh dan jawaban bertanda **`rekan`**
   ("Rekan bisa lihat ini"); jawaban untuk fasilitator, HR, anonim, atau rahasia tidak pernah lewat. Jawaban dibangun ulang per kolom
-  (`key`, `prompt`, `lines`), tanpa nama dan departemen (pertanyaan 1 dan 2, sudah di kepala), paling banyak 8 (`ROOMMATE_ANSWER_LIMIT`). Tanpa telepon atau email.
-- **Belum mengisi / tabel belum ada:** 200 dengan `filled: false`: sheet menampilkan "Belum mengisi kuesioner" (nama, departemen, foto tetap tampil).
+  (`key`, `prompt`, `lines`) dan hanya untuk pertanyaan di daftar **Data teman** di bawah. Tanpa telepon atau email.
+- **Belum mengisi / tabel belum ada:** 200 dengan `filled: false`: sheet menampilkan "Belum mengisi kuesioner" (nama, departemen, foto, MBTI tetap tampil).
 - **Mode demo:** tanpa kamar sungguhan, profil contoh (`sample-roommate.ts`, teman pertama terisi, kedua kosong). Pratinjau `/dev-preview/wam2026/peserta/kamar` (`sample`) memakainya tanpa login.
 - **Berkas:** `src/lib/main-wam/peserta/roommate.ts` (tipe, pemangkasan), `src/lib/server/main-wam/peserta/roommate.ts` (`loadRoommate`), `src/app/api/wam/acara/kamar/[id]/route.ts`, `src/components/main-wam/peserta/saya/RoommateSheet.tsx`. Tes: `route.test.ts`, `roommate.dom.test.tsx`.
+
+## Data teman: yang boleh diketahui rekan (30 Des 2026, permintaan pemilik)
+
+Pemilik: "teman sekamar bisa tau mbti dan kusioner yang bisa di ketahui juga. lalu di ai nya juga bisa tanya2 tentang teman yang lain kusioner dan mbti yang bisa di publish saja".
+
+- **Satu daftar** untuk sheet teman sekamar dan Moxy: `PUBLISHED_ANSWER_KEYS` di `src/lib/main-wam/teman.ts` (17, 18, 20, 21, 21b, 22, 37, q2p09mu, E7) ditambah tipe MBTI. Disetujui pemilik 30 Des 2026 ("Setuju, semua untuk semua"); menambah isinya keputusan pemilik.
+- **Daftar hanya mempersempit.** Jawaban juga harus bertanda `rekan` sekarang dan saat diisi (`answerLevel`). Membuka pertanyaan lain di Admin tidak otomatis menampilkannya di sini; menutup pertanyaan di Admin langsung menghilangkannya.
+- **Moxy:** alat `teman` untuk semua peran (nama panggilan, departemen, MBTI, jawaban; saring nama, departemen, MBTI, kata, sekelompok, sekamar). Pertanyaan lain tidak dibaca dari database sama sekali (`listTeman`), jadi model tidak pernah menerimanya. Lebih dari 10 orang: jawabannya tidak ikut, kecuali yang cocok dengan kata yang dicari.
+- **Aturan menjawab:** tidak menilai, memberi peringkat, atau menebak sifat orang dari MBTI atau jawabannya. Alat khusus BOD tidak berubah.
 
 ## Mozaik: foto terlihat jelas, dari semua sumber, sampai 2.016 foto (29 Des 2026)
 

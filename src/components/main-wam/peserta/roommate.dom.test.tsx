@@ -50,6 +50,7 @@ describe("Kamar: teman sekamar", () => {
     expect(within(dialog).getByText("Kenalan")).toBeTruthy();
     expect(within(dialog).getByText("Lagu yang selalu bikin kamu semangat?")).toBeTruthy();
     expect(within(dialog).getByText("Contoh Tokoh")).toBeTruthy();
+    expect(within(dialog).getByText("MBTI ENFP")).toBeTruthy();
     expect(dialog.querySelectorAll("dt").length).toBe(dialog.querySelectorAll("dd").length);
     fireEvent.keyDown(dialog, { key: "Escape" });
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
@@ -72,6 +73,7 @@ describe("Kamar: teman sekamar", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: `Lihat profil ${dewi.name}` }));
     expect(await screen.findByText("Belum mengisi kuesioner")).toBeTruthy();
+    expect(screen.getByText("MBTI ISTJ")).toBeTruthy();
     expect(screen.queryByText("Kenalan")).toBeNull();
   });
 

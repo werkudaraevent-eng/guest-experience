@@ -1,0 +1,44 @@
+import "server-only";
+import { PUBLISHED_ANSWER_KEYS, type Teman, type TemanScope } from "@/lib/main-wam/teman";
+import type { MainWamViewer } from "@/lib/main-wam/types";
+import { startersOf } from "../pra-wam/colleagues";
+import { mbtiOf } from "../pra-wam/invitation-seats";
+import { currentForm } from "../pra-wam/questionnaire";
+import { mainWamPeople } from "./people";
+import { listGroups } from "./read";
+import { viewerRoom } from "./viewer";
+
+/*
+ * The colleagues Moxy may talk about, with only what lib/main-wam/teman.ts publishes: startersOf keeps to answers marked
+ * `rekan` of people who finished the kuesioner, and only the listed questions are asked for, so no other answer is read.
+ */
+
+/** Real people only: Mode demo's made-up ones have no uuid. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** People per read: with every published answer of each, one read stays under the database's 1,000 rows. */
+const CHUNK = 60;
+
+async function idsIn(viewer: MainWamViewer, scope: TemanScope): Promise<Set<string> | null> {
+  if (scope === "sekamar") return new Set((await viewerRoom(viewer.id))?.people.map(person => person.id) ?? []);
+  if (scope !== "kelompokku") return null;
+  if (!viewer.group) return new Set();
+  const groups = await listGroups();
+  return new Set(groups.data.find(group => group.id === viewer.group?.id)?.members.map(member => member.employeeId) ?? []);
+}
+
+export async function listTeman(viewer: MainWamViewer, scope: TemanScope): Promise<Teman[]> {
+  const [people, within, form] = await Promise.all([mainWamPeople(), idsIn(viewer, scope), currentForm()]);
+  const shown = [...people.values()].filter(person => person.active && UUID.test(person.id) && (!within || within.has(person.id)));
+  const ids = shown.map(person => person.id);
+  const names = new Map([...people.values()].map(person => [person.id, person.name]));
+  const chunks = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, index) => ids.slice(index * CHUNK, (index + 1) * CHUNK));
+  const [mbti, ...answers] = await Promise.all([
+    mbtiOf(ids),
+    ...(form ? chunks.map(chunk => startersOf(form, chunk, names, PUBLISHED_ANSWER_KEYS.length, [...PUBLISHED_ANSWER_KEYS])) : []),
+  ]);
+  const given = new Map(answers.flatMap(part => [...part]));
+  return shown.map(person => ({
+    name: person.name, fullName: person.fullName, department: person.department, me: person.id === viewer.id,
+    mbti: mbti.get(person.id) ?? null, answers: given.get(person.id) ?? [],
+  }));
+}
