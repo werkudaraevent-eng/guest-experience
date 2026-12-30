@@ -93,6 +93,12 @@ describe("ScheduleWatch", () => {
     expect(fetched).not.toHaveBeenCalled();
     quiz.unmount();
     pathname = "/wam2026/momen/kamera";
+    const camera = render(<ScheduleWatch initial="s5@a|t0@" />);
+    await tick(WATCH_INTERVAL_MS * 2);
+    expect(fetched).not.toHaveBeenCalled();
+    camera.unmount();
+    // The same screen while WAM 2026 has taken over /wam.
+    pathname = "/wam/momen/kamera";
     render(<ScheduleWatch initial="s5@a|t0@" />);
     await tick(WATCH_INTERVAL_MS * 2);
     expect(fetched).not.toHaveBeenCalled();

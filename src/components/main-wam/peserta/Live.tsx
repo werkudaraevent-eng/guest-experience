@@ -8,6 +8,7 @@ import { untilLabel } from "@/lib/main-wam/peserta/format";
 import { REFRESH_JITTER_MS, refreshDelay } from "@/lib/main-wam/peserta/refresh";
 import { WATCH_INTERVAL_MS, WATCH_JITTER_MS, watchPaused, watchStep } from "@/lib/main-wam/peserta/watch";
 import { mainWamScreen } from "@/lib/main-wam/screen";
+import { activeMainWamBase } from "@/lib/main-wam/takeover";
 import { mainWamApi } from "@/lib/routes";
 import { mwRequest } from "./request";
 import { Banner, Button, EmptyState } from "@/components/main-wam/ui";
@@ -83,7 +84,7 @@ export function RefreshAt({ at, serverNow }: { at: string | null; serverNow: str
 export function ScheduleWatch({ initial, every = WATCH_INTERVAL_MS }: { initial: string | null; every?: number }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const paused = watchPaused(pathname, !!mainWamScreen(pathname, "id")?.camera);
+  const paused = watchPaused(pathname, !!mainWamScreen(pathname, "id", activeMainWamBase(pathname))?.camera);
   useEffect(() => {
     if (paused) return;
     let seen = initial;

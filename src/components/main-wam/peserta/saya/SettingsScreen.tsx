@@ -107,7 +107,7 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
       {/* Bantuan and Hubungi panitia are in Panduan dan bantuan (Saya) only, not here as well (owner, 24 Dec 2026). */}
       <div className={css2.foot}>
         <p className={css.version}>{t("peserta.settings.version", { version })}</p>
-        {mcp && <a className={css.footLink} href={`${praWamPath.settings}#mcp`}>{t("peserta.me.mcp")}<ExternalLink aria-hidden /></a>}
+        {mcp && <a className={css.footLink} href={praWamPath.mcp}>{t("peserta.me.mcp")}<ExternalLink aria-hidden /></a>}
       </div>
     </div>
 
