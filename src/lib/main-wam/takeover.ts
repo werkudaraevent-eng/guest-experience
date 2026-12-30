@@ -36,6 +36,7 @@ export const MAIN_WAM_SEGMENTS = [
   "pasar",
   "pilihan",
   "selamat-datang",
+  "tokoh",
   "wrapped",
 ] as const;
 

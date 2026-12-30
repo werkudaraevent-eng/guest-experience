@@ -28,12 +28,12 @@ export const isPublishedAnswer = (key: string): boolean => published.has(key);
 /** The character card in words: `about` is the app's own sentence on who the tokoh was. */
 export type TemanTokoh = { name: string; kind: string; tier: string; about: string | null };
 /** A colleague as Moxy may describe them: `fullName` only finds them, it is never part of an answer. */
-export type Teman = { name: string; fullName: string; department: string; me: boolean; mbti: string | null; tokoh: TemanTokoh | null; answers: { label: string; lines: string[] }[] };
+export type Teman = { name: string; fullName: string; department: string; me: boolean; mbti: string | null; /** Peran di tim, as Tokoh teman and Kelompokku show it. */ role: string | null; tokoh: TemanTokoh | null; answers: { label: string; lines: string[] }[] };
 export const TEMAN_SCOPES = ["semua", "kelompokku", "sekamar"] as const;
 export type TemanScope = (typeof TEMAN_SCOPES)[number];
-export type TemanFilter = { nama?: string; departemen?: string; mbti?: string; tokoh?: string; kata?: string };
+export type TemanFilter = { nama?: string; departemen?: string; mbti?: string; peran?: string; tokoh?: string; kata?: string };
 
-/** With more people than this, only names, MBTI and tokoh go out unless a word was searched. */
+/** With more people than this, only names, MBTI, team role and tokoh go out unless a word was searched. */
 export const TEMAN_DETAIL_MAX = 10;
 const TITLES = new Set(["pak", "bu", "bapak", "ibu", "mas", "mbak", "kak"]);
 const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -43,6 +43,7 @@ export function temanResult(rows: readonly Teman[], filter: TemanFilter) {
   const names = words(filter.nama ?? "").filter(word => !TITLES.has(word));
   const department = (filter.departemen ?? "").trim().toLowerCase();
   const mbti = (filter.mbti ?? "").trim().toUpperCase();
+  const role = (filter.peran ?? "").trim().toLowerCase();
   const tokoh = words(filter.tokoh ?? "");
   const search = (filter.kata ?? "").toLowerCase().split(",").map(word => word.trim()).filter(Boolean);
   const matching = (row: Teman) => row.answers.filter(answer => search.some(word => `${answer.label} ${answer.lines.join(" ")}`.toLowerCase().includes(word)));
@@ -52,6 +53,7 @@ export function temanResult(rows: readonly Teman[], filter: TemanFilter) {
     return names.every(word => own.some(part => part.startsWith(word)))
       && (!department || row.department.toLowerCase().includes(department))
       && (!mbti || (row.mbti ?? "").includes(mbti))
+      && (!role || (row.role ?? "").toLowerCase().includes(role))
       && tokoh.every(word => card.some(part => part.startsWith(word)))
       && (!search.length || matching(row).length > 0);
   });
@@ -61,7 +63,7 @@ export function temanResult(rows: readonly Teman[], filter: TemanFilter) {
     teman: picked.map(row => {
       const answers = search.length ? matching(row) : detail ? row.answers : null;
       return {
-        nama: row.name, departemen: row.department || null, saya: row.me || undefined, mbti: row.mbti,
+        nama: row.name, departemen: row.department || null, saya: row.me || undefined, mbti: row.mbti, peranTim: row.role,
         tokoh: row.tokoh && { nama: row.tokoh.name, tipe: row.tokoh.kind || null, tingkat: row.tokoh.tier, tentang: (detail && row.tokoh.about) || undefined },
         jawaban: answers ? answers.map(answer => `${answer.label}: ${answer.lines.join(", ")}`) : undefined,
       };

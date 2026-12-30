@@ -1,5 +1,6 @@
 import type { CardSummary } from "@/lib/pra-wam/card-face";
 import type { RoomPerson } from "./types";
+import { roommateHabits } from "./sekamar";
 import { roommateAnswers, type RoommateView } from "./peserta/roommate";
 
 /*
@@ -27,9 +28,14 @@ const ANSWERS = [
   { key: "E7", prompt: "Satu keahlianmu yang mungkin belum diketahui departemen lain, dan boleh mereka mintai tolong?", lines: ["Contoh: rumus Excel dan edit video sederhana"] },
 ];
 
+const HABITS = [
+  { key: "7", lines: ["22.00–24.00"] }, { key: "8", lines: ["05.00–06.30"] }, { key: "9", lines: ["Pakai penutup mata", "Gampang terbangun"] },
+  { key: "10", lines: ["Sedang"] }, { key: "11", lines: ["Tidak merokok, tidak keberatan"] },
+];
+
 /** The sample profile of a roommate: the one at an even place has filled in, the next has not. */
 export function sampleRoommate(person: RoomPerson & { photo?: string | null }, index = 0): RoommateView {
   const base = { id: person.id, name: person.name, department: person.department, photo: person.photo ?? null };
-  if (index % 2 === 1) return { person: base, mbti: "ISTJ", card: null, answers: [], filled: false };
-  return { person: base, mbti: "ENFP", card: sampleCard, answers: roommateAnswers(ANSWERS), filled: true };
+  if (index % 2 === 1) return { person: base, mbti: "ISTJ", card: null, answers: [], habits: [], filled: false };
+  return { person: base, mbti: "ENFP", card: sampleCard, answers: roommateAnswers(ANSWERS), habits: roommateHabits(HABITS), filled: true };
 }

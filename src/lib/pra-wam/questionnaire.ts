@@ -91,7 +91,7 @@ export const reservedSlugs = [
   "analitik", "hod", "opengraph-image",
   // Main WAM (17 Nov 2026) lives under /wam/acara and takes over /wam when activated.
   "acara", "fotografer", "masuk", "mulai", "notifikasi", "momen", "misi", "peta", "saya", "kelola", "absen", "kuis", "awarding", "silent-meeting", "jejak-karbon",
-  "ai-lab", "award-night", "bod", "dresscode", "game", "intern", "klasemen", "kondisi-batu", "makan", "navigator", "olympics", "pasar", "pilihan", "selamat-datang", "wrapped",
+  "ai-lab", "award-night", "bod", "dresscode", "game", "intern", "klasemen", "kondisi-batu", "makan", "navigator", "olympics", "pasar", "pilihan", "selamat-datang", "tokoh", "wrapped",
   "ukuran-kaos", "treelight",
 ];
 

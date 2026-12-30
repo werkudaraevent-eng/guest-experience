@@ -4,7 +4,7 @@ import { isPublishedAnswer, PUBLISHED_ANSWER_KEYS, TEMAN_DETAIL_MAX, temanResult
 /* The published list (owner's decision) and what the tool `teman` answers. Made-up people only. */
 
 const person = (index: number, extra: Partial<Teman> = {}): Teman => ({
-  name: `Contoh ${index}`, fullName: `Contoh ${index} Lengkap`, department: index % 2 ? "Sales" : "CoE", me: false, mbti: "ISFJ",
+  name: `Contoh ${index}`, fullName: `Contoh ${index} Lengkap`, department: index % 2 ? "Sales" : "CoE", me: false, mbti: "ISFJ", role: index === 3 ? "Eksekutor" : null,
   tokoh: { name: index === 1 ? "Marie Curie" : "Ada Lovelace", kind: index === 1 ? "Garda Depan" : "Ahli Siasat", tier: index === 2 ? "Legendary" : "Rare", about: "Tokoh contoh." },
   answers: [{ label: "Makanan dan camilan favorit", lines: [index === 1 ? "Martabak" : "Bakso"] }], ...extra,
 });
@@ -36,6 +36,7 @@ describe("temanResult", () => {
   });
   it("matches a name by the start of its words, and combines the filters", () => {
     expect(temanResult([person(1, { name: "Ani", fullName: "Ani Contoh" }), person(2, { name: "Rani", fullName: "Rani Contoh" })], { nama: "ani" }).teman.map(row => row.nama)).toEqual(["Ani"]);
+    expect(temanResult(many, { peran: "eksekutor" }).teman).toMatchObject([{ nama: "Contoh 3", peranTim: "Eksekutor" }]);
     expect(temanResult(many, { departemen: "sales", mbti: "INTJ" }).jumlah).toBe(0);
   });
 });

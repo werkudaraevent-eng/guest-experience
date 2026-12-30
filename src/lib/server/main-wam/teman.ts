@@ -1,4 +1,5 @@
 import "server-only";
+import { teamRoleOf } from "@/lib/main-wam/peran-tim";
 import { PUBLISHED_ANSWER_KEYS, type Teman, type TemanScope } from "@/lib/main-wam/teman";
 import type { MainWamViewer } from "@/lib/main-wam/types";
 import { cardSummary } from "@/lib/pra-wam/card-face";
@@ -8,6 +9,7 @@ import { mbtiOf } from "../pra-wam/invitation-seats";
 import { currentForm } from "../pra-wam/questionnaire";
 import { mainWamPeople } from "./people";
 import { listGroups } from "./read";
+import { readMainWamSettings } from "./settings";
 import { viewerRoom } from "./viewer";
 
 /*
@@ -28,8 +30,14 @@ async function idsIn(viewer: MainWamViewer, scope: TemanScope): Promise<Set<stri
   return new Set(groups.data.find(group => group.id === viewer.group?.id)?.members.map(member => member.employeeId) ?? []);
 }
 
+/** Who holds which role in their team; nobody before the kelompok are published. */
+async function teamRoles(): Promise<Map<string, string | null>> {
+  if (!(await readMainWamSettings()).groupsPublished) return new Map();
+  return new Map((await listGroups()).data.flatMap(group => group.members.map(member => [member.employeeId, teamRoleOf(member.teamRole)] as const)));
+}
+
 export async function listTeman(viewer: MainWamViewer, scope: TemanScope): Promise<Teman[]> {
-  const [people, within, form] = await Promise.all([mainWamPeople(), idsIn(viewer, scope), currentForm()]);
+  const [people, within, form, roles] = await Promise.all([mainWamPeople(), idsIn(viewer, scope), currentForm(), teamRoles()]);
   const shown = [...people.values()].filter(person => person.active && UUID.test(person.id) && (!within || within.has(person.id)));
   const ids = shown.map(person => person.id);
   const names = new Map([...people.values()].map(person => [person.id, person.name]));
@@ -46,6 +54,6 @@ export async function listTeman(viewer: MainWamViewer, scope: TemanScope): Promi
   }));
   return shown.map(person => ({
     name: person.name, fullName: person.fullName, department: person.department, me: person.id === viewer.id,
-    mbti: mbti.get(person.id) ?? null, tokoh: tokoh.get(person.id) ?? null, answers: given.get(person.id) ?? [],
+    mbti: mbti.get(person.id) ?? null, role: roles.get(person.id) ?? null, tokoh: tokoh.get(person.id) ?? null, answers: given.get(person.id) ?? [],
   }));
 }

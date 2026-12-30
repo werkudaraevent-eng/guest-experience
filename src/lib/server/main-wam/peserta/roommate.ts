@@ -1,8 +1,9 @@
 import "server-only";
 import { roommateAnswers, type RoommateView } from "@/lib/main-wam/peserta/roommate";
 import { sampleRoommate } from "@/lib/main-wam/sample-roommate";
+import { ROOMMATE_ONLY_KEYS, roommateHabits } from "@/lib/main-wam/sekamar";
 import { cardSummary } from "@/lib/pra-wam/card-face";
-import { colleagueOf } from "../../pra-wam/colleagues";
+import { choicesOf, colleagueOf } from "../../pra-wam/colleagues";
 import { mbtiOf } from "../../pra-wam/invitation-seats";
 import { currentForm } from "../../pra-wam/questionnaire";
 import type { MainWamContext } from "../gate";
@@ -15,7 +16,8 @@ import { viewerRoom } from "../viewer";
  * Kamar already shows) can be opened, and only while they are active: anyone else is null (the route
  * answers 404, so nothing tells whether the person exists). What is shown is their MBTI type and colleagueOf's
  * profile: answers marked `rekan` (never panitia, HR, anonymous or secret answers) to the questions published
- * in lib/main-wam/teman.ts. Without a card or questionnaire: the person and MBTI alone with `filled: false`.
+ * in lib/main-wam/teman.ts, plus the few stay answers the owner opened to roommates alone
+ * (lib/main-wam/sekamar.ts), read here and nowhere else. Without a card or questionnaire: the person and MBTI alone with `filled: false`.
  */
 export async function loadRoommate(context: MainWamContext, targetId: string): Promise<RoommateView | null> {
   const { viewer } = context;
@@ -27,12 +29,31 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
   // Mode demo with no real room: the made-up profile of the made-up roommate.
   if (!real) return sampleRoommate(room.people.filter(person => !person.me)[index], index);
 
+  const view = await profileFor(targetId);
+  return view?.filled ? { ...view, habits: await habitsOf(targetId) } : view;
+}
+
+/** Bed and wake time, sleep habits, AC and smoking; a failed read leaves the rest of the profile as it is. */
+async function habitsOf(roommateId: string) {
+  try {
+    const form = await currentForm();
+    return form ? roommateHabits(await choicesOf(form, roommateId, ROOMMATE_ONLY_KEYS)) : [];
+  } catch { return []; }
+}
+
+/** Tokoh teman: anyone with a card, oneself too (as colleagues see it); null for everyone else. */
+export async function loadColleague(targetId: string): Promise<RoommateView | null> {
+  const view = await profileFor(targetId);
+  return view?.card ? view : null;
+}
+
+async function profileFor(targetId: string): Promise<RoommateView | null> {
   const people = await mainWamPeople();
   const known = people.get(targetId);
   if (!known?.active) return null;
   const person = { id: known.id, name: known.name, department: known.department, photo: known.photo ?? null };
   const mbti = await mbtiOf([targetId]).then(found => found.get(targetId) ?? null).catch(() => null);
-  const empty: RoommateView = { person, mbti, card: null, answers: [], filled: false };
+  const empty: RoommateView = { person, mbti, card: null, answers: [], habits: [], filled: false };
   try {
     const form = await currentForm();
     const profile = form ? await colleagueOf(form, targetId) : null;
@@ -42,6 +63,7 @@ export async function loadRoommate(context: MainWamContext, targetId: string): P
       mbti,
       card: cardSummary(profile.card),
       answers: roommateAnswers(profile.answers),
+      habits: [],
       filled: true,
     };
   } catch { return empty; }

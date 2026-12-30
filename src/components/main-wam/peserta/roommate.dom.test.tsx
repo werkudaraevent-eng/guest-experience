@@ -52,6 +52,9 @@ describe("Kamar: teman sekamar", () => {
     expect(within(dialog).getByText("Lagu yang selalu bikin kamu semangat?")).toBeTruthy();
     expect(await within(dialog).findByRole("img", { name: "Kartu tokoh Marie Curie, Ahli Siasat, Rare" })).toBeTruthy();
     expect(within(dialog).getByText("MBTI ENFP")).toBeTruthy();
+    const sharing = within(within(dialog).getByRole("region", { name: "Berbagi kamar" }));
+    expect(sharing.getByText("Kebiasaan tidur").nextSibling?.textContent).toBe("Pakai penutup mata, Gampang terbangun");
+    expect(sharing.getByText("Bagian ini hanya terlihat oleh teman sekamar.")).toBeTruthy();
     expect(dialog.querySelectorAll("dt").length).toBe(dialog.querySelectorAll("dd").length);
     fireEvent.keyDown(dialog, { key: "Escape" });
     fireEvent(dialog, new Event("cancel", { cancelable: true }));

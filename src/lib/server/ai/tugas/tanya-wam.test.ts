@@ -36,9 +36,9 @@ const session = (id: string, startsAt: string, extra: Partial<MwSession> = {}): 
 });
 
 const COLLEAGUES = [
-  { name: "Rani", fullName: "Rani Contoh", department: "CoE", me: true, mbti: "ENFP", tokoh: null, answers: [{ label: "Suka", lines: ["Musik"] }] },
-  { name: "Pak Dimas", fullName: "Dimas Contoh Raharja", department: "Sales", me: false, mbti: "INTJ", tokoh: { name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare", about: "Contoh." }, answers: [{ label: "Makanan", lines: ["Kopi susu"] }, { label: "Suka", lines: ["Film"] }], phone: "0811" },
-  { name: "Sari", fullName: "Sari Contoh", department: "Sales", me: false, mbti: null, tokoh: null, answers: [] },
+  { name: "Rani", fullName: "Rani Contoh", department: "CoE", me: true, mbti: "ENFP", role: null, tokoh: null, answers: [{ label: "Suka", lines: ["Musik"] }] },
+  { name: "Pak Dimas", fullName: "Dimas Contoh Raharja", department: "Sales", me: false, mbti: "INTJ", role: "Eksekutor", tokoh: { name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare", about: "Contoh." }, answers: [{ label: "Makanan", lines: ["Kopi susu"] }, { label: "Suka", lines: ["Film"] }], phone: "0811" },
+  { name: "Sari", fullName: "Sari Contoh", department: "Sales", me: false, mbti: null, role: null, tokoh: null, answers: [] },
 ];
 const bodTool = tool({ description: "contoh", inputSchema: jsonSchema<Record<string, unknown>>({ type: "object", properties: {} } as never), execute: async () => ({}) });
 function sources(overrides: Partial<Sources> = {}): Sources {
@@ -113,7 +113,7 @@ describe("Tanya Moxy: tools per role", () => {
   it("every role asks about colleagues, with only the nickname, department, MBTI and published answers", async () => {
     for (const who of Object.values(PEOPLE)) expect(await toolsOf(who)).toContain("teman");
     const { tools } = await tanyaTools({ viewer: PEOPLE.peserta, settings }, now, sources());
-    expect(await execute(tools, "teman", { nama: "pak raharja" })).toEqual({ jumlah: 1, teman: [{ nama: "Pak Dimas", departemen: "Sales", saya: undefined, mbti: "INTJ", tokoh: { nama: "Marie Curie", tipe: "Ahli Siasat", tingkat: "Rare", tentang: "Contoh." }, jawaban: ["Makanan: Kopi susu", "Suka: Film"] }] });
+    expect(await execute(tools, "teman", { nama: "pak raharja" })).toEqual({ jumlah: 1, teman: [{ nama: "Pak Dimas", departemen: "Sales", saya: undefined, mbti: "INTJ", peranTim: "Eksekutor", tokoh: { nama: "Marie Curie", tipe: "Ahli Siasat", tingkat: "Rare", tentang: "Contoh." }, jawaban: ["Makanan: Kopi susu", "Suka: Film"] }] });
     expect(await execute(tools, "teman", { tokoh: "curie" })).toMatchObject({ jumlah: 1, teman: [{ nama: "Pak Dimas" }] });
     expect(await execute(tools, "teman", { mbti: "nf" })).toMatchObject({ jumlah: 1, teman: [{ nama: "Rani", saya: true }] });
     expect(await execute(tools, "teman", { kata: "teh, kopi" })).toMatchObject({ jumlah: 1, teman: [{ nama: "Pak Dimas", jawaban: ["Makanan: Kopi susu"] }] });

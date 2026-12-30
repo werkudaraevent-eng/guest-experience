@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, Images, KeyRound, Leaf, LifeBuoy, Map as MapIcon, Medal, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, IdCard, Images, KeyRound, Leaf, LifeBuoy, Map as MapIcon, Medal, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellChrome } from "@/components/main-wam/shell";
 import { Avatar, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -114,6 +114,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
           : <Row icon={<KeyRound />} title={t("screen.room")} sub={t("peserta.me.roomWaiting")} href={mainWamPath.room} />}
         {/* Kelompokku: the team card (roles, tagline) is reached from here now that the two tiles are gone (owner, 23 Des). */}
         {!navigator && !isBod && <Row icon={<Users />} title={t("peserta.me.myGroup")} value={groupName ?? undefined} sub={groupSize ? t("peserta.me.groupSize", { n: groupSize }) : undefined} href="/wam2026/saya/kelompok" />}
+        <Row icon={<IdCard />} title={t("peserta.tokoh.title")} sub={t("peserta.tokoh.rowSub")} href={mainWamPath.characters} />
         <Row icon={<TrainFront />} title={t("screen.travel")} href={mainWamPath.travel()} />
         <Row icon={<Shirt />} title={t("dresscode.screen")} value={t("dresscode.me.sub", { n: DRESSCODE_ACTIVITIES.length })} href={mainWamPath.dresscode()} />
       </RowGroup>
