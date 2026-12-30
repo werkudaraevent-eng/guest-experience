@@ -30,9 +30,9 @@ const WORDS: Record<VideoSlot, { title: string; name: string; hint: string; empt
   },
   undangan: {
     title: "Video pembuka undangan", name: "video undangan",
-    hint: "Diputar setelah peserta membuka amplop. Di 7 detik terakhir, aplikasi menulis nama tiap peserta, waktu, dan tempat, jadi pakai video tanpa tulisan di bagian itu. Tegak 9:16, MP4 atau WebM, paling besar 40 MB.",
-    empty: "Tanpa video, amplop langsung membuka undangannya.",
-    removeTitle: "Hapus video undangan?", removeBody: "Video dihapus dari penyimpanan. Sampai ada video baru, amplop langsung membuka undangannya.",
+    hint: "Diputar setelah peserta mengetuk Buka undangan. Di 7 detik terakhir, aplikasi menulis nama tiap peserta, waktu, dan tempat, jadi pakai video tanpa tulisan di bagian itu. Tegak 9:16, MP4 atau WebM, paling besar 40 MB.",
+    empty: "Tanpa video, Buka undangan langsung menampilkan undangannya.",
+    removeTitle: "Hapus video undangan?", removeBody: "Video dihapus dari penyimpanan. Sampai ada video baru, Buka undangan langsung menampilkan undangannya.",
   },
 };
 

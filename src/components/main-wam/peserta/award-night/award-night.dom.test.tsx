@@ -4,9 +4,9 @@ import { AwardNightScreen, type AwardNightProps } from "./AwardNightScreen";
 import { BerandaUndanganCard } from "./BerandaUndanganCard";
 
 /*
- * Undangan Award Night (locked 23 Dec 2026): the envelope with the Werkudara seal, then the invitation with no
- * RSVP (everyone attends), the date, time and place, the dress code with its menu, the detail of the session,
- * and the invitation's number. Opening it tells the server once.
+ * Undangan Awarding Night (30 Dec 2026, in place of the envelope and the KV card of 23 Dec): the person's name with
+ * Buka undangan, then the invitation on the film's last picture, with no RSVP (everyone attends), the date, time and
+ * place, the dress code with its menu, and the session's detail. Opening it tells the server once.
  */
 
 // next/font only runs inside Next's compiler.
@@ -15,35 +15,31 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const props: AwardNightProps = {
-  fullName: "Rani Pratiwi", day: "Kamis\n7 Jan", time: "18.00\nsampai 23.00", place: "Ballroom Hotel",
-  dresscode: "", sessionHref: "/wam2026/agenda/s1", dresscodeHref: "/wam2026/dresscode#award", serial: "NO. 014 / 060", opened: false,
-  dateLine: "Kamis, 7 Januari 2027, 18.00 WIB", tonight: true,
+  fullName: "Rani Pratiwi", place: "Ballroom Hotel", sessionHref: "/wam2026/agenda/s1", dresscodeHref: "/wam2026/dresscode#award",
+  opened: false, dateLine: "Kamis, 7 Januari 2027, 18.00 WIB",
 };
 
 describe("Undangan Awarding Night", () => {
-  it("shows the envelope first, addressed to the person, and opens it once with the seal or the button", () => {
-    vi.useFakeTimers();
+  it("greets the person by name first, and opens onto the invitation when there is no film", () => {
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
     render(<AwardNightScreen {...props} />);
-    expect(screen.getByText("Kepada Rani Pratiwi")).toBeTruthy();
-    expect(screen.queryByText("Lihat detail acara")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Buka amplop undangan" }));
+    expect(screen.getByRole("heading", { name: "Rani Pratiwi" })).toBeTruthy();
+    expect(screen.queryByText("Dengan hormat, kami mengundang")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ kind: "undangan" });
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(screen.queryByText("Kepada Rani Pratiwi")).toBeNull();
+    expect(screen.getByText("Dengan hormat, kami mengundang")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Buka undangan" })).toBeNull();
   });
 
   it("opened before: straight to the invitation, with no confirmation buttons", () => {
     render(<AwardNightScreen {...props} opened />);
-    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Awarding Night" })).toBeTruthy();
     expect(screen.getByText("Rani Pratiwi")).toBeTruthy();
-    expect(screen.getByText("Ballroom Hotel")).toBeTruthy();
-    expect(screen.getByText("Sampai jumpa malam ini.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lihat detail acara" }).getAttribute("href")).toBe("/wam2026/agenda/s1");
-    expect(screen.getByRole("link", { name: /Lihat contoh gaya/ }).getAttribute("href")).toBe("/wam2026/dresscode#award");
-    expect(screen.getByText("NO. 014 / 060")).toBeTruthy();
+    expect(screen.getByText("Kamis, 7 Januari 2027, 18.00 WIB")).toBeTruthy();
+    expect(screen.getByText("Ballroom Hotel, Batu")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Detail acara" }).getAttribute("href")).toBe("/wam2026/agenda/s1");
+    expect(screen.getByRole("link", { name: "Lihat dress code" }).getAttribute("href")).toBe("/wam2026/dresscode#award");
     expect(screen.queryByRole("button", { name: /Hadir|menyesuaikan|kendala/i })).toBeNull();
   });
 
@@ -54,7 +50,7 @@ describe("Undangan Awarding Night", () => {
   });
 });
 
-/* The opening video (30 Dec 2026): started by the tap on the envelope, closed by the app's own lines. */
+/* The opening video (30 Dec 2026): started by the tap on Buka undangan, closed by the app's own lines. */
 describe("Video undangan", () => {
   const src = "/api/wam/acara/kiriman/video/video?slot=undangan&v=1";
   const film = () => document.querySelector("video") as HTMLVideoElement;
@@ -83,10 +79,10 @@ describe("Video undangan", () => {
     expect(screen.getByText("Kamis, 7 Januari 2027, 18.00 WIB")).toBeTruthy();
     expect(screen.getByText("Ballroom Hotel, Batu")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lihat dress code" }).getAttribute("href")).toBe("/wam2026/dresscode#award");
-    fireEvent.click(screen.getByRole("button", { name: "Detail undangan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("link", { name: "Lihat detail acara" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Putar video undangan" }));
+    expect(screen.getByText("Rani Pratiwi")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Putar video lagi" }));
     expect(play).toHaveBeenCalledTimes(2);
   });
 
@@ -95,8 +91,8 @@ describe("Video undangan", () => {
     render(<AwardNightScreen {...props} video={src} />);
     fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
     fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
-    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Putar video undangan" }));
+    expect(screen.getByRole("heading", { name: "Awarding Night" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Putar video lagi" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -113,18 +109,10 @@ describe("Video undangan", () => {
 
   it("a video that cannot be read never keeps anyone from the invitation", () => {
     plays();
-    vi.useFakeTimers();
     render(<AwardNightScreen {...props} video={src} />);
     fireEvent.error(film());
     fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Putar video undangan" })).toBeNull();
-  });
-
-  it("on another day the wording does not say malam ini", () => {
-    render(<AwardNightScreen {...props} opened tonight={false} />);
-    expect(screen.queryByText(/malam ini/i)).toBeNull();
-    expect(screen.getByText("Sampai jumpa di Awarding Night.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Awarding Night" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Putar video lagi" })).toBeNull();
   });
 });
