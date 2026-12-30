@@ -1,4 +1,4 @@
-import { ADMIN_HOME, BOOKING_PATH, coffeePath, HOSTING_PATH, HR_PATH, PRA_WAM_PATH, WELLBEING_PATH, wamAdminPath } from '@/lib/routes';
+import { ADMIN_HOME, BOOKING_PATH, bookingPath, coffeePath, HOSTING_PATH, HR_PATH, PRA_WAM_PATH, WELLBEING_PATH, wamAdminPath } from '@/lib/routes';
 import type { HomeStyle } from '@/lib/home-style';
 import { defaultHomeMenu, type HomeApp, type HomeMenuItem } from '@/lib/home-menu';
 import type { Door } from './home-doors';
@@ -14,7 +14,7 @@ const SIGNAGE_PATH = wamAdminPath.tv;
 const appDoors: Record<HomeApp, { href: string; logo?: string }> = {
   wam: { href: PRA_WAM_PATH, logo: '/wam/icon-192.png' },
   wlm: { href: WELLBEING_PATH, logo: '/wlm/icon-192.png' },
-  booking: { href: BOOKING_PATH },
+  booking: { href: BOOKING_PATH, logo: bookingPath.icon('icon-192.png') },
   hr: { href: HR_PATH, logo: '/people/icon-192.png' },
   coffee: { href: coffeePath.home, logo: coffeePath.icon('icon-192.png') },
   hosting: { href: HOSTING_PATH, logo: '/hosting/icon-192.png' },

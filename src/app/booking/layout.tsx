@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: BOOKING_DESCRIPTION,
   applicationName: "Booking Ruangan",
   manifest: bookingPath.manifest,
-  icons: { icon: bookingPath.icon, apple: bookingPath.appleIcon },
+  icons: { icon: bookingPath.icon("icon-192.png"), apple: bookingPath.icon("apple-touch-icon.png") },
   appleWebApp: { capable: true, title: "Booking Ruangan", statusBarStyle: "default" },
   openGraph: {
     title: "Booking Ruangan",

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { EventKind, EventPhase, EventRecord } from "@/lib/types";
 import type { StandaloneApp } from "@/lib/server/standalone-apps";
-import { coffeePath } from "@/lib/routes";
+import { bookingPath, coffeePath } from "@/lib/routes";
 import css from "./event-look.module.css";
 
 /*
@@ -47,7 +47,7 @@ export const appLooks: Record<StandaloneApp["key"], { logo?: string; mark: strin
   wam_acara: { logo: "/wam/pegasus-jaringan-terang.svg", mark: "26", tone: "#0b1f4d" },
   hr: { logo: "/people/icon-192.png", mark: "P", tone: "#2f6feb" },
   coffee: { logo: coffeePath.icon("icon-192.png"), mark: "C", tone: "#2f6b5a" },
-  booking: { mark: "B", tone: "#0d9488" },
+  booking: { logo: bookingPath.icon("icon-192.png"), mark: "B", tone: "#0d9488" },
   tv: { mark: "TV", tone: "#ea580c" },
   wellbeing: { logo: "/wlm/icon-192.png", mark: "WLM", tone: "#e0457b" },
   karyawan: { logo: "/data-karyawan/icon.svg", mark: "K", tone: "#4338ca" },
