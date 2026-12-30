@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Filter, Send } from "lucide-react";
+import { Camera, Send } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, ChipRow, FilterChip, GroupBadge, Pill, ProgressBar, Sheet, useToast, type PillTone } from "@/components/main-wam/ui";
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
@@ -10,10 +10,8 @@ import { mainWamApi } from "@/lib/routes";
 import { bingoShownHours } from "@/lib/main-wam/bingo";
 import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
-import { DoseLegend, DoseTag } from "../dose/Dose";
 import { PlacePhoto } from "../dose/PlacePhoto";
 import { SessionTime, useSessionClock } from "../dose/SessionTime";
-import { doseOfTier, dosesIn, type DoseKey } from "@/lib/main-wam/dose";
 import { FreePhotos, useFreePhotos } from "../foto-bebas/FreePhotos";
 import type { FreeView } from "@/lib/main-wam/foto-bebas";
 import mood from "../dose/mood.module.css";
@@ -32,7 +30,6 @@ const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace("
 export function WahanaScreen({ initial, free: initialFree = null }: { initial: WahanaView; free?: FreeView | null }) {
   const free = useFreePhotos(initialFree);
   const [view, setView] = useState(initial);
-  const [dose, setDose] = useState<DoseKey | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,8 +37,6 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
   const toast = useToast();
 
   const picked = view.rides.find(r => r.id === pickedId) ?? null;
-  const shown = view.rides.filter(r => !dose || doseOfTier(r.tier).key === dose);
-  const doses = dosesIn(view.rides.map(ride => doseOfTier(ride.tier).key));
   const canPlay = view.sample || !!view.group;
   // Slots are taken only while the session runs; a photo of a slot already held may still be sent after it.
   const time = useSessionClock(view.hours && bingoShownHours(view.hours));
@@ -104,7 +99,6 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
             </div>
           )}
           <p className={css.body}>Maksimal {WAHANA_RIDES_PER_PERSON} wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
-          <DoseLegend doses={doses} />
           {free.view ? <p className={css.body}><b>Wahana lain juga dapat poin.</b> Daftarnya di bawah daftar wahana ini.</p>
             : <p className={css.body}><b>Kamu juga bebas naik wahana lain</b>, tanpa aplikasi. Poin hanya dari wahana di daftar ini.</p>}
         </section>
@@ -120,15 +114,10 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
           </div>
         )}
 
-        <ChipRow scroll label="Saring wahana">
-          <FilterChip selected={!dose} icon={Filter} onClick={() => setDose(null)}>Semua</FilterChip>
-          {doses.map(d => <FilterChip key={d.key} selected={dose === d.key} onClick={() => setDose(d.key)}>{d.name}</FilterChip>)}
-        </ChipRow>
-
         {!view.rides.length && <Banner tone="info">Daftar wahana belum disiapkan panitia.</Banner>}
 
         <div className={css.rideGrid}>
-          {shown.map(r => (
+          {view.rides.map(r => (
             <button
               key={r.id}
               type="button"
@@ -136,7 +125,6 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
               onClick={() => { setCamera(false); setPickedId(r.id); }}
             >
               <span className={css.rideText}>
-                <DoseTag dose={doseOfTier(r.tier)} />
                 <span className={css.rideName}>{r.name}</span>
                 <span className={css.rideMeta}>{[r.heightReq, `+${r.points} poin`].filter(Boolean).join(" · ")}</span>
               </span>
@@ -169,7 +157,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
           onClose={close}
           locked={busy || sending}
           title={picked?.name ?? "Wahana"}
-          subtitle={picked ? [doseOfTier(picked.tier).name, `+${picked.points} poin`, picked.heightReq].filter(Boolean).join(" · ") : undefined}
+          subtitle={picked ? [`+${picked.points} poin`, picked.heightReq].filter(Boolean).join(" · ") : undefined}
         >
           {picked && (
             <div className={css.stack}>

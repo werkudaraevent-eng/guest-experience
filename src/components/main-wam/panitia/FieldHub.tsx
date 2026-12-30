@@ -20,7 +20,7 @@ const MENU: { key: string; label: string; icon: IconProp; href: string; review?:
   { key: "gts", label: "Game di kereta", icon: <Compass />, href: mainWamPath.gameControl("gts") },
   { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
   { key: "karaoke", label: "Karaoke", icon: <Mic />, href: mainWamPath.gameControl("karaoke") },
-  { key: "bingo", label: "BNS DOSE", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
+  { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
   { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
   { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
   { key: "olympics", label: "WAM Olympics", icon: <Medal />, href: mainWamPath.gameControl("olympics") },

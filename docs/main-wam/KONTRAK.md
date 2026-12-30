@@ -1172,7 +1172,7 @@ Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto denga
 ## BNS DOSE Experience dan The Time Bank Race (28 Des 2026, permintaan pemilik)
 
 - **Nama:** Night Bingo menjadi **BNS DOSE Experience**, Wahana Jatim Park 1 menjadi **The Time Bank Race**. Hanya nama yang dilihat orang; alamat, kunci (`night-bingo`, `wahana`), tabel `mw_bingo_*` dan `mw_wahana_*`, serta kategori di database tetap. `gameOfSession` mengenali judul sesi yang lama dan yang baru.
-- **DOSE** (`lib/main-wam/dose.ts`) adalah label di atas kategori yang ada, tidak disimpan: Arcade dan Adrenalin = Dopamine, Chill dan Seru = Oxytocin, Landmark dan Santai = Serotonin, Rides dan Ekstrem = Endorphin. Poin tidak berubah.
+- **DOSE tidak ditampilkan lagi** (30 Des 2026, permintaan pemilik "hilangkan dose nya di tiap game nya"): label, penjelasan, dan saringannya dihapus dari kedua game, `lib/main-wam/dose.ts` juga. Kategori di database tetap ada dan poin tidak berubah.
 - **Hitung mundur The Time Bank Race** berjalan hanya selama sesinya di rundown, di HP dan layar TV. Slot baru ditolak server sebelum mulai dan sesudah selesai (`wahanaClosed`); slot yang sudah dipegang tetap bisa mengirim fotonya. Tanpa sesi di rundown tidak ada yang ditutup. Mode `uji` membiarkan slot terbuka supaya panitia bisa mencoba, dan layarnya mengatakan itu.
 - **Tempat misi BNS** (nama, keterangan, foto) dan **keterangan wahana** diisi di Admin, Game. Foto misi disimpan di `main-wam/game/bingo/`. Kosong berarti tidak ditampilkan.
 - **Migrasi** `202612280090_main_wam_dose_karaoke.sql`: kolom di atas, saklar putaran kedua Karaoke, tiga misi dan satu wahana pengganti, nama sesi di rundown, dan halaman aturan. Dijalankan tepat sebelum rilis; tanpa migrasi kode tetap jalan dengan isi lama.
@@ -1228,7 +1228,6 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 
 - **Nama** BNS DOSE Experience menjadi **BNS Bingo Thriller**, The Time Bank Race menjadi **Jatim Park Time Bank Race**. Kunci, alamat, dan tabel tetap.
 - **Tema**: kepala layar BNS bernuansa malam, kotak yang belum dikerjakan gelap dan menyala saat fotonya dikirim. Kepala layar Jatim Park bernuansa film action dengan hitung mundur besar; lima menit terakhir berlatar merah. Gayanya di `game/dose/mood.module.css`, warnanya token `--mw-night-*` dan `--mw-action-*`.
-- **DOSE** yang dijelaskan dan yang jadi saringan hanya yang ada di papan atau daftar wahananya (`dosesIn`). BNS memakai kata dari PPT slide 45.
 - **Wahana lain** (`lib/main-wam/wahana-lain.ts`): semua atraksi kedua tempat menurut situs resminya. Yang belum ada di papan BNS atau daftar slot tampil sendiri beserta keterangan dan +50 poin, lalu diketuk untuk mengirim foto. Mengganti misi di Admin, atau menjadikan wahana "Cadangan", langsung mengubah daftar ini. Wahana lain yang tidak tercantum tetap bisa ditulis namanya.
 - **Tidak dihitung dan ditolak server**: yang berbayar di luar tiket, khusus anak, dan yang membuat basah (`noPoints`).
 
