@@ -1203,6 +1203,7 @@ Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto denga
 - **Poin** (pemilik, 28 Des: "point ada tapi lebih dikit"): 5 poin tiap Instan, paling banyak 30 per orang per hari WIB, diatur di Admin, Misi, Pengaturan, Aturan poin (migrasi `202612280030_main_wam_poin_instan.sql`; sebelum dijalankan Instan tanpa poin). Angka dan batasnya usulan Claude: tanpa batas, mengirim terus-menerus memberi lebih banyak dari posting Timeline. Tidak menyentuh jeda 60 menit posting Timeline, tanpa bonus gratitude, dan hilang bila Instan dihapus. Intern tidak mendapat poin. Masuk poin tim lewat sumber Momen. Reaksi di Instan tetap mendapat poin kecil reaksi.
 - **Misi**: Instan tidak dihitung untuk misi dan tidak bisa dinominasikan.
 - **Timeline**: posting yang terlihat ditandai sudah dilihat (dulu hanya Instan yang menandai), dan **Muat lagi** membuka posting lama. Sebelumnya Timeline berhenti di 20 posting terbaru.
+- **Pilihan foto di Timeline** (30 Des, pemilik bertanya kenapa tidak ada tombol laporkan): "…" di kanan atas tiap foto membuka lembar yang sama dengan di Instan (`PhotoOptionsSheet`): Simpan foto, lalu Laporkan foto (foto orang lain) atau Hapus foto (foto sendiri). Terlewat saat Timeline dibuat 24 Des. Foto yang dilaporkan berganti satu baris "Foto disembunyikan untukmu" dengan Tampilkan lagi. API dan aturan pelapor ketiga tidak berubah.
 
 ## Meja Award Night: satu meja satu kelompok (28 Des 2026)
 

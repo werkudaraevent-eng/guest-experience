@@ -14,7 +14,6 @@ import type { SeenQueue } from "@/lib/main-wam/momen/seen";
 import { stackCountSpoken, type StackMode } from "@/lib/main-wam/momen/stack";
 import { type FeedAnswer, type FeedPhoto, type Reactor, type SessionFilter } from "@/lib/main-wam/momen/types";
 import type { PhotoStatus } from "@/lib/main-wam/types";
-import { viewerFile } from "@/lib/main-wam/momen/viewer";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { CommentsSheet } from "./CommentsSheet";
@@ -23,6 +22,7 @@ import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions
 import { InstanSentDialog } from "./InstanSentDialog";
 import { instanSent, type InstanSent } from "./instanSent";
 import { openSeenQueue } from "./seenSender";
+import { saveOf } from "./saveFile";
 import { StackDeck } from "./StackDeck";
 import { MomenQueueRunner } from "./upload/QueueRunner";
 import { momenQueue } from "./upload/sender";
@@ -31,12 +31,6 @@ import css from "./momen.module.css";
 /** The line under the owner's name: the known place (never an exact position) and the time it was taken, HH.MM WIB. */
 function bylineMeta(photo: FeedPhoto, lang: Lang): string {
   return [photo.place?.trim(), clock(lang, wibTime(photo.takenAt))].filter(Boolean).join(" · ");
-}
-
-/** Simpan foto in the photo's options: the large file as a download (a sample photo: its local picture). */
-function saveOf(photo: FeedPhoto): { href: string; name: string } {
-  const file = viewerFile(photo.id, photo.src.besar);
-  return { href: file.download, name: file.name };
 }
 
 export type MomenStackProps = {
