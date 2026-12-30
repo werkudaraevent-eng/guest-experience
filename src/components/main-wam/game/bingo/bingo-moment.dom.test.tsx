@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BingoBoard } from "@/lib/main-wam/bingo";
 import { BingoScreen } from "./BingoScreen";
@@ -23,6 +23,12 @@ beforeEach(() => { kelompok += 1; vi.useFakeTimers(); window.localStorage.clear(
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("Night Bingo on the participant's phone", () => {
+  it("names no DOSE feeling on the board or in a square's sheet (owner, 30 Dec 2026)", () => {
+    render(<BingoScreen initial={board([])} />);
+    fireEvent.click(within(screen.getByRole("group", { name: /Papan BNS/ })).getAllByRole("button")[0]);
+    expect(document.body.textContent).not.toMatch(/dose|dopamine|oxytocin|serotonin|endorphin/i);
+  });
+
   it("has no directions button", () => {
     render(<BingoScreen initial={board([])} />);
     expect(screen.queryByText(/Arah ke BNS/)).toBeNull();

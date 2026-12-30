@@ -37,9 +37,9 @@ export const GAME_GUIDES: Record<LockGame, GameGuide> = {
   "night-bingo": {
     about: "Satu papan bingo untuk satu kelompok. Tiap kotak adalah misi foto di BNS.",
     steps: [
-      { title: "Pilih satu kotak", text: "Ketuk kotaknya untuk membaca misinya dan syarat fotonya.", image: shot("bns-papan", 494, 630, "Contoh papan bingo dengan beberapa kotak yang sudah sah") },
+      { title: "Pilih satu kotak", text: "Ketuk kotaknya untuk membaca misinya dan syarat fotonya.", image: shot("bns-papan", 494, 624, "Contoh papan bingo dengan beberapa kotak yang sudah sah") },
       { title: "Kerjakan bareng, lalu kirim fotonya", text: "Satu anggota cukup mengirim satu foto untuk kelompok. Foto yang belum sesuai bisa diulang.", image: shot("bns-misi", 732, 248, "Contoh satu misi dengan tombol untuk mengirim foto") },
-      { title: "Bentuk garis lurus", text: `Kotak yang sah menyala. Satu garis lurus menambah ${BINGO_LINE_POINTS} poin, papan penuh menambah ${BINGO_FULL_POINTS}.`, image: shot("bns-garis", 494, 422, "Contoh satu garis bingo yang sudah jadi") },
+      { title: "Bentuk garis lurus", text: `Kotak yang sah menyala. Satu garis lurus menambah ${BINGO_LINE_POINTS} poin, papan penuh menambah ${BINGO_FULL_POINTS}.`, image: shot("bns-garis", 494, 416, "Contoh satu garis bingo yang sudah jadi") },
     ],
     points: "Semua poinnya masuk ke kelompok.",
   },
@@ -48,7 +48,7 @@ export const GAME_GUIDES: Record<LockGame, GameGuide> = {
     steps: [
       { title: "Ambil slot wahana", text: `Tiap orang boleh naik ${WAHANA_RIDES_PER_PERSON} wahana berbeda. Satu slot dipegang ${WAHANA_HOLD_MINUTES} menit.`, image: shot("wahana-slot", 732, 312, "Contoh satu wahana dengan tombol Ambil slot wahana") },
       { title: "Naik, dan minta teman memotret", text: "Pemotret berdiri di luar pagar, lalu mengirim fotonya lewat Kamera untuk teman." },
-      { title: "Pilih wahana berikutnya", text: "Slotmu lepas sesudah foto terkirim. Lihat wahana yang slotnya masih ada.", image: shot("wahana-daftar", 748, 578, "Contoh daftar wahana dengan sisa slotnya") },
+      { title: "Pilih wahana berikutnya", text: "Slotmu lepas sesudah foto terkirim. Lihat wahana yang slotnya masih ada.", image: shot("wahana-daftar", 748, 460, "Contoh daftar wahana dengan sisa slotnya") },
     ],
     points: "Poin masuk ke kelompok setelah foto disetujui panitia, sekali untuk tiap wahana.",
   },

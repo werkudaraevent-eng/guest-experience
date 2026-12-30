@@ -156,7 +156,6 @@
 /* Bagian garis jadi: merah penuh, seperti papan mini di desain halaman 22 */
 .bingoLine { background: var(--mw-primary); border-color: var(--mw-primary); color: var(--mw-on-primary); }
 .bingoLine .bingoPts { color: var(--mw-on-primary); }
-.bingoLineTag { background: var(--mw-overlay-scrim); }
 
 /* Karaoke Night (9aj): 16:9 dark TV stage & quick score buttons */
 .stage16x9 {

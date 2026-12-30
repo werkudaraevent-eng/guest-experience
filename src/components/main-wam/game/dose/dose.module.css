@@ -1,14 +1,3 @@
-/* White on each colour is at least 5:1; none of the four is a status colour (green, yellow, red) of the board. */
-.tag { align-self: flex-start; max-width: 100%; padding: 2px 5px; border-radius: 5px; font: 600 11px/1.25 var(--mw-font-sans); color: var(--mw-on-primary); }
-.dopamine { background: var(--mw-dose-dopamine); }
-.oxytocin { background: var(--mw-dose-oxytocin); }
-.serotonin { background: var(--mw-dose-serotonin); }
-.endorphin { background: var(--mw-dose-endorphin); }
-
-.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-12); }
-.legend li { display: flex; flex-direction: column; gap: 3px; font: var(--mw-type-body-small); color: var(--mw-text-2); }
-.legend .tag { font-size: 12px; }
-
 .place { margin: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); }
 .place img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); }
 .place figcaption { display: flex; flex-direction: column; font: var(--mw-type-body); color: var(--mw-text-1); }
