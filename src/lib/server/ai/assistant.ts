@@ -1,5 +1,6 @@
 import "server-only";
-import { generateText, isStepCount, type ToolSet, type UserContent } from "ai";
+import { generateText, isStepCount, type LanguageModelUsage, type ToolSet, type UserContent } from "ai";
+import type { AiTokens } from "@/lib/ai/prices";
 import type { AiEffort, AiProviderId } from "@/lib/ai/settings";
 import { ServiceError } from "../config";
 import { assertPublicBaseUrl, failureNote, languageModelFor } from "./providers";
@@ -31,23 +32,30 @@ export type AssistantRequest = {
   /** Only this provider, no fallback (the admin's test compares providers). */
   only?: AiProviderId;
 };
-export type AssistantAttempt = { provider: AiProviderId; model: string; ok: boolean; ms: number; note: string };
+export type AssistantAttempt = { provider: AiProviderId; model: string; ok: boolean; ms: number; note: string; /** What the provider reported it used; missing when the call broke off. */ tokens?: AiTokens };
 export type AssistantResult =
   | { ok: true; text: string; provider: AiProviderId; model: string; ms: number; attempts: AssistantAttempt[] }
   | { ok: false; reason: string; attempts: AssistantAttempt[] };
 
-type Call = (credentials: AiCredentials, request: AssistantRequest) => Promise<string>;
+export type ModelReply = { text: string; tokens?: AiTokens };
+type Call = (credentials: AiCredentials, request: AssistantRequest) => Promise<ModelReply>;
 type Deps = { providers: () => Promise<AiCredentials[]>; call: Call; clock: () => number };
+
+/** The provider's own count over every round of the call, cached input apart because it has its own price. */
+export function tokensOf(usage: LanguageModelUsage): AiTokens {
+  const cacheRead = usage.inputTokenDetails.cacheReadTokens ?? 0, cacheWrite = usage.inputTokenDetails.cacheWriteTokens ?? 0;
+  return { input: usage.inputTokenDetails.noCacheTokens ?? Math.max(0, (usage.inputTokens ?? 0) - cacheRead - cacheWrite), cacheRead, cacheWrite, output: usage.outputTokens ?? 0 };
+}
 
 /** One call to one provider through the AI SDK; the effort is the AI SDK's portable `reasoning`. */
 /** `fetcher` is only for tests, to read what would be sent. */
-export async function callModel(credentials: AiCredentials, request: AssistantRequest, fetcher?: typeof fetch): Promise<string> {
+export async function callModel(credentials: AiCredentials, request: AssistantRequest, fetcher?: typeof fetch): Promise<ModelReply> {
   if (credentials.provider === "compatible") await assertPublicBaseUrl(credentials.baseUrl);
   const content: UserContent = [
     { type: "text", text: request.prompt },
     ...(request.images ?? []).map(image => ({ type: "file" as const, data: image.data, mediaType: image.mediaType ?? "image" })),
   ];
-  const { text } = await generateText({
+  const { text, usage } = await generateText({
     model: languageModelFor(credentials, fetcher),
     instructions: request.instructions,
     messages: [...(request.history ?? []).map(turn => ({ role: turn.role, content: turn.text })), { role: "user" as const, content }],
@@ -57,7 +65,7 @@ export async function callModel(credentials: AiCredentials, request: AssistantRe
     maxRetries: 0,
     timeout: request.timeoutMs ?? 45_000,
   });
-  return text;
+  return { text, tokens: tokensOf(usage) };
 }
 
 const realDeps: Deps = { providers: () => usableProviders(), call: callModel, clock: () => Date.now() };
@@ -67,15 +75,18 @@ export async function askAssistant(request: AssistantRequest, deps: Deps = realD
   const providers = (await deps.providers().catch(() => [] as AiCredentials[])).filter(item => !request.only || item.provider === request.only);
   for (const credentials of providers) {
     const start = deps.clock();
+    let tokens: AiTokens | undefined;
     try {
-      const text = (await deps.call(credentials, request)).trim();
+      const reply = await deps.call(credentials, request);
+      tokens = reply.tokens;
+      const text = reply.text.trim();
       if (!text) throw new ServiceError(502, "Jawaban penyedia kosong.");
       const ms = deps.clock() - start;
-      attempts.push({ provider: credentials.provider, model: credentials.model, ok: true, ms, note: "" });
+      attempts.push({ provider: credentials.provider, model: credentials.model, ok: true, ms, note: "", tokens });
       return { ok: true, text, provider: credentials.provider, model: credentials.model, ms, attempts };
     } catch (error) {
       const note = failureNote(error);
-      attempts.push({ provider: credentials.provider, model: credentials.model, ok: false, ms: deps.clock() - start, note });
+      attempts.push({ provider: credentials.provider, model: credentials.model, ok: false, ms: deps.clock() - start, note, tokens });
       console.warn(`[asisten-ai] ${credentials.provider} ${credentials.model}: ${note}`);
     }
   }
@@ -102,7 +113,7 @@ export async function testProvider(provider: AiProviderId, deps: TestDeps = real
   const start = deps.clock();
   let result: { ok: boolean; note: string };
   try {
-    const text = await deps.call(credentials, {
+    const { text } = await deps.call(credentials, {
       instructions: "Kamu sedang dites oleh admin. Jawab dengan satu kata saja.",
       prompt: "Apa warna kotak di gambar ini?",
       images: [{ data: RED_SQUARE, mediaType: "image/png" }],
