@@ -28,7 +28,7 @@ describe("byJourney", () => {
     expect(byJourney("WG Coffee")).toBe("WG Coffee - by Journey");
     expect(byJourney("WLM")).toBe("WLM - by Journey");
     expect(byJourney("WG People")).toBe("WG People - by Journey");
-    expect(byJourney("Booking Kantor")).toBe("Booking Kantor - by Journey");
+    expect(byJourney("Booking Ruangan")).toBe("Booking Ruangan - by Journey");
   });
 
   it("trims whitespace and avoids duplicating the suffix", () => {
@@ -75,10 +75,10 @@ describe("per-app metadata across monolith apps", () => {
     });
     expect(people.twitter).toMatchObject({ card: "summary" });
 
-    expect(booking.title).toEqual({ default: "Booking Kantor", template: "%s · Booking Kantor" });
+    expect(booking.title).toEqual({ default: "Booking Ruangan", template: "%s · Booking Ruangan" });
     expect(booking.manifest).toBe("/booking/manifest.webmanifest");
     expect(booking.openGraph).toMatchObject({
-      siteName: "Booking Kantor - by Journey",
+      siteName: "Booking Ruangan - by Journey",
       images: [expect.objectContaining({ url: "/booking/opengraph-image", width: 1080, height: 1080 })],
     });
     expect(booking.twitter).toMatchObject({ card: "summary" });

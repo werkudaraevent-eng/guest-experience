@@ -4,5 +4,5 @@ export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
 export default function AppleIcon() {
-  return appSquareIcon("BK", { bg: "#0F766E", accent: "#99F6E4", ink: "#F8FAFC" }, 180, false);
+  return appSquareIcon("BR", { bg: "#006EC1", accent: "#FFBA00", ink: "#FFFFFF" }, 180, false);
 }

@@ -48,9 +48,9 @@ export function resolveWamTheme(theme: WamTheme, deviceDark: boolean): "light" |
   return theme === "system" ? (deviceDark ? "dark" : "light") : theme;
 }
 
-/** The document.cookie string that stores a choice for a year, for WAM's pages only. */
-export function wamThemeCookie(theme: WamTheme, secure: boolean): string {
-  return `${WAM_THEME_COOKIE}=${theme}; Path=${PRA_WAM_PATH}; Max-Age=${ONE_YEAR}; SameSite=Lax${secure ? "; Secure" : ""}`;
+/** The document.cookie string that stores a choice for a year, for one app's pages only (WAM's unless `path` says Booking Ruangan's). */
+export function wamThemeCookie(theme: WamTheme, secure: boolean, path: string = PRA_WAM_PATH): string {
+  return `${WAM_THEME_COOKIE}=${theme}; Path=${path}; Max-Age=${ONE_YEAR}; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
 /** The body rules that paint behind WAM from the first paint, for the active theme. */

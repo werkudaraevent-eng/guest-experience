@@ -10,7 +10,7 @@ import type { CoffeeActor } from "./store";
 
 /*
  * Who is signed in to WG Coffee (25 Nov 2026). The account is the employee's own (the same
- * one WAM, Booking Kantor and WG People use: one email, one password, one session cookie), but a
+ * one WAM, Booking Ruangan and WG People use: one email, one password, one session cookie), but a
  * stranger is sent to Coffee's own sign-in page. Mode GA (the tablet) opens for the GA group, Admin
  * Booking, and whoever holds the WG Coffee grant. The pengelola work in Journey Admin
  * (/admin/coffee), behind the admin sign-in and that grant.

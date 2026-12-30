@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { safePraWamNext } from "./next-path";
 
 describe("the way back after signing in (17 Nov 2026)", () => {
-  it("allows WAM, Booking Kantor and Wellbeing pages", () => {
+  it("allows WAM, Booking Ruangan and Wellbeing pages", () => {
     expect(safePraWamNext("/wam/book")).toBe("/wam/book");
     expect(safePraWamNext("/booking/saya")).toBe("/booking/saya");
     expect(safePraWamNext("/wellbeing")).toBe("/wellbeing");

@@ -53,7 +53,7 @@ function RoomsCard({ rooms, ticked, onSave }: { rooms: Room[]; ticked: string[];
   const changed = known.length !== ticked.filter(id => rooms.some(room => room.id === id)).length || known.some(id => !ticked.includes(id));
   const flip = (id: string) => setChosen(current => current.includes(id) ? current.filter(other => other !== id) : [...current, id]);
   return <Card title="Ruang dari denah">
-    <p className={css.small}>Centang ruang yang boleh dipakai untuk tamu. Saat karyawan mengisi ruang kunjungan, ruang ini tampil di denah kantor beserta booking-nya pada jam itu (dari WAM Book dan Booking Kantor). Ruang yang sudah dibooking tetap bisa dipilih dengan peringatan.</p>
+    <p className={css.small}>Centang ruang yang boleh dipakai untuk tamu. Saat karyawan mengisi ruang kunjungan, ruang ini tampil di denah kantor beserta booking-nya pada jam itu (dari WAM Book dan Booking Ruangan). Ruang yang sudah dibooking tetap bisa dipilih dengan peringatan.</p>
     {rooms.length === 0 ? <p className={css.muted}>Ruang di denah belum bisa dibaca. Karyawan tetap memilih dari Tempat di luar denah.</p>
       : <ul className={css.tickList} aria-label="Ruang di denah kantor">{rooms.map(room => <li key={room.id}>
         <label className={css.tickRow}><input type="checkbox" checked={chosen.includes(room.id)} onChange={() => flip(room.id)} />

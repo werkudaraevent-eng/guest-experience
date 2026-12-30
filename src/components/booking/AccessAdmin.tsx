@@ -10,7 +10,7 @@ import css from "./booking.module.css";
 export type AccessPerson = { employeeId: string; name: string; department: string; hasAccount: boolean; booking: boolean; wamAdmin: boolean };
 
 /**
- * Kelola → Akses: who manages Booking Kantor. Admin Booking is given and taken here (or in Admin
+ * Kelola → Akses: who manages Booking Ruangan. Admin Booking is given and taken here (or in Admin
  * WAM → Akun dan peran); Admin WAM always has it. Someone without a WAM account cannot sign in yet.
  */
 export function AccessAdmin({ people, meId }: { people: AccessPerson[]; meId: string }) {

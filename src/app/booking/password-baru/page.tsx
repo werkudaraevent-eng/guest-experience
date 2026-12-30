@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { BookingNewPassword } from "@/components/booking/BookingAuth";
 import css from "@/components/booking/booking.module.css";
+import pw from "@/components/pra-wam/pra-wam.module.css";
 import { safePraWamNext } from "@/lib/pra-wam/session-token";
 import { bookingPath } from "@/lib/routes";
 import { requireBookingPage } from "@/lib/server/booking/session";
@@ -14,5 +15,5 @@ export default async function BookingNewPasswordPage({ searchParams }: { searchP
   const next = asked?.startsWith(bookingPath.home) ? asked : bookingPath.home;
   const member = await requireBookingPage(bookingPath.newPassword(next));
   if (!member.mustChangePassword) redirect(next);
-  return <div className={css.app}><BookingNewPassword next={next} /></div>;
+  return <div className={pw.app}><div className={css.app}><BookingNewPassword next={next} /></div></div>;
 }

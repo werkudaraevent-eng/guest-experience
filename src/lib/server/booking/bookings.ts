@@ -11,7 +11,7 @@ import { rolesOf, type Member } from "../pra-wam/session";
 import { createPrivilegedClient } from "../supabase/admin";
 
 /*
- * Booking Kantor (/booking): the office app's side of the room bookings. Everything that touches
+ * Booking Ruangan (/booking): the office app's side of the room bookings. Everything that touches
  * a room goes through WAM's own functions (one set of rules, one database guard), so a booking
  * made here and one made in WAM can never take the same room. What is added here: where a booking
  * was made, who it is for, and who made it for the booker (migration 202611100006); telling the
@@ -105,7 +105,7 @@ async function tell(booking: Booking, change: "terbit" | "berubah" | "batal", by
   const title = change === "terbit" ? (forYou ? `Dibookingkan: ${booking.title}` : `Kamu diajak: ${booking.title}`)
     : change === "berubah" ? `Jadwal berubah: ${booking.title}` : `Dibatalkan: ${booking.title}`;
   const body = [`${room} · ${when(booking)}`, forYou ? `Oleh ${by.name}` : "", note].filter(Boolean).join("\n");
-  await notifyPeople([...new Set(people)], { title, body, label: "Booking Kantor", topic: bookingTopic(change, booking.startsAt, new Date()), tag: `booking-${booking.id}` }, by);
+  await notifyPeople([...new Set(people)], { title, body, label: "Booking Ruangan", topic: bookingTopic(change, booking.startsAt, new Date()), tag: `booking-${booking.id}` }, by);
 }
 
 /**

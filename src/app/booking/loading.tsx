@@ -1,7 +1,7 @@
-import bk from "@/components/booking/booking.module.css";
+import pw from "@/components/pra-wam/pra-wam.module.css";
 import { AppLoading } from "@/components/ui/AppLoading";
 
-/** Booking Kantor's own loading screen (19 Nov 2026), in its colours, light or dark as the device is. */
+/** Booking Ruangan's own loading screen, in Pra WAM's colours and the person's light or dark. */
 export default function BookingLoading() {
-  return <div className={bk.app}><AppLoading tone="booking" name="Booking Kantor" /></div>;
+  return <div className={pw.app}><AppLoading tone="wam" name="Booking Ruangan" /></div>;
 }

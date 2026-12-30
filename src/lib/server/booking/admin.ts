@@ -7,9 +7,9 @@ import { createRoom, saveRoom } from "../pra-wam/rooms";
 import { rolesOf, type Member } from "../pra-wam/session";
 
 /*
- * Booking Kantor → Kelola, the administration staff's settings (11 Nov 2026): the rooms (the same
+ * Booking Ruangan → Kelola, the administration staff's settings (11 Nov 2026): the rooms (the same
  * pw_rooms as Admin WAM → Ruang dan denah, so both see one list) and who is Admin Booking. What
- * belongs to WAM only stays there: a room's floor plan spot and its fewest people (Booking Kantor
+ * belongs to WAM only stays there: a room's floor plan spot and its fewest people (Booking Ruangan
  * has no fewest-people rule), which are kept as they are when a room is saved here.
  */
 
@@ -33,7 +33,7 @@ export async function createOfficeRoom(name: string, capacity: number | null): P
 
 export type AccessRow = { employeeId: string; name: string; department: string; hasAccount: boolean; booking: boolean; wamAdmin: boolean };
 
-/** Everyone active with their Booking Kantor access: Admin Booking (given here) or Admin WAM (always, set in Admin WAM). */
+/** Everyone active with their Booking Ruangan access: Admin Booking (given here) or Admin WAM (always, set in Admin WAM). */
 export async function accessList(): Promise<{ rows: AccessRow[]; migrated: boolean }> {
   const { rows, migrated } = await listAccounts();
   return {

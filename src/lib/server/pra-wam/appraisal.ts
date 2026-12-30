@@ -2,8 +2,9 @@ import { callName } from "@/lib/pra-wam/call-name";
 import "server-only";
 import { cache } from "react";
 import { alternatives, appraisalRules, BOOKING_PURPOSE_MIGRATION, bookableDates, bookingClock, bookingProblems, clockLabel, OUTSIDE_ROOM, overCapacity, overlaps, roomFitProblem, roomKeptFrom, wibInstant, wibTime, type Booking, type BookingInput, type Person, type Room } from "@/lib/pra-wam/appraisal";
-import { MIGRATION_BOOKING_APP, officePeriod, officeRules, withoutMinimum, type Audience } from "@/lib/booking/rules";
+import { MIGRATION_BOOKING_APP, officePeriod, officeRules, startKept, withoutMinimum, type Audience } from "@/lib/booking/rules";
 import { daySummaries, type DaySummary } from "@/lib/pra-wam/room-day";
+import { headcount, roomFit } from "@/lib/pra-wam/room-fit";
 import { booksRooms, cancelsAnyBooking, NO_BOOKING_TEXT, seesAllParticipants } from "@/lib/pra-wam/roles";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -257,7 +258,7 @@ async function requireOwn(id: string, viewer: Member) {
 export async function saveBooking(input: BookingInput, viewer: Member, options: {
   id?: string; confirmed?: boolean; overCapacity?: boolean; now?: Date; quiet?: boolean;
   /**
-   * From Booking Kantor (/booking, migration 202611100006): the same rooms and the same database
+   * From Booking Ruangan (/booking, migration 202611100006): the same rooms and the same database
    * rules, but not WAM's period or its open/closed switch, and the booking does not become a WAM
    * session (so the caller tells its people; nothing is sent from here).
    */
@@ -273,11 +274,14 @@ export async function saveBooking(input: BookingInput, viewer: Member, options: 
   // A day already gone is a record (WAM only): its hours are not "past", and no one is told.
   const clock = office ? now : bookingClock(input.date, now, input.start);
   const record = clock !== now;
-  const problems = bookingProblems(input, clock, office ? officePeriod(now) : undefined);
+  // An office booking already running keeps the start it has (30 Des 2026): only its end must still be ahead.
+  const running = !!office && !!before && startKept(before, input, now);
+  const problems = bookingProblems(input, running ? new Date(before.startsAt) : clock, office ? officePeriod(now) : undefined);
+  if (running && !problems.end && new Date(wibInstant(input.date, input.end)) <= now) problems.end = "Jam selesai ini sudah lewat.";
   if (Object.keys(problems).length) throw new ServiceError(422, "Periksa kembali tanggal dan jam.", Object.fromEntries(Object.entries(problems).map(([key, message]) => [key, [message]])));
   // The room must suit how many come (the same rule the form uses): no one-on-one in the big room.
   const rooms = await listRooms();
-  // Booking Kantor has no fewest-people rule (11 Nov 2026): only the capacity counts there.
+  // Booking Ruangan has no fewest-people rule (11 Nov 2026): only the capacity counts there.
   const unfit = roomFitProblem(office ? rooms.map(withoutMinimum) : rooms, input, viewer.id);
   if (unfit) throw new ServiceError(422, unfit.message, { roomId: [unfit.reason] });
   // A room kept for some departments (10 Nov 2026): only their people book it.
@@ -328,7 +332,7 @@ export async function saveBooking(input: BookingInput, viewer: Member, options: 
   }
   if (error) {
     // Before migration 202611100006 the database does not know where a booking comes from, and would make it a WAM session.
-    if (office && (error.code === "PGRST202" || /p_source|p_audience/.test(error.message))) throw new ServiceError(503, `Booking Kantor menunggu migrasi ${MIGRATION_BOOKING_APP}.`);
+    if (office && (error.code === "PGRST202" || /p_source|p_audience/.test(error.message))) throw new ServiceError(503, `Booking Ruangan menunggu migrasi ${MIGRATION_BOOKING_APP}.`);
     if (/EXTERNAL_NOTE_MISSING/.test(error.message)) throw new ServiceError(422, "Isi nama tamu atau perusahaannya.", { externalNote: ["Isi nama tamu atau perusahaannya."] });
     if (outside && (error.code === "PGRST202" || /p_place|place/.test(error.message))) throw new ServiceError(503, `Booking di luar kantor menunggu migrasi ${MIGRATION_OUTSIDE}. Sementara itu pilih ruang kantor.`);
     if (/PLACE_MISSING/.test(error.message)) throw new ServiceError(422, "Isi nama tempat.", { place: ["Isi nama tempat."] });
@@ -367,7 +371,10 @@ async function roomTaken(input: BookingInput, viewer: Member, now: Date, ignoreI
   const session = sessions.find(item => item.roomId === input.roomId && overlaps(item, span));
   const room = rooms.find(item => item.id === input.roomId)?.name ?? "Ruang ini";
   const name = taker ? (await listPeople()).find(person => person.id === taker.booked_by)?.name : undefined;
-  const options = alternatives(input, rooms, [...rows.map(row => ({ id: row.id, roomId: roomOf(row), startsAt: row.starts_at, endsAt: row.ends_at })), ...sessions], now, ignoreId);
+  // Rooms kept for other departments, or too small for who comes, are not offered (30 Des 2026).
+  const [departments, people] = [await memberDepartments(viewer.id), headcount(new Set(input.participants.filter(id => id !== viewer.id)).size)];
+  const offered = rooms.filter(item => item.id === input.roomId || (!roomKeptFrom(item, departments) && roomFit(withoutMinimum(item), people).ok));
+  const options = alternatives(input, offered, [...rows.map(row => ({ id: row.id, roomId: roomOf(row), startsAt: row.starts_at, endsAt: row.ends_at })), ...sessions], now, ignoreId);
   const message = !taker && session
     ? `${room} dipakai sesi ${session.title}, ${clockLabel(wibTime(session.startsAt))}–${clockLabel(wibTime(session.endsAt))}.`
     : taker && name

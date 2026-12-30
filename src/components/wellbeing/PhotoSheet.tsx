@@ -12,7 +12,7 @@ import { Avatar, cx, Sk } from "./parts";
 import css from "./wellbeing.module.css";
 
 /*
- * Foto profil (18 Nov 2026): the WAM account's photo, the one WLM, WAM and Booking Kantor all show.
+ * Foto profil (18 Nov 2026): the WAM account's photo, the one WLM, WAM and Booking Ruangan all show.
  * The choices, as on a phone: Pakai kartu tokoh WAM (my character card cut to a round photo: the
  * figure on its persona colour, as WAM's "Jadikan foto profil"), Ambil foto (touch screens only),
  * Pilih dari galeri, and Hapus foto. A choice is shown round first (Pratinjau, with the card's
@@ -157,13 +157,13 @@ export function PhotoSheet({ open, onClose }: { open: boolean; onClose: () => vo
         <img src={draft.url} alt="Pratinjau foto profil" />
       </span>
       <p className={cx(css.muted, css.center)}>{draft.caption}</p>
-      <p className={cx(css.caption, css.faint, css.center)}>Tampil di WLM, WAM, dan Booking Kantor.</p>
+      <p className={cx(css.caption, css.faint, css.center)}>Tampil di WLM, WAM, dan Booking Ruangan.</p>
     </div>
-    : view === "remove" ? <p className={css.muted}>Foto dihapus dari akun WAM-mu. Inisial namamu tampil sebagai gantinya di WLM, WAM, dan Booking Kantor.</p>
+    : view === "remove" ? <p className={css.muted}>Foto dihapus dari akun WAM-mu. Inisial namamu tampil sebagai gantinya di WLM, WAM, dan Booking Ruangan.</p>
     : <>
       <div className={css.photoPreview}>
         <Avatar name={me.name} photo={me.photo} size="xl" />
-        <p className={cx(css.caption, css.faint, css.center)}>Satu foto untuk WLM, WAM, dan Booking Kantor.</p>
+        <p className={cx(css.caption, css.faint, css.center)}>Satu foto untuk WLM, WAM, dan Booking Ruangan.</p>
       </div>
       <div className={cx(css.card, css.list)}>
         <button type="button" className={cx(css.row, css.pressable)} disabled={card.state !== "ready" || !!busy} onClick={chooseCard}

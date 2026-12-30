@@ -69,7 +69,7 @@ export function CoffeeLogin({ next, forget = false }: { next: string | null; for
         <p>Klaim jatah kopi bulanan dari HP. Pengajuanmu diproses HR atau admin, kamu tinggal ambil di mesin pantry.</p>
         <ul className={css.facts}>
           <li><Check aria-hidden size={18} />Masuk dengan akun karyawan Journey</li>
-          <li><Check aria-hidden size={18} />Akun yang sama dengan WG People dan Booking Kantor</li>
+          <li><Check aria-hidden size={18} />Akun yang sama dengan WG People dan Booking Ruangan</li>
         </ul>
         <button ref={startButton} type="button" className={css.primary} onClick={() => setPicked("login")}>Masuk</button>
       </section>

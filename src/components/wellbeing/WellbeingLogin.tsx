@@ -15,7 +15,7 @@ import css from "./wellbeing.module.css";
 
 /*
  * Masuk (17 Nov 2026): Wellbeing's own sign-in, with the WAM account (email or nama panggilan,
- * one password for WAM, Booking Kantor and Wellbeing) through the same WAM APIs as Booking.
+ * one password for WAM, Booking Ruangan and Wellbeing) through the same WAM APIs as Booking.
  * "Lupa password?" sends the same reset request to the admin WAM, here on the page; after the
  * first password, the person may pick a new one (or skip), as in Booking.
  */

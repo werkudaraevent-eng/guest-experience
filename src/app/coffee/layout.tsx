@@ -6,7 +6,7 @@ import css from "@/components/coffee/coffee.module.css";
 
 /**
  * WG Coffee (/coffee, 26 Nov 2026): the employees' app for claiming the monthly coffee
- * quota, apart from WAM, Booking Kantor and WG People but on the same employee account.
+ * quota, apart from WAM, Booking Ruangan and WG People but on the same employee account.
  * Installable as its own app (its manifest, icons and service worker). Indonesian only, light only:
  * the warm cream and green of the approved prototype.
  */

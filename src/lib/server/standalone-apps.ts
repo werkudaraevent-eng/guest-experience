@@ -14,7 +14,7 @@ import { listEmployees } from "./employees";
 
 /**
  * The standalone apps (10 Nov 2026): the ones that run on their own at a fixed address, apart from
- * the events and their invitations: WAM, Booking Kantor and TV Announcement. They head the admin's
+ * the events and their invitations: WAM, Booking Ruangan and TV Announcement. They head the admin's
  * event list in one "Aplikasi" section, with the Your Visit guide beside them. Wellbeing joined on
  * 16 Nov 2026; since 17 Nov 2026 its card opens the employee app (/wlm since 18 Nov 2026), which is not yet
  * announced: the old app stays the official one until then. Main WAM joined on 20 Nov 2026 as its own card
@@ -105,7 +105,7 @@ export async function standaloneApps(now = new Date()): Promise<StandaloneApp[]>
       manage: { label: "Kelola Data karyawan", href: employeesAdminPath.home },
     },
     {
-      key: "booking", name: "Booking Kantor", eyebrow: "Booking ruangan",
+      key: "booking", name: "Booking Ruangan", eyebrow: "Booking ruangan",
       status: "Ruang kantor, di luar WAM", address: BOOKING_PATH,
       description: "Booking ruangan kantor untuk semua karyawan dengan akun WAM, berbagi ruang dan jadwal yang sama dengan WAM. Staf administrasi mengelola semua booking.",
       open: { label: "Buka aplikasi", href: bookingPath.home }, manage: { label: "Kelola booking", href: bookingPath.manage() },

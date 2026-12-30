@@ -1,0 +1,12 @@
+/* Booking Ruangan's own few pieces over Pra WAM's look (30 Des 2026); --pw-* tokens only. */
+.person { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.person:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 4px; border-radius: 999px; }
+/* Beranda: the rooms of the day beside the agenda on a desktop, under it on a phone. */
+.home { display: grid; gap: 24px; }
+.home > * { min-width: 0; }
+.rooms { display: grid; gap: 12px; align-content: start; }
+@media (min-width: 1024px) {
+  .home { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+}
+/* Agenda: "Rab, 30 Des" on one line in Pra WAM's narrow date column. */
+.date.date b { font-size: 13px; white-space: nowrap; }

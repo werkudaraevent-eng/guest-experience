@@ -1,5 +1,5 @@
 /**
- * Only employee app pages (WAM, WAM 2026, Booking Kantor, Wellbeing/WLM, WG People, WG Coffee)
+ * Only employee app pages (WAM, WAM 2026, Booking Ruangan, Wellbeing/WLM, WG People, WG Coffee)
  * are allowed as the place to go after signing in; never a sign-in/password page or traversal.
  */
 export function safePraWamNext(value: string | null | undefined): string | null {

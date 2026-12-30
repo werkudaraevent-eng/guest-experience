@@ -16,8 +16,8 @@ const OPTIONS: { value: WamTheme; label: string; hint: string; icon: ReactNode }
  * Stores the choice and repaints at once: the wrapper's data-wam-theme drives the CSS tokens and
  * the body colour (app/wam/layout.tsx), and both theme-color tags follow, so nothing reloads.
  */
-function applyWamTheme(theme: WamTheme) {
-  document.cookie = wamThemeCookie(theme, location.protocol === "https:");
+function applyWamTheme(theme: WamTheme, path?: string) {
+  document.cookie = wamThemeCookie(theme, location.protocol === "https:", path);
   document.querySelectorAll("[data-wam-theme]").forEach(node => node.setAttribute("data-wam-theme", theme));
   const colors = WAM_THEME_COLORS[parseWamLook(document.querySelector("[data-wam-look]")?.getAttribute("data-wam-look"))];
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => {
@@ -30,15 +30,15 @@ function applyWamTheme(theme: WamTheme) {
  * Pengaturan → Tampilan (9 Nov 2026): Terang, Gelap or Ikuti perangkat as a list of rows like the
  * menu (an icon tile, the name and a line on it), a check on the one in use. Radios underneath.
  */
-export function ThemeSwitch({ initial }: { initial: WamTheme }) {
+export function ThemeSwitch({ initial, path, onChoose }: { initial: WamTheme; /** Another app in the same look (Booking Ruangan): its own pages keep the choice. */ path?: string; onChoose?: (theme: WamTheme) => void }) {
   const name = useId();
   const [theme, setTheme] = useState(initial);
-  function choose(next: WamTheme) { setTheme(next); applyWamTheme(next); }
+  function choose(next: WamTheme) { setTheme(next); applyWamTheme(next, path); onChoose?.(next); }
   return <div role="radiogroup" aria-label="Tema tampilan" className={own.group}>
     {OPTIONS.map(option => <label key={option.value} className={own.choiceRow}>
       <input type="radio" className="sr-only" name={name} value={option.value} checked={theme === option.value} onChange={() => choose(option.value)} />
       <span className={styles.tile} aria-hidden>{option.icon}</span>
-      <span className={own.rowText}><strong>{option.label}</strong><small>{option.hint}</small></span>
+      <span className={own.rowText}><strong>{option.label}</strong><small>{path && option.value === "dark" ? "Latar gelap, nyaman di malam hari" : option.hint}</small></span>
       <Check className={own.choiceCheck} aria-hidden />
     </label>)}
   </div>;

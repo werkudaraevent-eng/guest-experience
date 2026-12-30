@@ -42,7 +42,7 @@ export default async function ManageHome({ searchParams }: { searchParams: Promi
     <dl className={css.stats}>{stats.map(stat => <div key={stat.label} className={css.stat}>
       <span className={css.statIcon}>{stat.icon}</span><div><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
     </div>)}</dl>
-    <AdminSchedule key={`${date}-${editing?.id ?? ""}`} date={date} today={today} dates={officeDates(today)} rooms={day.rooms} bookings={day.bookings}
+    <AdminSchedule date={date} today={today} dates={officeDates(today)} rooms={day.rooms} bookings={day.bookings}
       people={people.filter(person => person.active).map(({ id, name, fullName, department }) => ({ id, name, fullName, department }))}
       meId={member.id} now={now.toISOString()} editing={editing} />
   </>;

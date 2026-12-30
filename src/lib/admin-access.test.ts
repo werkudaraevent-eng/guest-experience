@@ -26,7 +26,7 @@ describe("Kuesioner WAM, given on its own (14 Nov 2026)", () => {
 });
 
 describe("showsAppCard", () => {
-  it("shows a personal admin only the apps given, never Booking Kantor; the super admin everything", () => {
+  it("shows a personal admin only the apps given, never Booking Ruangan; the super admin everything", () => {
     expect(showsAppCard({ apps: ["friday_sharing"] }, "booking")).toBe(false);
     expect(showsAppCard({ apps: ["friday_sharing"] }, "wam")).toBe(false);
     expect(showsAppCard({ apps: ["wam", "tv"] }, "wam")).toBe(true);

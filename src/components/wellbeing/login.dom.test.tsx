@@ -85,10 +85,10 @@ describe("loading screens (19 Nov 2026)", () => {
   });
 
   it("gives each app its own loading screen, by name", () => {
-    render(<AppLoading tone="booking" name="Booking Kantor" />);
+    render(<AppLoading tone="wam" name="Booking Ruangan" />);
     const status = screen.getByRole("status");
-    expect(status.getAttribute("data-tone")).toBe("booking");
-    expect(status.textContent).toContain("Booking Kantor");
+    expect(status.getAttribute("data-tone")).toBe("wam");
+    expect(status.textContent).toContain("Booking Ruangan");
     expect(status.textContent).toContain("Memuat halaman");
   });
 });
