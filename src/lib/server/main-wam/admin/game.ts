@@ -17,8 +17,6 @@ import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
-import { setBingoGate } from "../bingo-buka";
-import { bingoHours } from "../bingo-jam";
 import { mwWaiting, type DbError } from "../errors";
 import { readNewColumns, withNewColumns } from "../kolom-baru";
 import { allMissions } from "../misi/read";
@@ -30,7 +28,9 @@ import { inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, m
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { noteGtsOpened, openDueGames } from "../gts";
+import { allLocks } from "../kunci";
 import { layarLinks, replaceLayarLinks } from "../layar";
+import { readMainWamSettingsNow } from "../settings";
 import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
 import { clueColumn, handOn, heldSlots, joinGame, openGame, readBank, readGames, readSpots, saveCluePhoto, saveWhen, spotFiles } from "./kereta";
@@ -215,7 +215,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, bingoHours: await bingoHours(), groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
+  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, locks: await allLocks(await readMainWamSettingsNow()), groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -345,9 +345,6 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       await removeStored([(cleared.data as Row[] | null)?.[0]?.image_key]);
       break;
     }
-    case "bingo_gate":
-      await setBingoGate(input.state, null);
-      break;
     case "bingo_settings":
       check(await client.from("mw_bingo_settings").upsert({ id: 1, ai_auto_pass_pct: input.aiPass, ai_review_pct: input.aiReview, max_retries: input.maxRetries }, { onConflict: "id" }));
       break;

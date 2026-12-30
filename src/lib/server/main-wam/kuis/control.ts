@@ -6,6 +6,7 @@ import type { ControlSnapshot } from "@/lib/main-wam/kuis/types";
 import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../../config";
 import type { MainWamContext } from "../gate";
+import { refuseControlWhileLocked } from "../kunci";
 import { trySendMainWamNote } from "../notes";
 import { answeredCount, isQuizHost, notFound, playerCount, questionAnswers, quizAndRun, saveRun } from "./store";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
@@ -47,6 +48,7 @@ export async function controlAct(context: MainWamContext, quizId: string, input:
   if (!quiz || !run) throw notFound();
   if (run.id !== input.runId) throw new ServiceError(409, `Permainan ini sudah diganti di ${WAM_EVENT_ADMIN_LABEL}. Muat ulang.`);
   if (run.rev !== input.rev) throw new ServiceError(409, "Sudah dilanjutkan dari layar lain. Lihat keadaan terbaru.");
+  if (input.action === "buka-lobi") await refuseControlWhileLocked("kuis");
   const players = await playerCount(run.id);
   const result = applyAction(flowOf(run), input.action, { now, players });
   if (!result.ok) throw new ServiceError(409, result.message);

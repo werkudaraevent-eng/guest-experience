@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { allOpened } from "@/lib/server/main-wam/kunci.test-helper";
 import { defaultSettings } from "@/lib/main-wam/settings";
 import type { MainWamSettings, MainWamViewer } from "@/lib/main-wam/types";
 
@@ -21,7 +22,7 @@ const [mine, start, keep, queue] = await Promise.all([
   import("../../foto-bebas/[tempat]/route"), import("../../foto-bebas/[tempat]/unggah/route"), import("../../foto-bebas/[tempat]/kirim/route"), import("./[tempat]/route"),
 ]);
 const photo = { name: "Kora Kora", size: 5000 }, sent = { ...photo, key: "k", token: `1767000000.${"a".repeat(64)}` }, sah = { id: ID, status: "sah" };
-beforeEach(() => { state.settings = { ...defaultSettings(), migrated: true, mode: "semua" }; state.viewer = person([]); state.calls = []; });
+beforeEach(() => { state.settings = { ...defaultSettings(), migrated: true, mode: "semua", moduleConfig: { ...defaultSettings().moduleConfig, ...allOpened() } }; state.viewer = person([]); state.calls = []; });
 
 it("asks everyone to sign in first", async () => {
   state.viewer = null;

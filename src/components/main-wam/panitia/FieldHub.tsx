@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Leaf, ListChecks, ListPlus, Lock, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -35,6 +35,7 @@ const COMMITTEE_MENU: { label: string; icon: IconProp; href: string }[] = [
   { label: "Hasil pilihan", icon: <ListChecks />, href: mainWamPath.choicesManage },
   { label: "Nilai manual", icon: <ListPlus />, href: mainWamPath.manualPoints },
   { label: "Jejak karbon", icon: <Leaf />, href: mainWamPath.carbonManage },
+  { label: "Kunci game", icon: <LockKeyhole />, href: mainWamPath.locksManage },
   { label: "Lihat live", icon: <MonitorPlay />, href: mainWamPath.liveManage },
 ];
 

@@ -8,7 +8,7 @@ import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
-import { bingoHours, gameHours } from "./bingo-jam";
+import { bingoHours, wahanaHours } from "./bingo-jam";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
 import { mainWamPeople } from "./people";
@@ -43,7 +43,7 @@ function myGroupId(context: MainWamContext): string {
   return id;
 }
 
-const hoursOf = (venue: FreeVenue) => (venue === "bns" ? bingoHours() : gameHours("wahana"));
+const hoursOf = (venue: FreeVenue) => (venue === "bns" ? bingoHours() : wahanaHours());
 const openOf = async (context: MainWamContext, venue: FreeVenue) => freeWindow(venue, await hoursOf(venue), context.settings.mode === "uji");
 const readGroup = (venue: FreeVenue, groupId: string) =>
   db().from("mw_free_photos").select(COLUMNS).eq("venue", venue).eq("group_id", groupId).order("created_at", { ascending: false }).limit(200);

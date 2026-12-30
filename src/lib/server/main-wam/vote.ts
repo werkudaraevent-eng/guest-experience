@@ -15,6 +15,7 @@ import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import { noteGameOpened } from "./game-notes";
 import { shares } from "@/lib/main-wam/penilaian";
 import type { MainWamContext } from "./gate";
+import { lockOf, refuseControlWhileLocked } from "./kunci";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
 import { spillNow } from "./spill";
@@ -200,7 +201,7 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
 
 /** The session open now that this person may vote in and has not yet, for Beranda's card (judged in turns: all the while); one small read while nothing is open. */
 export async function openVoteFor(context: MainWamContext, now: Date): Promise<{ id: string; title: string; closesAt: string | null } | null> {
-  if (outsiderRefusal(context)) return null;
+  if (outsiderRefusal(context) || !(await lockOf(context.settings, "vote", now.getTime())).open) return null;
   const read = await readNewColumns(columns => db().from("mw_vote_sessions").select(columns).eq("status", "dibuka").limit(20) as unknown as PromiseLike<Rows>, SESSION_COLUMNS, SETTINGS_COLUMNS);
   if (read.error) return null;
   const open = (read.data ?? []).map(sessionOf).find(session => effectiveStatus(session, now) === "dibuka");
@@ -385,6 +386,7 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
 
   if (input.action === "buka") {
     if (status === "dibuka") throw new ServiceError(409, "Vote ini sudah dibuka.");
+    await refuseControlWhileLocked("vote");
     if (sessions.some(item => item.id !== session.id && effectiveStatus(item, now) === "dibuka")) {
       throw new ServiceError(409, "Tutup dulu vote yang sedang dibuka.");
     }
@@ -436,6 +438,8 @@ export async function saveVote(input: VoteSaveInput, now: Date, opening = false)
   if (opening && status !== "dibuka" && sessions.some(session => session.id !== input.id && effectiveStatus(session, now) === "dibuka")) {
     throw new ServiceError(409, "Tutup dulu vote yang sedang dibuka.");
   }
+
+  if (opening && status !== "dibuka") await refuseControlWhileLocked("vote");
 
   let sessionId = input.id ?? "";
   if (sessionId) check(await client.from("mw_vote_sessions").update(values).eq("id", sessionId).select("id"));

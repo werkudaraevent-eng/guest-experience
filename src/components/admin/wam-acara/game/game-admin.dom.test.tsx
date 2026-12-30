@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { GameAdminData } from "@/lib/main-wam/admin/game-data";
 import { LAYAR_GAMES, TV_TITLES, type LayarLink } from "@/lib/main-wam/layar";
 import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
+import { LOCK_TITLES, sampleLocks } from "@/lib/main-wam/kunci";
 import { STAGE_VOTE } from "@/lib/main-wam/vote";
 import { layarPath, mainWamAdminApi } from "@/lib/routes";
 
@@ -21,7 +22,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
-  spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 }, bingoHours: { startsAt: "2027-01-06T16:40:00+07:00", endsAt: "2027-01-06T19:40:00+07:00" },
+  spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 }, locks: sampleLocks(),
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
   turns: [], karaoke: { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA }, votes: [], flexible: true, bank: true, totalVoters: 0, wlm: [], layar: [], ...over,
 });
@@ -331,7 +332,7 @@ describe("Game dan WLM with real data", () => {
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Werkudara Got Talent: Karaoke Night", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Kunci game", "Game di kereta", "Werkudara Got Talent: Karaoke Night", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 
@@ -353,18 +354,21 @@ describe("Game dan WLM with real data", () => {
   });
 });
 
-it("closes the BNS game after a question, and opens it again at once", async () => {
-  const hours = { startsAt: "2020-01-06T16:40:00+07:00", endsAt: "2099-01-06T19:40:00+07:00" };
-  const fetch = answer({ ok: true, data: empty({ bingoHours: { ...hours, gate: { state: "tutup", at: "2027-01-06T18:00:00+07:00" } } }), message: "ok" });
-  render(<GameAdmin initial={empty({ bingoHours: hours })} />);
-  fireEvent.click(screen.getByRole("tab", { name: "BNS DOSE Experience" }));
-  fireEvent.click(screen.getByRole("button", { name: "Tutup game" }));
+it("locks a game after a question, shows its lock on the game's own tab too, and keeps a refusal on screen", async () => {
+  const bns = LOCK_TITLES["night-bingo"];
+  const locked = sampleLocks().map(lock => (lock.game === "night-bingo" ? { ...lock, choice: "kunci" as const, open: false, reason: "panitia" as const } : lock));
+  const fetch = answer({ ok: true, data: { locks: locked }, message: "Dikunci." });
+  render(<GameAdmin initial={empty()} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Kunci game" }));
+  expect(screen.getAllByRole("group", { name: /^Kunci / })).toHaveLength(7);
+  fireEvent.click(screen.getByRole("tab", { name: bns }));
+  expect(screen.getAllByRole("group", { name: /^Kunci / })).toHaveLength(1);
+  fireEvent.click(within(screen.getByRole("group", { name: `Kunci ${bns}` })).getByRole("button", { name: "Kunci" }));
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Tutup game" }));
-  expect(await screen.findByText(/^Ditutup panitia/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Buka lagi" }));
-  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  expect(fetch.mock.calls.map(call => JSON.parse(String((call as [string, RequestInit])[1].body)))).toEqual([{ action: "bingo_gate", state: "tutup" }, { action: "bingo_gate", state: "buka" }]);
+  fireEvent.click(within(await screen.findByRole("dialog", { name: `Kunci ${bns}?` })).getByRole("button", { name: "Kunci" }));
+  expect(await screen.findByText(/^Dikunci panitia sampai dibuka lagi/)).toBeTruthy();
+  const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+  expect([url, init.method, JSON.parse(String(init.body))]).toEqual([mainWamAdminApi.gameLocks, "PUT", { game: "night-bingo", choice: "kunci" }]);
 });
 
 describe("Game dan WLM in the dev preview", () => {

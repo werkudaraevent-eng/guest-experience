@@ -12,10 +12,11 @@ const state = vi.hoisted(() => ({ signedIn: true, roles: [] as string[], calls: 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/main-wam/gate", async () => {
   const { ServiceError: Refusal } = await import("@/lib/server/config");
+  const { allOpened } = await import("@/lib/server/main-wam/kunci.test-helper");
   return {
     requireMainWamApi: async () => {
       if (!state.signedIn) throw new Refusal(401, "Masuk dulu.");
-      return { viewer: { id: "22222222-2222-4222-8222-222222222222", name: "Rani", roles: state.roles }, settings: { migrated: true, modules: {} } };
+      return { viewer: { id: "22222222-2222-4222-8222-222222222222", name: "Rani", roles: state.roles }, settings: { migrated: true, modules: {}, moduleConfig: allOpened() } };
     },
   };
 });

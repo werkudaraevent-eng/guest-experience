@@ -6,6 +6,7 @@ import { ServiceError } from "../../config";
 import { isR2Configured, putObject, removeObjects } from "../../r2";
 import { mwMissing, type DbError } from "../errors";
 import { openingNow } from "../gts";
+import { refuseControlWhileLocked } from "../kunci";
 import { readNewColumns } from "../kolom-baru";
 import { adminFail, db } from "./common";
 
@@ -36,6 +37,7 @@ const isOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.status)
 export async function openGame(id: string, now: Date): Promise<{ values: Row; closing: Closing | null }> {
   const before = ok(await readNewColumns(columns => db().from("mw_gts_sessions").select(columns).eq("id", id).maybeSingle(), "status,opens_at,closes_at", "auto_open_at"));
   const row = before.data as Row | null;
+  if (row && !isOpen(row, now)) await refuseControlWhileLocked("guess-the-spot");
   const { values, closing } = await openingNow(now, before.fresh);
   return { values, closing: row && !isOpen(row, now) ? closing : null };
 }

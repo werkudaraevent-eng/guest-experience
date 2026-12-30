@@ -17,14 +17,14 @@ describe("Buka and Tutup of the BNS game", () => {
     expect([shut("10:00", true), shut("20:00", true)]).toEqual([null, null]);
   });
 
-  it("opens early on Buka for that day only, still closes by itself, and Tutup takes it back", () => {
+  it("opens early on Buka for that day only, still closes by itself, and Tutup keeps it shut until somebody opens it", () => {
     const early = press("buka", "15:00");
     expect(["15:30", "17:00", "19:40"].map(now => bingoPhase(seen(early, now), ms(now)))).toEqual(["jalan", "jalan", "selesai"]);
     expect(bingoDoorText(seen(early, "15:30"), ms("15:30"))).toBe("Dibuka lebih awal. Tutup sendiri 19.40");
     expect(bingoPhase(seen(press("buka", "10:00", "02"), "15:30"), ms("15:30"))).toBe("belum");
     const back = press("tutup", "15:40");
-    expect(["15:50", "16:40"].map(now => bingoPhase(seen(back, now), ms(now)))).toEqual(["selesai", "jalan"]);
-    expect(bingoDoorText(seen(back, "15:50"), ms("15:50"))).toBe("Ditutup panitia 15.40. Mulai sendiri 16.40");
+    expect(["15:50", "16:40"].map(now => bingoPhase(seen(back, now), ms(now)))).toEqual(["selesai", "selesai"]);
+    expect(bingoDoorText(seen(back, "15:50"), ms("15:50"))).toBe("Ditutup panitia 15.40, sampai dibuka lagi");
   });
 
   it("closes at once on Tutup, in mode uji too, and stays closed", () => {
@@ -48,6 +48,6 @@ describe("Buka and Tutup of the BNS game", () => {
     expect(labels(press("tutup", "18:00"), "18:05")).toEqual([true, "Buka lagi"]);
     expect(labels(null, "19:45")).toEqual([false]);
     expect(labels(press("buka", "19:45"), "19:50")).toEqual([true, "Tutup game"]);
-    expect(item(press("tutup", "18:00"), "18:05").status).toBe("Ditutup panitia 18.00.");
+    expect(item(press("tutup", "18:00"), "18:05").status).toBe("Ditutup panitia 18.00, sampai dibuka lagi.");
   });
 });

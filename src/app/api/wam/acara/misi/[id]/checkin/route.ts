@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { positionSchema } from "@/lib/main-wam/misi/schema";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireActionApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { checkIn } from "@/lib/server/main-wam/misi/actions";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const body = z.object({ position: positionSchema }).strict();
 /** POST {position}: check in to a check-in mission. The server judges the position; points follow at once (or after review). */
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     checkOrigin(request);
     const id = validate(z.uuid("Misi tidak dikenali."), (await params).id);
     const input = validate(body, await readJson(request, 2_000));

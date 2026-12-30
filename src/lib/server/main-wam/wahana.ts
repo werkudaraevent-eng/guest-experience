@@ -10,7 +10,7 @@ import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
-import { gameHours } from "./bingo-jam";
+import { wahanaHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
@@ -104,7 +104,7 @@ async function imageUrl(key: string | null | undefined, seconds = 3600): Promise
 export async function wahanaView(context: MainWamContext, now = Date.now()): Promise<WahanaView> {
   const group = context.viewer.group;
   const realGroup = !!group && UUID.test(group.id);
-  const [rides, hours] = await Promise.all([readRides(), gameHours("wahana")]);
+  const [rides, hours] = await Promise.all([readRides(), wahanaHours(now)]);
   if ((!rides.rows.length || (group && !realGroup)) && (await demoOn())) return sampleWahanaView();
   const shown = rides.rows.filter(ride => ride.is_reserve !== true);
   const ready = rides.migrated && isR2Configured();
@@ -169,7 +169,7 @@ export async function claimWahanaSlot(context: MainWamContext, rideId: string, n
   const group = myGroup(context);
   const me = context.viewer.id;
   const ride = await readRide(rideId);
-  const [play, hours] = await Promise.all([groupPlay(group.id), gameHours("wahana")]);
+  const [play, hours] = await Promise.all([groupPlay(group.id), wahanaHours(now)]);
   const live = play.slots.filter(slot => isLiveSlot(slot, now));
   if (live.some(slot => slot.ride_id === ride.id && slot.employee_id === me)) return wahanaView(context, now);
   const shut = wahanaClosed(hours, now, trialOf(context));

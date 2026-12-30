@@ -12,10 +12,11 @@ const state = vi.hoisted(() => ({ signedIn: true, roles: [] as string[], calls: 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/main-wam/gate", async () => {
   const { ServiceError: Refusal } = await import("@/lib/server/config");
+  const { allOpened } = await import("@/lib/server/main-wam/kunci.test-helper");
   return {
     requireMainWamApi: async () => {
       if (!state.signedIn) throw new Refusal(401, "Masuk dulu.");
-      return { viewer: { id: "22222222-2222-4222-8222-222222222222", name: "Sekar", roles: state.roles }, settings: { migrated: true, modules: {} } };
+      return { viewer: { id: "22222222-2222-4222-8222-222222222222", name: "Sekar", roles: state.roles }, settings: { migrated: true, modules: {}, moduleConfig: allOpened() } };
     },
   };
 });
@@ -31,7 +32,7 @@ vi.mock("@/lib/server/main-wam/bingo", () => ({
   reviewBingoSubmission: async (_context: unknown, id: string, input: { action: string }) => { state.calls.push(`${input.action}:${id.slice(0, 4)}`); return { id, status: input.action }; },
   bingoPhotoAddress: async () => "https://r2.example/view",
 }));
-vi.mock("@/lib/server/main-wam/bingo-buka", () => ({ setBingoGate: async (action: string, by: string) => { state.calls.push(`${action}:${by.slice(0, 4)}`); } }));
+vi.mock("@/lib/server/main-wam/bingo-buka", () => ({ setBingoGate: async (action: string) => { state.calls.push(action); } }));
 
 const SUB = "33333333-3333-4333-8333-333333333333";
 const CELL = "44444444-4444-4444-8444-444444444444";
@@ -104,7 +105,7 @@ describe("the panitia's Bingo review API", () => {
     state.roles = ["panitia"];
     expect((await queue.POST(req({ action: "tutup" }))).status).toBe(200);
     expect((await queue.POST(req({ action: "buka" }))).status).toBe(200);
-    expect(state.calls).toEqual(["tutup:2222", "review", "buka:2222", "review"]);
+    expect(state.calls).toEqual(["tutup", "review", "buka", "review"]);
     expect((await queue.POST(req({ action: "hapus" }))).status).toBe(422);
     expect((await queue.POST(req({ action: "tutup" }, "https://lain.test"))).status).toBe(403);
     expect(state.calls).toHaveLength(4);

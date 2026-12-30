@@ -277,9 +277,10 @@ describe("the end of the game and a finished board", () => {
   it("closes at the panitia's Tutup, also in mode uji, and takes photos after the end once they press Buka", async () => {
     const usual = db.answer;
     let door: unknown = null;
-    db.answer = call => (call.table === "pw_settings" ? { data: door && { value: door }, error: null } : usual(call));
-    const send = (value: string, now: number) => bingo.startBingoPhoto(mode(value), { cellId: CELL, size: 1000 }, now);
-    door = { state: "tutup", at: "2027-01-06T18:00:00+07:00" };
+    const { clearSharedReads } = await import("../shared-read");
+    db.answer = call => (call.table === "mw_settings" ? { data: { id: 1, mode: "semua", module_config: { kunci: { "night-bingo": door } } }, error: null } : usual(call));
+    const send = (value: string, now: number) => { clearSharedReads(); return bingo.startBingoPhoto(mode(value), { cellId: CELL, size: 1000 }, now); };
+    door = { state: "kunci", at: "2027-01-06T18:00:00+07:00" };
     await expect(send("semua", LATE - 1000)).rejects.toMatchObject({ status: 409, message: "Game BNS sudah ditutup pukul 18.00." });
     await expect(send("uji", LATE - 1000)).rejects.toMatchObject({ status: 409 });
     door = { state: "buka", at: "2027-01-06T19:35:00+07:00" };

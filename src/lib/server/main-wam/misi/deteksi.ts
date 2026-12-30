@@ -13,6 +13,7 @@ import { createPrivilegedClient } from "../../supabase/admin";
 import { demoOn } from "../demo";
 import { mwFail, mwMissing, type DbError } from "../errors";
 import type { MainWamContext } from "../gate";
+import { lockOf } from "../kunci";
 import { photoRecord } from "../momen/feed";
 import { instanAmong } from "../momen/instan";
 import { trySendMainWamNote } from "../notes";
@@ -122,6 +123,8 @@ export async function detectPhotos(context: MainWamContext, photos: readonly Pho
   const out: DetectionResult[] = [];
   const { viewer } = context;
   if (!photos.length || !moduleAllows(viewer, "misi", context.settings.modules)) return out;
+  // Kunci game: the photos stay unchecked, so "Periksa fotoku" can look at them once Misi is open again.
+  if (!(await lockOf(context.settings, "misi")).open) return out;
   const now = options.now ?? new Date();
   const missions = await allMissions();
   if (!missions.migrated) return out;

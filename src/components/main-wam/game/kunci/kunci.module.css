@@ -1,0 +1,19 @@
+/* A locked game: when it opens, and how it is played. Tokens only; every text wraps. */
+.head { display: flex; flex-direction: column; gap: var(--mw-space-8); padding: var(--mw-space-16); border-radius: var(--mw-radius-20); background: var(--mw-stage-bg); color: var(--mw-stage-on); }
+.state { display: flex; align-items: center; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-label); color: var(--mw-stage-accent); }
+.state svg { flex: none; width: 18px; height: 18px; }
+.name { margin: 0; font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
+.when { display: flex; flex-direction: column; margin: var(--mw-space-8) 0 0; padding-top: var(--mw-space-12); border-top: 1px solid var(--mw-stage-surface); font: var(--mw-type-body-small); color: var(--mw-stage-on-2); }
+.when b { font: var(--mw-type-title); color: var(--mw-stage-on); font-variant-numeric: tabular-nums; }
+.title { margin: var(--mw-space-8) 0 var(--mw-space-16); font: var(--mw-type-headline); color: var(--mw-text-1); }
+
+.steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; display: flex; flex-direction: column; gap: var(--mw-space-4); min-width: 0; padding: 0 0 var(--mw-space-24) 44px; }
+.steps li::before { content: counter(step); position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--mw-radius-full); background: var(--mw-primary); font: var(--mw-type-label); color: var(--mw-on-primary); }
+.steps li:not(:last-child)::after { content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; width: 2px; background: var(--mw-outline); }
+.steps b { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.steps p { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.shot { position: relative; margin: var(--mw-space-8) 0 0; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { padding: var(--mw-space-4) var(--mw-space-12); border-top: 1px solid var(--mw-outline); font: var(--mw-type-caption); color: var(--mw-text-2); }
+.points { margin: 0; padding: var(--mw-space-12) var(--mw-space-16); border-radius: var(--mw-radius-16); background: var(--mw-surface-2); font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }

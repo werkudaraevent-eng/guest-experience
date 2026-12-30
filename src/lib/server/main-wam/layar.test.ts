@@ -9,6 +9,8 @@ import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.te
  */
 
 vi.mock("server-only", () => ({}));
+const lock = vi.hoisted(() => ({ guide: false }));
+vi.mock("./kunci", async () => ({ ...(await import("./kunci.test-helper")).openLocks(), lockOf: async () => lock }));
 vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("./demo", () => ({ demoOn: async () => false }));
@@ -107,6 +109,9 @@ describe("Lihat live on the participants' phones", () => {
     newRequest(false);
     expect(await server.mayWatchLive(person(["peserta"]), "vote")).toBe(true);
     expect(await server.mayWatchLive(person(["peserta"]), "karaoke")).toBe(false);
+    lock.guide = true;
+    expect([await server.mayWatchLive(person(["peserta"]), "vote"), await server.mayWatchLive(person(["peserta", "panitia"]), "vote")]).toEqual([false, true]);
+    lock.guide = false;
   });
 
   it("switches one game and keeps the others, the TV links and the Vote result; and those keep it", async () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BingoHours } from "./bingo";
 import { SAMPLE_WAHANA_RIDES } from "./sample-v2";
 
 /*
@@ -67,8 +68,9 @@ export function bestStatus(statuses: readonly string[]): WahanaStatus | null {
   return null;
 }
 
-/** Why no slot may be taken now: the session has not started, or it is over. Null while it runs, without hours, and in a trial. */
-export function wahanaClosed(hours: { startsAt: string; endsAt: string } | null, now: number, trial = false): "belum" | "selesai" | null {
+/** Why no slot may be taken now: the session has not started, or it is over. Null while it runs, without hours, and in a trial. The panitia's Buka or Kunci comes first. */
+export function wahanaClosed(hours: BingoHours | null, now: number, trial = false): "belum" | "selesai" | null {
+  if (hours?.gate) return hours.gate.state === "buka" ? null : "selesai";
   if (!hours || trial) return null;
   return now < Date.parse(hours.startsAt) ? "belum" : now >= Date.parse(hours.endsAt) ? "selesai" : null;
 }
@@ -100,7 +102,7 @@ export type WahanaRideView = {
 export type WahanaSubmissionView = { id: string; rideId: string; rideName: string; riderName: string; status: WahanaStatus; note: string; at: string };
 export type WahanaView = {
   /** The Wahana session's hours in the published rundown; null when the rundown has none (the screen then shows no hours). */
-  hours: { startsAt: string; endsAt: string } | null;
+  hours: BingoHours | null;
   /** Mode uji: the testers may take a slot outside the session's hours too. */
   trial: boolean;
   /** Mode demo's sample: the screen acts locally, nothing is sent. */

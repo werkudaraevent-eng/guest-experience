@@ -7,6 +7,7 @@
  * on, in camelCase. Times are ISO instants (timestamptz); dates are "YYYY-MM-DD" in WIB.
  */
 import type { PraWamRole } from "@/lib/pra-wam/roles";
+import type { LockConfig } from "./kunci";
 import type { LayarGame } from "./layar";
 
 /* ── Settings ─────────────────────────────────────────────────────────────────────────────────── */
@@ -52,6 +53,8 @@ export type ModuleConfig = {
   instanJeda?: number;
   /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
   kursiTamu?: Record<string, TripGuest[]>;
+  /** Kunci game: the panitia's choice per game (kunci.ts); a game left out follows its session in the rundown. */
+  kunci?: LockConfig;
 };
 export type SpillText = { title: string; description: string };
 export type SpillSettings = { texts: Record<string, SpillText> };

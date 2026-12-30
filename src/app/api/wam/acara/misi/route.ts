@@ -1,5 +1,5 @@
 import { handle, success } from "@/lib/server/http";
-import { requireActionApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { loadMisi } from "@/lib/server/main-wam/misi/read";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const withoutSettings = ({ settings, ...view }: Awaited<ReturnType<typeof loadMi
  */
 export async function GET() {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     const view = withoutSettings(await loadMisi(context, new Date()));
     return success(view, "");
   });

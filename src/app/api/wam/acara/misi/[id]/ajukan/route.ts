@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireActionApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { dismissSuggestion, submitSuggestion } from "@/lib/server/main-wam/misi/deteksi";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const body = z.object({ photoId: z.uuid("Foto tidak dikenali.") }).strict();
  */
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     checkOrigin(request);
     const id = validate(z.uuid("Misi tidak dikenali."), (await params).id);
     const { photoId } = validate(body, await readJson(request, 300));
@@ -25,7 +25,7 @@ export async function POST(request: Request, { params }: Params) {
 /** DELETE {photoId}: "Abaikan": this photo is not offered again for this mission. */
 export async function DELETE(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     checkOrigin(request);
     const id = validate(z.uuid("Misi tidak dikenali."), (await params).id);
     const { photoId } = validate(body, await readJson(request, 300));

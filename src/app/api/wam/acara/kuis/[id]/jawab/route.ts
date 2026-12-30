@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { answerSchema } from "@/lib/main-wam/kuis/admin";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireModuleApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { answerQuestion } from "@/lib/server/main-wam/kuis/play";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
     const recvAt = Date.now();
-    const gate = await requireModuleApi("kuis");
+    const gate = await requireGameApi("kuis");
     checkOrigin(request);
     const quizId = validate(z.uuid("Kuis tidak dikenali."), (await params).id);
     const input = validate(answerSchema, await readJson(request, 1_000));

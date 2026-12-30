@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pressInForce } from "./kunci";
 import { clock, dayClock } from "./panitia/format";
 
 /*
@@ -113,22 +114,9 @@ export function bingoTimeLeft(hours: BingoHours, now: number = Date.now()): { ki
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
 }
 
-export const isBingoGate = (value: unknown): value is BingoGate => {
-  const { state, at } = (value ?? {}) as { state?: unknown; at?: unknown };
-  return (state === "buka" || state === "tutup") && typeof at === "string" && Number.isFinite(Date.parse(at));
-};
-/** How long a Buka before the session keeps the game open: enough for that day, never until the event days later. */
-const EARLY_OPEN_MS = 12 * 3_600_000;
-
-/**
- * Which press still counts next to the hours. Before the session Buka opens the game early and Tutup takes that back; it
- * still starts and closes by itself. During it Tutup closes until Buka. After the end Buka keeps it open until Tutup.
- */
+/** Which press still counts next to the hours: the rule of every game (pressInForce), Tutup being its Kunci. */
 export function bingoGateInForce(gate: BingoGate | null, hours: { startsAt: string; endsAt: string }, now: number = Date.now()): BingoGate | null {
-  if (!gate) return null;
-  const at = Date.parse(gate.at), start = Date.parse(hours.startsAt);
-  if (gate.state === "buka") return at >= Date.parse(hours.endsAt) || (now < start && now - at < EARLY_OPEN_MS) ? gate : null;
-  return at < start && now >= start ? null : gate;
+  return gate && pressInForce({ state: gate.state === "buka" ? "buka" : "kunci", at: gate.at }, hours, now) && gate;
 }
 
 /** Before, during or after the game, with the panitia's press ahead of the hours. */
@@ -153,7 +141,7 @@ export function bingoDoorText(hours: BingoHours, now: number = Date.now()): stri
   const left = bingoTimeLeft(hours, now), start = `Mulai sendiri ${dayClock(hours.startsAt, new Date(now))}`;
   if (hours.gate) {
     const early = left.kind === "belum";
-    if (hours.gate.state === "tutup") return `Ditutup panitia ${dayClock(hours.gate.at, new Date(now))}${early ? `. ${start}` : ""}`;
+    if (hours.gate.state === "tutup") return `Ditutup panitia ${dayClock(hours.gate.at, new Date(now))}, sampai dibuka lagi`;
     return early ? `Dibuka lebih awal. Tutup sendiri ${dayClock(hours.endsAt, new Date(now))}` : "Dibuka lagi. Tidak tutup sendiri, jadi tekan Tutup game kalau sudah selesai";
   }
   if (left.kind === "belum") return start;

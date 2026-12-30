@@ -7,6 +7,7 @@ import { Banner, Button, ChipRow, FilterChip, GroupBadge, Pill, ProgressBar, She
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
+import { bingoShownHours } from "@/lib/main-wam/bingo";
 import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
 import { DoseLegend, DoseTag } from "../dose/Dose";
@@ -43,8 +44,10 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
   const doses = dosesIn(view.rides.map(ride => doseOfTier(ride.tier).key));
   const canPlay = view.sample || !!view.group;
   // Slots are taken only while the session runs; a photo of a slot already held may still be sent after it.
-  const time = useSessionClock(view.hours);
-  const running = view.sample || view.trial || !time || time.phase === "jalan";
+  const time = useSessionClock(view.hours && bingoShownHours(view.hours));
+  const gate = view.hours?.gate;
+  const running = view.sample || (gate ? gate.state === "buka" : view.trial || !time || time.phase === "jalan");
+  const shownHours = view.hours && bingoShownHours(view.hours);
 
   function close() {
     setPickedId(null);
@@ -89,7 +92,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
         <section className={mood.action} aria-labelledby="race-nama">
           <h2 id="race-nama" className={mood.name}>Jatim Park <span>Time Bank Race</span></h2>
           <p className={mood.lead}>Seperti masuk ke film action: waktu terus berjalan, kejar poin sebanyak mungkin.</p>
-          {view.hours && <SessionTime hours={view.hours} clock={time} />}
+          {shownHours && <SessionTime hours={shownHours} clock={time} />}
           <div className={css.row}>
             {view.group ? <span className={css.bingoHead}><GroupBadge number={view.group.number} size="s" /><b className={mood.lead}>Kelompok {view.group.name}</b></span> : <span />}
             <Pill tone="primary">{view.points + (free.view?.points ?? 0)} poin</Pill>
@@ -183,7 +186,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
                 <>
                   <Button block onClick={() => void claimSlot(picked)} loading={busy}
                     disabled={!canPlay || !running || picked.mine || (!picked.mine && picked.slotsTaken >= picked.slotsTotal)}>
-                    {picked.mine ? "Kamu sedang memegang slot" : !running ? (time?.phase === "belum" ? "Sesi belum mulai" : "Waktu habis") : picked.slotsTaken >= picked.slotsTotal ? "Slot kelompok penuh" : "Ambil slot wahana"}
+                    {picked.mine ? "Kamu sedang memegang slot" : !running ? gate ? "Ditutup panitia" : (time?.phase === "belum" ? "Sesi belum mulai" : "Waktu habis") : picked.slotsTaken >= picked.slotsTotal ? "Slot kelompok penuh" : "Ambil slot wahana"}
                   </Button>
                   <Button block variant="secondary" icon={<Camera />} disabled={!canPlay || busy} onClick={openCamera}>
                     Kamera untuk teman

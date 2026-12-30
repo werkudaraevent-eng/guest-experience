@@ -256,3 +256,8 @@
 
 /* A narrow cell never squeezes a button's icon. */
 .primaryBtn svg, .secondaryBtn svg, .dangerBtn svg { flex: none; }
+
+.locks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.locks li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #EADFD3; }
+.locks li:last-child { padding-bottom: 0; }
+.lockText { display: flex; flex: 1 1 280px; flex-direction: column; gap: 4px; min-width: 0; }

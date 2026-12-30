@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { joinSchema } from "@/lib/main-wam/kuis/admin";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireModuleApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { joinGame, playState } from "@/lib/server/main-wam/kuis/play";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ const idOf = async ({ params }: Params) => validate(z.uuid("Kuis tidak dikenali.
  */
 export async function GET(request: Request, context: Params) {
   return handle(async () => {
-    const gate = await requireModuleApi("kuis");
+    const gate = await requireGameApi("kuis");
     const version = new URL(request.url).searchParams.get("v");
     return success(await playState(gate, await idOf(context), version && version.length <= 120 ? version : null), "");
   });
@@ -23,7 +23,7 @@ export async function GET(request: Request, context: Params) {
 /** POST {runId}: Ikut, as one's tokoh (or Tokoh misterius #NN). */
 export async function POST(request: Request, context: Params) {
   return handle(async () => {
-    const gate = await requireModuleApi("kuis");
+    const gate = await requireGameApi("kuis");
     checkOrigin(request);
     const { runId } = validate(joinSchema, await readJson(request, 1_000));
     return success(await joinGame(gate, await idOf(context), runId), "");

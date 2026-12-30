@@ -30,6 +30,7 @@ function builder(table: string) {
 vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: builder }) }));
 vi.mock("../../admin-session", () => ({ currentAdmin: async () => null }));
 const notes = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
+vi.mock("../kunci", async () => ({ ...(await import("../kunci.test-helper")).openLocks(), allLocks: async () => [] }));
 vi.mock("../notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { notes.sent.push(note); return 1; } }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map() }));
 vi.mock("../../r2", () => ({

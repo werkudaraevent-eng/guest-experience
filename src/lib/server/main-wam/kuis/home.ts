@@ -3,6 +3,7 @@ import { DEMO_QUIZ_ID, DEMO_QUIZ_TITLE, demoRun } from "@/lib/main-wam/kuis/demo
 import type { QuizPhase } from "@/lib/main-wam/kuis/types";
 import { createPrivilegedClient } from "../../supabase/admin";
 import type { MainWamContext } from "../gate";
+import { lockOf } from "../kunci";
 import { holdsWamAcara } from "../staff";
 
 /*
@@ -29,6 +30,7 @@ async function realQuizzesForHome(context: MainWamContext): Promise<HomeQuiz[]> 
     if (error || !data?.length) return [];
     const runs = data as unknown as { id: string; quiz_id: string; phase: QuizPhase; mw_quizzes: { title: string } | { title: string }[] | null }[];
     const admin = await holdsWamAcara(context.viewer.id);
+    const open = (await lockOf(context.settings, "kuis")).open;
     const [hosts, joined] = await Promise.all([
       admin ? null : db.from("mw_quiz_hosts").select("quiz_id").eq("employee_id", context.viewer.id).in("quiz_id", runs.map(run => run.quiz_id)),
       db.from("mw_quiz_players").select("run_id").eq("employee_id", context.viewer.id).in("run_id", runs.map(run => run.id)),
@@ -38,7 +40,7 @@ async function realQuizzesForHome(context: MainWamContext): Promise<HomeQuiz[]> 
     return runs.map(run => {
       const quiz = Array.isArray(run.mw_quizzes) ? run.mw_quizzes[0] : run.mw_quizzes;
       return { quizId: run.quiz_id, title: quiz?.title ?? "Kuis live", phase: run.phase, joined: inGame.has(run.id), host: admin || hosting.has(run.quiz_id) };
-    }).filter(item => item.host || item.phase !== "siap");
+    }).filter(item => item.host || (open && item.phase !== "siap"));
   } catch {
     return [];
   }

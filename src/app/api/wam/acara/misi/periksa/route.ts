@@ -1,5 +1,5 @@
 import { checkOrigin, handle, success } from "@/lib/server/http";
-import { requireActionApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { checkMyPhotos } from "@/lib/server/main-wam/misi/deteksi";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     checkOrigin(request);
     const { checked, results } = await checkMyPhotos(context);
     return success({ checked, results: results.map(({ photoId, missionId, title, points, status, outcome, completionStatus }) => ({ photoId, missionId, title, points, status, outcome, completionStatus })) },

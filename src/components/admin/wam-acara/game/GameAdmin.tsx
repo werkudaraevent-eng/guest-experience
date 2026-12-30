@@ -14,7 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { BINGO_CLOSE_ASK, bingoDoorText, bingoPhase, bingoSize } from "@/lib/main-wam/bingo";
+import { bingoSize } from "@/lib/main-wam/bingo";
 import { cluesReady, playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
@@ -25,12 +25,13 @@ import { GtsBank } from "./GtsBank";
 import { GtsPeople } from "./GtsPeople";
 import { GtsPlay } from "./GtsPlay";
 import { LayarCard } from "./LayarCard";
+import { LockCard } from "./LockCard";
 import css from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
 import { VoteTab } from "./VoteTab";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
-type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
+type Tab = "kunci" | "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
 
 /** A photo of Guess the Spot; the colleagues of Guess the Person have their own form (GtsPeople.tsx). */
 type SpotDraft = { id?: string; name: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
@@ -46,6 +47,7 @@ type PhotoKind = "spot" | "ride" | "bingo";
 type TurnDraft = { id?: string; place: number; groupId: string; status: BattleStatus };
 
 const TABS: { key: Tab; label: string }[] = [
+  { key: "kunci", label: "Kunci game" },
   { key: "gts", label: "Game di kereta" },
   { key: "karaoke", label: "Werkudara Got Talent: Karaoke Night" },
   { key: "bingo", label: "BNS DOSE Experience" },
@@ -208,10 +210,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     if (await confirm({ title, body: `${body} Tidak bisa dibatalkan.`, confirmLabel, danger: true })) await send(action, done);
   }
 
-  async function closeBingo() {
-    if (await confirm(BINGO_CLOSE_ASK)) await send({ action: "bingo_gate", state: "tutup" }, "Game BNS ditutup.");
-  }
-
   async function replaceLinks() {
     const ok = await confirm({
       title: "Ganti tautan layar TV?", body: "Tautan kelima game berubah. TV yang sedang memakai tautan lama berhenti dan harus dibuka ulang dengan yang baru.",
@@ -245,6 +243,9 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       </div>
 
       {notice && <div className={notice.error ? css.errorNote : css.statusNote} role={notice.error ? "alert" : "status"}>{notice.text}</div>}
+
+      {tab !== "wlm" && <LockCard locks={tab === "kunci" ? data.locks : data.locks.filter(lock => lock.game === TAB_LAYAR[tab])} preview={preview}
+        onChange={locks => setData(current => ({ ...current, locks }))} onNotice={(text, error) => setNotice({ text, error })} />}
 
       {layar && <LayarCard key={layar.path} link={layar} busy={busy} onReplace={() => void replaceLinks()} />}
 
@@ -545,15 +546,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
       {tab === "bingo" && (
         <section className={css.wrap}>
-          <div className={css.card}>
-            <h2 className={css.cardTitle}>Buka dan tutup game <span className={bingoPhase(data.bingoHours) === "jalan" ? css.pillOk : css.pillNeutral} suppressHydrationWarning>{{ belum: "Belum mulai", jalan: "Terbuka", selesai: "Tertutup" }[bingoPhase(data.bingoHours)]}</span></h2>
-            <p className={css.cardSub} suppressHydrationWarning>{bingoDoorText(data.bingoHours)}. Jamnya mengikuti sesi BNS di Agenda. Panitia punya tombol yang sama di aplikasi.</p>
-            <div>
-              {bingoPhase(data.bingoHours) !== "jalan"
-                ? <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => void send({ action: "bingo_gate", state: "buka" }, "Game BNS dibuka.")}>{bingoPhase(data.bingoHours) === "belum" ? "Buka sekarang" : "Buka lagi"}</button>
-                : <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void closeBingo()}>Tutup game</button>}
-            </div>
-          </div>
           <div className={css.card}>
             <h2 className={css.cardTitle}>BNS DOSE Experience · Batu Night Spectacular</h2>
             <p className={css.cardSub}>Papan 4×4 (16 misi). Aturan prompt AI diatur di menu Verifikasi AI.</p>

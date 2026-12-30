@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { positionSchema } from "@/lib/main-wam/misi/schema";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireActionApi } from "@/lib/server/main-wam/gate";
+import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { checkPosition } from "@/lib/server/main-wam/misi/actions";
 import { MISSION_KINDS } from "@/lib/main-wam/misi/types";
 
@@ -13,7 +13,7 @@ const body = z.object({ kind: z.enum(MISSION_KINDS), position: positionSchema })
 /** POST {kind, position}: is this position inside the mission's area? The answer only; nothing is saved. */
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = await requireActionApi("misi");
+    const context = await requireGameApi("misi");
     checkOrigin(request);
     const id = validate(z.uuid("Misi tidak dikenali."), (await params).id);
     const input = validate(body, await readJson(request, 2_000));

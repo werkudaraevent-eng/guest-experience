@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { locksForEveryone, parseLocks } from "./kunci";
 import { LAYAR_GAMES } from "./layar";
 import { INSTAN_GAP_MAX, INSTAN_GAP_MINUTES } from "./momen/filters";
 import {
@@ -75,6 +76,7 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     ...parseLayar(raw.layar),
     ...parseSpill(raw.spill),
     ...parseTripGuests(raw.kursiTamu),
+    ...parseLocks(raw.kunci),
   };
 }
 
@@ -230,7 +232,13 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.instanJeda !== undefined ? { instanJeda: current.moduleConfig.instanJeda } : {}),
     // Saved from Perjalanan → Atur kursi.
     ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
+    // Saved from Kunci game (Admin → Game, Panitia → Kunci game).
+    ...(current.moduleConfig.kunci ? { kunci: current.moduleConfig.kunci } : {}),
   };
+  // Opening the app to everyone: a game left open by hand after a trial must not be open to them.
+  if (input.mode === "semua" && current.mode !== "semua" && current.moduleConfig.kunci) {
+    patch.module_config = { ...current.moduleConfig, ...(patch.module_config as object | undefined), kunci: locksForEveryone(current.moduleConfig.kunci) };
+  }
   if (input.theme) {
     const colors = { ...current.theme.colors };
     for (const [key, value] of Object.entries(input.theme.colors ?? {}) as [keyof typeof colors, string | null][]) {
