@@ -84,7 +84,7 @@ describe("event days", () => {
 });
 
 describe("loadOperasi", () => {
-  it("reads interns, tasks, comments, Award Night and Klasemen", async () => {
+  it("reads interns, tasks, comments, Awarding Night and Klasemen", async () => {
     state.moduleConfig = { ...state.moduleConfig, klasemenTampil: true };
     const data = await loadOperasi();
     expect(data.interns).toEqual([{ id: INTERN, name: "Intern Contoh" }]);
@@ -141,7 +141,7 @@ describe("saveOperasi", () => {
     state.sessions = [];
   });
 
-  it("writes only the Wrapped switch to the Award Night state", async () => {
+  it("writes only the Wrapped switch to the Awarding Night state", async () => {
     await saveOperasi(parse({ section: "acara", wrappedOpen: true }));
     expect(writes("mw_award_night_state")[0].args[0]).toEqual({ id: 1, wrapped_open: true });
     expect(state.written).toEqual([]);

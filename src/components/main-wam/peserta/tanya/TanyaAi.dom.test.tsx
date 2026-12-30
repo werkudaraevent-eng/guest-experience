@@ -80,7 +80,7 @@ describe("Tanya Moxy", () => {
     render(<Harness />);
     fireEvent.change(field(), { target: { value: "a" } });
     expect(send().disabled).toBe(true);
-    fireEvent.change(field(), { target: { value: "Kapan Award Night?" } });
+    fireEvent.change(field(), { target: { value: "Kapan Awarding Night?" } });
     fireEvent.click(send());
     expect(await screen.findByText("Tanya Moxy sedang dimatikan panitia.")).toBeTruthy();
     fail = false;

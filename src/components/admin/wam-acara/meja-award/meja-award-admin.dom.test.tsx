@@ -24,7 +24,7 @@ const data = (): AwardAdminData => ({
 });
 const ok = (message: string) => new Response(JSON.stringify({ data: data(), message }), { status: 200 });
 
-describe("Meja Award Night (admin)", () => {
+describe("Meja Awarding Night (admin)", () => {
   it("shows each table with its seats and the guests without a table", () => {
     render(<MejaAwardAdmin initial={data()} />);
     expect(screen.getByRole("heading", { name: "Meja 1 · BOD" })).toBeTruthy();

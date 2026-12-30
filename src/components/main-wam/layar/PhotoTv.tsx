@@ -31,10 +31,10 @@ function Photos({ photos, empty }: { photos: LayarPhoto[]; empty: ReactNode }) {
 export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number | null; stale?: boolean }) {
   const running = view.phase === "jalan";
   const band = view.phase === "selesai"
-    ? { lead: "Terima kasih", text: "Waktu BNS DOSE Experience habis. Foto yang menunggu tetap diperiksa panitia." }
+    ? { lead: "Terima kasih", text: "Waktu BNS Bingo Thriller habis. Foto yang menunggu tetap diperiksa panitia." }
     : { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game, pilih kotak, lalu kirim fotonya." };
   return (
-    <TvFrame game="BNS DOSE Experience" sub={view.venue} stale={stale} band={band}
+    <TvFrame game="BNS Bingo Thriller" sub={view.venue} stale={stale} band={band}
       clock={running ? <TimeLeft seconds={left} /> : view.phase === "belum" ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum mulai" : "Selesai" }}>
       <div className={cx(css.main, css.mainPhotos)}>
@@ -56,7 +56,7 @@ export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number 
 export function WahanaTv({ view, left, stale }: { view: WahanaLayar; left: number | null; stale?: boolean }) {
   const phase = view.phase ?? "jalan";
   return (
-    <TvFrame game="The Time Bank Race" stale={stale} sub="Jatim Park 1"
+    <TvFrame game="Jatim Park Time Bank Race" stale={stale} sub="Jatim Park 1"
       clock={phase === "jalan" ? <TimeLeft seconds={left} /> : phase === "belum" && view.startsAt ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
       tag={phase === "jalan" ? { text: "Langsung", live: true } : { text: phase === "belum" ? "Belum mulai" : "Selesai" }}
       band={phase === "selesai" ? { lead: "Terima kasih", text: "Waktu habis. Foto yang menunggu tetap diperiksa panitia." } : { lead: "Cara main", text: "Ambil slot di aplikasi WAM, naik wahananya, lalu minta teman memotret dari luar pagar.", end: "Paling banyak 3 wahana per orang" }}>

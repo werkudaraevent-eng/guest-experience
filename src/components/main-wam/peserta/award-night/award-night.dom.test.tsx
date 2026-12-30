@@ -17,7 +17,7 @@ const props: AwardNightProps = {
   dresscode: "", sessionHref: "/wam2026/agenda/s1", dresscodeHref: "/wam2026/dresscode#award", serial: "NO. 014 / 060", opened: false,
 };
 
-describe("Undangan Award Night", () => {
+describe("Undangan Awarding Night", () => {
   it("shows the envelope first, addressed to the person, and opens it once with the seal or the button", () => {
     vi.useFakeTimers();
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
@@ -34,7 +34,7 @@ describe("Undangan Award Night", () => {
 
   it("opened before: straight to the invitation, with no confirmation buttons", () => {
     render(<AwardNightScreen {...props} opened />);
-    expect(screen.getByRole("heading", { name: "Undangan Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
     expect(screen.getByText("Rani Pratiwi")).toBeTruthy();
     expect(screen.getByText("Ballroom Hotel")).toBeTruthy();
     expect(screen.getByText("Sampai jumpa malam ini.")).toBeTruthy();
@@ -46,7 +46,7 @@ describe("Undangan Award Night", () => {
 
   it("Beranda's card leads to the invitation", () => {
     render(<BerandaUndanganCard href="/wam2026/award-night" />);
-    expect(screen.getByRole("heading", { name: "Undangan Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Undangan Awarding Night" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Buka undangan" }).getAttribute("href")).toBe("/wam2026/award-night");
   });
 });

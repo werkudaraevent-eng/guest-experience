@@ -20,7 +20,7 @@ const start = results([null, null, null]);
 const medals = () => within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => [...row.children].map(cell => cell.textContent).join(" "));
 const rows = (sport: string) => within(screen.getByRole("region", { name: sport })).queryAllByRole("listitem").map(item => item.textContent);
 
-describe("Hasil WAM Olympics", () => {
+describe("Hasil Gelanggang Nusantara", () => {
   it("shows the juara of each sport, says which has none yet, and the medal table so far", async () => {
     vi.useRealTimers();
     const { container } = render(<main><OlympicsResultsScreen initial={start} /></main>);
@@ -51,7 +51,7 @@ describe("Hasil WAM Olympics", () => {
   });
 
   it("is a detail screen of Agenda, open to a Navigator, in both languages", () => {
-    expect(mainWamScreen(mainWamPath.olympicsResults)).toMatchObject({ tab: "agenda", level: "detail", title: "Hasil WAM Olympics", back: { title: "Agenda" } });
+    expect(mainWamScreen(mainWamPath.olympicsResults)).toMatchObject({ tab: "agenda", level: "detail", title: "Hasil Gelanggang Nusantara", back: { title: "Agenda" } });
     expect(closedToNavigator(mainWamPath.olympicsResults)).toBe(false);
     render(<LangProvider lang="en"><OlympicsResultsScreen initial={start} /></LangProvider>);
     expect(rows("Badminton")[0]).toBe("Place 1Tim 2");

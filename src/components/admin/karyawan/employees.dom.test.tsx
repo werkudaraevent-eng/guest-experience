@@ -160,11 +160,11 @@ describe("Nonaktif names the WAM places still held (28 Des 2026)", () => {
     return fetch;
   };
   it("asks only once the switch is off, and links each place", async () => {
-    const fetch = open(() => reply({ ok: true, message: "", data: [{ label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" }, { label: "Meja 9 Award Night, kursi 2", href: "/admin/wam2026/meja-award-night" }] }));
+    const fetch = open(() => reply({ ok: true, message: "", data: [{ label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" }, { label: "Meja 9 Awarding Night, kursi 2", href: "/admin/wam2026/meja-award-night" }] }));
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
     expect((await screen.findByRole("link", { name: "Kamar 90" })).getAttribute("href")).toBe("/admin/wam/kuesioner/kamar");
-    expect(screen.getByRole("link", { name: "Meja 9 Award Night, kursi 2" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Meja 9 Awarding Night, kursi 2" })).toBeTruthy();
     expect(fetch.mock.calls[0][0]).toBe(`/api/admin/employees/${person.id}/penempatan`);
     // On again: the warning goes.
     fireEvent.click(screen.getByRole("switch", { name: "Nonaktif" }));

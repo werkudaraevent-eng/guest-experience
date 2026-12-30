@@ -9,14 +9,14 @@ import { isSupabaseConfigured } from "@/lib/server/config";
 import { loadAwardAdmin } from "@/lib/server/main-wam/meja-award";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: `Meja Award Night · ${WAM_EVENT_ADMIN_LABEL}` };
+export const metadata = { title: `Meja Awarding Night · ${WAM_EVENT_ADMIN_LABEL}` };
 
 export default async function MejaAwardAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const initial = await loadAwardAdmin().catch(() => null);
   return <WamAcaraFrame current="meja">
-    <PageHeader crumbs={wamAcaraCrumbs("meja")} title="Meja Award Night" subtitle="Satu meja bundar untuk satu kelompok, BOD bersama kelompoknya. Peserta melihat meja dan kursinya di Detail sesi Award Night." />
+    <PageHeader crumbs={wamAcaraCrumbs("meja")} title="Meja Awarding Night" subtitle="Satu meja bundar untuk satu kelompok, BOD bersama kelompoknya. Peserta melihat meja dan kursinya di Detail sesi Awarding Night." />
     <MejaAwardAdmin initial={initial} />
   </WamAcaraFrame>;
 }

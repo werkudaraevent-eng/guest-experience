@@ -71,7 +71,7 @@ export const idPoin = {
   "poin.guide.misiKelompok": "Misi kelompok",
   "poin.guide.misiMandiri": "Misi mandiri",
   "poin.guide.gratitude": "Status rasa syukur",
-  "poin.guide.gameTrain": "Game di kereta",
+  "poin.guide.gameTrain": "Games on Board",
   "poin.guide.game": "Game lain",
   "poin.guide.split": "Dibagi rata",
   "poin.guide.whole": "Utuh",

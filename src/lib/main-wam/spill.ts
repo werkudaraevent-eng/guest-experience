@@ -8,8 +8,8 @@ import type { MwGuide, MwSession, SpillSettings, SpillText } from "./types";
  * and Admin's Rundown and the panitia's Rundown live always show the full text. Pure: tested without a server.
  */
 
-/** The session's names: its first one, and "… Workshop" since 28 Des 2026. */
-const NAME = /gelar karya|workshop/i;
+/** The session's names: its first one, "… Workshop" (28 Des 2026) and "… Lab" (29 Des 2026). */
+const NAME = /gelar karya|workshop|\blab\b/i;
 /** Whether a session or a vote is the Workshop, by its title. */
 export const isWorkshop = (title: string): boolean => NAME.test(title);
 /** What participants read while it is closed, by the session's title. A null title keeps the session's own. */

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, MailOpen, MapPin, Medal, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
+import { isAwardNight } from "@/lib/main-wam/award-session";
 import { gameOfSession } from "@/lib/main-wam/games";
 import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -55,8 +56,7 @@ const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|st
 export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true, invitationHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
-  const lowerTitle = view.title.toLowerCase();
-  const isAwardNight = lowerTitle.includes("award night") || lowerTitle.includes("gala");
+  const awardNight = isAwardNight(view.title);
   const game = gameOfSession(view);
   void denahHref;
   return <>
@@ -83,12 +83,12 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         )}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
-      {invitationHref && isAwardNight && !cancelled && (
+      {invitationHref && awardNight && !cancelled && (
         <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href={invitationHref}>
-          Undangan Award Night khusus untukmu. Buka amplopnya di sini.
+          Undangan Awarding Night khusus untukmu. Buka amplopnya di sini.
         </Banner>
       )}
-      {isAwardNight && !cancelled && slots.seat}
+      {awardNight && !cancelled && slots.seat}
       {game && !cancelled && (
         <Button block icon={<Gamepad2 />} href={game.href}>Buka {game.label}</Button>
       )}

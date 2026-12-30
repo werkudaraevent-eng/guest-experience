@@ -70,7 +70,7 @@ describe("Pengumuman baru with a choice (21c)", () => {
   it("asks for at least two options, a valid stock and a closing time before sending", async () => {
     const api = fakeApi();
     draw(api);
-    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Menu makan malam Award Night" } });
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Menu makan malam Awarding Night" } });
     fireEvent.click(screen.getByRole("radio", { name: /Pilih satu/ }));
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     expect(screen.getByText("Tambahkan minimal 2 pilihan.")).toBeTruthy();
@@ -100,7 +100,7 @@ describe("Pengumuman baru with a choice (21c)", () => {
   it("sends the choice with the announcement, then offers Lihat hasil pilihan", async () => {
     const api = fakeApi();
     draw(api);
-    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Menu makan malam Award Night" } });
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Menu makan malam Awarding Night" } });
     fireEvent.click(screen.getByRole("radio", { name: /Pilih satu/ }));
     await addOption("Ayam bakar madu");
     await addOption("Sapi lada hitam", "Nasi, kentang panggang", 30);
@@ -111,7 +111,7 @@ describe("Pengumuman baru with a choice (21c)", () => {
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Kirim" }));
     const result = await screen.findByRole("dialog", { name: "Pengumuman terkirim" });
     expect(api.announce).toHaveBeenCalledWith({
-      title: "Menu makan malam Award Night", body: "", audience: { type: "semua" }, pinnedUntil: null,
+      title: "Menu makan malam Awarding Night", body: "", audience: { type: "semua" }, pinnedUntil: null,
       choice: {
         mode: "satu", maxPicks: 1, closesAt: "2027-01-06T11:00:00.000Z",
         options: [{ label: "Ayam bakar madu", detail: "", stock: null }, { label: "Sapi lada hitam", detail: "Nasi, kentang panggang", stock: 30 }],

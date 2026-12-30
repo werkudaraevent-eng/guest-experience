@@ -239,7 +239,7 @@ export function OperasiAdmin({ preview = false, initial, award = null }: { previ
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
         {tabButton("momen", "Momen & Komentar")}
         {tabButton("spill", "Spill Workshop")}
-        {tabButton("acara", "Klasemen & Award Night")}
+        {tabButton("acara", "Klasemen & Awarding Night")}
         {tabButton("intern", "Navigator WAM")}
       </div>
 

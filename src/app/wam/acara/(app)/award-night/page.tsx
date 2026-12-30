@@ -5,7 +5,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { awardNightInfo, mySpecial } from "@/lib/server/main-wam/kiriman";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Undangan Award Night · WAM", robots: { index: false } };
+export const metadata = { title: "Undangan Awarding Night · WAM", robots: { index: false } };
 
 const JKT = { timeZone: "Asia/Jakarta" } as const;
 const dayOf = (iso: string) => {

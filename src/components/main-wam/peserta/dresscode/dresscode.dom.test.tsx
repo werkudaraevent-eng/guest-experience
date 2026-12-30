@@ -16,23 +16,25 @@ afterEach(() => { cleanup(); window.location.hash = ""; });
 const draw = (node: ReactNode, lang: "id" | "en" = "id") => render(<LangProvider lang={lang}>{node}</LangProvider>);
 
 describe("Dresscode dan bawaan", () => {
-  it("shows what to bring, the five activities with their chips, and Award Night's Wastra Couture with Do's and Don'ts", () => {
+  it("shows what to bring, the five activities with their chips, and Awarding Night's Wastra Couture with Do's and Don'ts", () => {
     draw(<DresscodeScreen />);
-    expect(screen.getByText("Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.")).toBeTruthy();
+    expect(screen.getByText("Apa yang dipakai tiap hari dan di tiap kegiatan, dan apa yang dibawa dari rumah.")).toBeTruthy();
+    const days = screen.getByRole("region", { name: "Outfit tiap hari" });
+    expect(within(days).getAllByRole("definition").map(item => item.textContent)).toEqual(["Rapi santai + outfit Karaoke", "Rapi santai untuk team building", "Rapi santai + Wastra Couture", "Nuansa putih + rapi santai"]);
     const pack = screen.getByRole("region", { name: "Yang dibawa" });
     expect(within(pack).getByText("Face recognition KAI · paling lambat 29 Des")).toBeTruthy();
-    expect(within(pack).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(pack).getAllByRole("listitem")).toHaveLength(9);
 
     const chips = within(screen.getByRole("navigation", { name: "Kegiatan" })).getAllByRole("link");
     expect(chips.map(chip => chip.getAttribute("href"))).toEqual(["#jalan", "#karaoke", "#sport", "#tb", "#award"]);
     expect(chips[0].getAttribute("aria-current")).toBe("true");
 
-    for (const title of ["Perjalanan", "Werkudara Got Talent: Karaoke Night", "Olahraga pagi", "Team building", "Award Night"]) {
+    for (const title of ["Perjalanan", "Werkudara Got Talent: Karaoke Night", "Werkudara Got Talent: Gelanggang Nusantara", "Team building", "Wastra Couture Awarding Night"]) {
       expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
     }
     expect(screen.getByText("Retro 90an, makin norak makin seru")).toBeTruthy();
 
-    const award = screen.getByRole("region", { name: "Award Night" });
+    const award = screen.getByRole("region", { name: "Wastra Couture Awarding Night" });
     expect(award.id).toBe("award");
     expect(within(award).getByText("Wastra Couture · Wastra Goes Global")).toBeTruthy();
     expect(within(award).getAllByText("Do's")).toHaveLength(2);
@@ -61,16 +63,16 @@ describe("Dresscode dan bawaan", () => {
     window.location.hash = "#award";
     draw(<DresscodeScreen />);
     const nav = screen.getByRole("navigation", { name: "Kegiatan" });
-    expect(within(nav).getByRole("link", { name: "Award Night" }).getAttribute("aria-current")).toBe("true");
+    expect(within(nav).getByRole("link", { name: "Awarding Night" }).getAttribute("aria-current")).toBe("true");
     fireEvent.click(within(nav).getByRole("link", { name: "Karaoke" }));
     expect(within(nav).getByRole("link", { name: "Karaoke" }).getAttribute("aria-current")).toBe("true");
-    expect(within(nav).getByRole("link", { name: "Award Night" }).getAttribute("aria-current")).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Awarding Night" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("speaks English", () => {
     draw(<DresscodeScreen />, "en");
     expect(screen.getByRole("region", { name: "What to bring" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Morning sport" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Werkudara Got Talent: Gelanggang Nusantara" })).toBeTruthy();
     expect(screen.getAllByText("Don't")).toHaveLength(2);
   });
 });
@@ -107,6 +109,6 @@ describe("Dresscode photos (24 Dec 2026)", () => {
     expect((within(view).getByRole("img") as HTMLImageElement).getAttribute("src")).toBe("/wam/dresscode/tb2.webp");
     fireEvent.click(within(view).getByRole("button", { name: "Tutup foto" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(within(tb).getByText("Santai, gayamu sendiri")).toBeTruthy();
+    expect(within(tb).getByText("Rapi santai")).toBeTruthy();
   });
 });

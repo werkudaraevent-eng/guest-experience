@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { settingsPatch, settingsFromRow } from "./settings";
-import { spillGuide, spillHidesVote, spillSession, spillTexts } from "./spill";
+import { isWorkshop, spillGuide, spillHidesVote, spillSession, spillTexts } from "./spill";
 
 const KARYA = "11111111-1111-4111-8111-111111111111", BEBAS = "22222222-2222-4222-8222-222222222222", LAIN = "33333333-3333-4333-8333-333333333333", HARI_LAIN = "44444444-4444-4444-8444-444444444444";
 const sessions = [
@@ -28,9 +28,12 @@ describe("Spill Gelar Karya", () => {
   });
 
   it("covers the session under its new name too", () => {
-    const renamed = sessions.map(session => session.id === KARYA ? { ...session, title: "Contoh Workshop" } : session);
-    expect(Object.keys(spillTexts(renamed)).sort()).toEqual([KARYA, BEBAS]);
-    expect(spillHidesVote({ title: "Contoh Workshop", status: "menunggu" }, spill)).toBe(true);
+    for (const title of ["Contoh Workshop", "Contoh Lab"]) {
+      const renamed = sessions.map(session => session.id === KARYA ? { ...session, title } : session);
+      expect(Object.keys(spillTexts(renamed)).sort()).toEqual([KARYA, BEBAS]);
+      expect(spillHidesVote({ title, status: "menunggu" }, spill)).toBe(true);
+    }
+    expect(isWorkshop("Labirin dan kolaborasi")).toBe(false);
     expect(spillGuide({ body: "Karaoke: tampil.\n\nWorkshop: tiap kelompok memaparkan karya." }, spill).body).toBe("Karaoke: tampil.");
   });
 

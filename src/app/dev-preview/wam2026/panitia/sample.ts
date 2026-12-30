@@ -211,4 +211,4 @@ export function olympicsSample(filled: number): OlympicsBoard {
   const winners = [[1, 0, 2], [1, 3, 0], [4, 1, 0]].map(places => places.map(place => scoreGroups[place].id) as Winners);
   return { groups: scoreGroups, points: DEFAULT_SETUP.points, sports: DEFAULT_SETUP.sports.map((sport, index) => ({ ...sport, winners: index < filled ? winners[index] : NO_WINNERS })), manual: false, locked: false };
 }
-export const manualSample: ManualBoard = { groups: scoreGroups, locked: false, items: [{ key: "olympics", title: "WAM Olympics", values: {} }, { key: "workshop", title: "Sesi Kelompok", values: Object.fromEntries(scoreGroups.map((group, index) => [group.id, 900 - index * 100])) }] };
+export const manualSample: ManualBoard = { groups: scoreGroups, locked: false, items: [{ key: "olympics", title: "Gelanggang Nusantara", values: {} }, { key: "workshop", title: "Sesi Kelompok", values: Object.fromEntries(scoreGroups.map((group, index) => [group.id, 900 - index * 100])) }] };

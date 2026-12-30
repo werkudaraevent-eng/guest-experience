@@ -160,7 +160,7 @@ async function bingoLayar(now: Date): Promise<BingoLayar> {
     startsAt: hours.startsAt, endsAt: hours.endsAt, venue: BINGO_SCHEDULE.venue,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
     waiting: rows.length - sah.length,
-    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS DOSE Experience", groups),
+    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS Bingo Thriller", groups),
   };
 }
 

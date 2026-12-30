@@ -12,7 +12,7 @@ const locked = () => ({ ...sampleAwardAdmin(), lockedAt: "2027-01-07T11:00:00Z",
 const answer = (data: unknown, ok = true) => vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(ok ? { ok, data, message: "Skor dikunci." } : { ok, message: data }), { status: ok ? 200 : 409 }));
 const sent = (fetch: { mock: { calls: unknown[][] } }) => fetch.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
-describe("Skor dan layar Award Night", () => {
+describe("Skor dan layar Awarding Night", () => {
   it("warns about photos nobody decided on, asks first, then locks", async () => {
     const fetch = answer(locked());
     render(<AwardNight initial={sampleAwardAdmin()} />);
@@ -39,7 +39,7 @@ describe("Skor dan layar Award Night", () => {
     render(<AwardNight initial={sampleAwardAdmin()} />);
     fireEvent.click(screen.getByRole("button", { name: "Tampilkan Top 3" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Skor sudah dikunci admin lain");
-    expect(screen.getByText("judul Award Night saja")).toBeTruthy();
+    expect(screen.getByText("judul Awarding Night saja")).toBeTruthy();
   });
 
   it("is closed before the migration, and offers another try when it could not be read", () => {

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default function DevAdminAi() {
   if (process.env.NODE_ENV === "production") notFound();
   return <AdminPreviewFrame current="ai">
-    <PageHeader crumbs={wamAcaraCrumbs("ai")} title="Verifikasi AI" subtitle="Gunakan kunci AI terpusat dari Super Admin dan atur System Prompt verifikasi foto untuk Misi, BNS DOSE Experience, dan The Time Bank Race." />
+    <PageHeader crumbs={wamAcaraCrumbs("ai")} title="Verifikasi AI" subtitle="Gunakan kunci AI terpusat dari Super Admin dan atur System Prompt verifikasi foto untuk Misi, BNS Bingo Thriller, dan Jatim Park Time Bank Race." />
     <AiPromptAdmin preview status={{ ready: true, activeProvider: "Gemini (Super Admin)", activeModel: "gemini-2.5-flash", fallbacks: ["OpenAI"] }} />
   </AdminPreviewFrame>;
 }

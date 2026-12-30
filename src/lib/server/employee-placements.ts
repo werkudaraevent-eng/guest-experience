@@ -47,7 +47,7 @@ export async function employeePlacements(employeeId: string, now = new Date()): 
   const groupName = rowOf<{ name: string }>(group)?.name;
   return [
     ...(inRoom ? [{ label: roomName ?? "Kamar", href: wamAdminPath.questionnaire.rooms }] : []),
-    ...(atTable ? [{ label: `Meja ${atTable.table_number} Award Night, kursi ${atTable.seat}`, href: mainWamAdminPath.awardTables }] : []),
+    ...(atTable ? [{ label: `Meja ${atTable.table_number} Awarding Night, kursi ${atTable.seat}`, href: mainWamAdminPath.awardTables }] : []),
     ...(rowOf<{ id: string; title: string }[]>(trips) ?? []).map(trip => {
       const seat = onTrips.find(row => row.trip_id === trip.id)?.seat?.trim();
       return { label: seat ? `${trip.title}, ${seat}` : trip.title, href: mainWamAdminPath.travel };
