@@ -1,0 +1,19 @@
+/* The Pasar Loop (panduan dan worksheet) dan AI Lab (keterangan dan file) (peserta). Tokens only. */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.goal { display: grid; gap: var(--mw-space-8); }
+.goalHead { margin: 0; font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+.goalText { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+.points { display: grid; gap: var(--mw-space-12); margin: 0; padding-inline-start: var(--mw-space-20); font: var(--mw-type-body); color: var(--mw-text-1); }
+.points { list-style: disc; }
+.points > li { padding-inline-start: var(--mw-space-4); overflow-wrap: anywhere; }
+.points > li::marker { color: var(--mw-text-2); }
+
+.head { display: grid; gap: var(--mw-space-8); }
+/* The dividers start under the words, after the 24px mark. */
+.list { --mw-divider-inset: 52px; }
+.done { color: var(--mw-success); }
+.answer { white-space: pre-line; overflow-wrap: anywhere; }
+.draft { display: block; font: var(--mw-type-caption-strong); color: var(--mw-text-1); }
+.form { display: grid; gap: var(--mw-space-16); }

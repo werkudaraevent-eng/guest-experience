@@ -617,6 +617,10 @@ export const mainWamPath = {
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
   /** Gelanggang Nusantara (owner, 29 Dec 2026; first WAM Olympics): the live scores, the medal table and who won each sport, opened from Detail sesi. */
   olympicsResults: `${MAIN_WAM_PATH}/olympics`,
+  /** The Pasar Loop (owner, 29 Dec 2026): the guide and the kelompok's worksheet, opened from Detail sesi. */
+  pasar: `${MAIN_WAM_PATH}/pasar`,
+  /** AI Lab (owner, 30 Dec 2026): a short description and the kelompok's files, opened from Detail sesi. */
+  aiLab: `${MAIN_WAM_PATH}/ai-lab`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
@@ -870,6 +874,13 @@ export const mainWamApi = {
   /** GET: the ones waiting; POST {id, status, note?}: decide on one (panitia). */
   freeReview: (venue: string) => `${MAIN_WAM_API}/kelola/foto-bebas/${enc(venue)}`,
 
+  /** GET: my kelompok's worksheet of The Pasar Loop; PUT {question, text, seen}: one answer. */
+  pasar: `${MAIN_WAM_API}/pasar`,
+  /** AI Lab. GET: my kelompok's files; POST {name, size}: an upload address; PUT {name, size, key, token}: it is uploaded, list it; DELETE {id}. */
+  aiLab: `${MAIN_WAM_API}/ai-lab`,
+  /** GET: one of my kelompok's files (a short-lived address of the private storage). */
+  aiLabFile: (id: string) => `${MAIN_WAM_API}/ai-lab/berkas/${enc(id)}`,
+
   /* Gelanggang Nusantara (WAM Olympics) and Nilai manual */
   /** GET: the medal table and who won each sport, for everyone signed in. */
   olympicsResults: `${MAIN_WAM_API}/olympics`,
@@ -1012,6 +1023,8 @@ export const mainWamAdminPath = {
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
   /** Menu makan (28 Dec 2026): show or hide the meal vote, until when, and who picked what. */
   meals: `${MAIN_WAM_ADMIN}/makan`,
+  /** AI Lab (30 Dec 2026): the files each kelompok handed in, and when uploads open and close. */
+  aiLab: `${MAIN_WAM_ADMIN}/ai-lab`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -1160,6 +1173,10 @@ export const mainWamAdminApi = {
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
   /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
   meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** AI Lab. GET: the files of every kelompok; PATCH {open, close} | {now: "buka"|"tutup"}: when uploads are open. */
+  aiLab: `${MAIN_WAM_ADMIN_API}/ai-lab`,
+  /** GET: one file of a kelompok, saved under its number. */
+  aiLabFile: (groupId: string, id: string) => `${MAIN_WAM_ADMIN_API}/ai-lab/berkas?kelompok=${enc(groupId)}&id=${enc(id)}`,
   /** PUT {meal, version, accept?} → {saved, board} or {saved: false, affected}: one meal's place, hours, questions and dishes. */
   mealsMenu: `${MAIN_WAM_ADMIN_API}/makan/menu`,
   /** POST form {file} → {image}: a photo for a dish. */

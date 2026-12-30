@@ -1,0 +1,10 @@
+/* AI Lab: file kelompok (peserta). Kartu dan kata-katanya memakai pasar.module.css. Tokens only. */
+.files { margin: 0; padding: 0; list-style: none; }
+.file { display: flex; align-items: center; gap: var(--mw-space-4); padding-inline-end: var(--mw-space-8); }
+.file + .file { border-top: 1px solid var(--mw-outline); }
+.open { display: flex; flex: 1 1 auto; align-items: center; gap: var(--mw-space-12); min-width: 0; min-height: 64px; padding: var(--mw-space-12) var(--mw-space-8) var(--mw-space-12) var(--mw-space-16); color: inherit; text-decoration: none; }
+.open:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: -2px; border-radius: 12px; }
+.words { display: grid; gap: var(--mw-space-4); min-width: 0; }
+.name { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.meta { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.sending { display: grid; gap: var(--mw-space-8); }

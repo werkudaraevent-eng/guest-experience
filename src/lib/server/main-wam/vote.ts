@@ -108,7 +108,7 @@ export async function juryIds(): Promise<Set<string>> {
   return new Set(error ? [] : ((data ?? []) as Record<string, unknown>[]).map(row => str(row.employee_id)));
 }
 
-const inCoe = (department: string | null | undefined) => departmentShort(department ?? "").toLowerCase() === "coe";
+export const inCoe = (department: string | null | undefined) => departmentShort(department ?? "").toLowerCase() === "coe";
 /** The COE jury: the active people of that department, without its interns (a Navigator WAM never votes). */
 export async function coeIds(): Promise<Set<string>> {
   const { data, error } = await db().from("employees").select("id,department,position").eq("active", true).limit(1000);

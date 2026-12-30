@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { AgendaScreen } from "./AgendaScreen";
 import { SessionSheet } from "./SessionSheet";
 import { isAwardNight } from "@/lib/main-wam/award-session";
+import { isLabSession } from "@/lib/main-wam/ai-lab";
+import { isPasarSession } from "@/lib/main-wam/pasar";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
@@ -14,6 +16,7 @@ import type { MainWamContext } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
+import { pasarAccess } from "@/lib/server/main-wam/pasar";
 import { mySpecial } from "@/lib/server/main-wam/kiriman";
 import { myAwardPlan } from "@/lib/server/main-wam/meja-award";
 import { AwardSeatBox } from "@/components/main-wam/peserta/meja-award/AwardSeat";
@@ -47,9 +50,11 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
   // Meja Award Night: the guest's table and the plan; nothing for Navigator WAM or before the plan exists.
   const seatPlan = awardNight ? await myAwardPlan(context.viewer) : null;
+  const pasar = isPasarSession(data.view.title), lab = isLabSession(data.view.title);
+  const told = pasar || lab ? await pasarAccess(context) : null;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
-    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null}
+    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null} pasarHref={told && pasar ? mainWamPath.pasar : null} labHref={told && lab ? mainWamPath.aiLab : null}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
         absen: null,

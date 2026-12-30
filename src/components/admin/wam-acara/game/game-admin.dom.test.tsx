@@ -357,7 +357,7 @@ it("closes the BNS game after a question, and opens it again at once", async () 
   const hours = { startsAt: "2020-01-06T16:40:00+07:00", endsAt: "2099-01-06T19:40:00+07:00" };
   const fetch = answer({ ok: true, data: empty({ bingoHours: { ...hours, gate: { state: "tutup", at: "2027-01-06T18:00:00+07:00" } } }), message: "ok" });
   render(<GameAdmin initial={empty({ bingoHours: hours })} />);
-  fireEvent.click(screen.getByRole("tab", { name: "BNS DOSE Experience" }));
+  fireEvent.click(screen.getByRole("tab", { name: "BNS Bingo Thriller" }));
   fireEvent.click(screen.getByRole("button", { name: "Tutup game" }));
   expect(fetch).not.toHaveBeenCalled();
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Tutup game" }));
