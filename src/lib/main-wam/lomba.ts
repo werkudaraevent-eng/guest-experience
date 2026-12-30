@@ -4,7 +4,7 @@ import type { ScoreGroup } from "./nilai";
  * The matches of Gelanggang Nusantara (owner, 29 Dec 2026; format: the rundown slides of 29 Dec): an intern at the court
  * keeps the score and the time, everyone follows on their own phone, and juara 1, 2 and 3 come out of it by themselves.
  * Badminton and basket: two pools of three, everyone meets everyone, crossed semifinals, a final and a match for juara 3.
- * Renang: two heats of three, then the three fastest swim the final. Six kelompok; with another number only the juara are
+ * Renang: all six swim once and the times give the juara (owner, 30 Dec 2026: no heats, no final). Six kelompok; with another number only the juara are
  * filled in by hand. No schemas here, so the participants' screens can read it. Pure.
  */
 
@@ -22,13 +22,14 @@ export const TEAMS = 6;
 
 export const SLOTS = {
   skor: ["a1", "a2", "a3", "b1", "b2", "b3", "s1", "s2", "p3", "f"],
-  waktu: ["h1", "h2", "f"],
+  waktu: ["r"],
 } as const;
 export type Slot = (typeof SLOTS)[keyof typeof SLOTS][number];
-export const isPoolSlot = (slot: Slot) => /^[abh]/.test(slot);
+/** Who plays here is set beforehand: a match in a pool, or the one race. The others follow from results, or are chosen. */
+export const isSetSlot = (slot: Slot) => /^[abr]/.test(slot);
 
 /**
- * One match or heat. `teams`: empty while it has not begun. `marks`: the points of each team, or its time in ms (null: no
+ * One match or race. `teams`: empty while it has not begun. `marks`: the points of each team, or its time in ms (null: no
  * time). The clock: `elapsed` ms, and while it runs (`at`) also what has passed since `at`, on the server's clock.
  * `rev` counts the saves, so two phones never undo each other.
  * `order`: filled in afterwards without points or times (owner, 30 Dec 2026): who won first, the others behind; `marks` are then all null.
@@ -84,14 +85,11 @@ export function poolTable(teams: readonly string[], bouts: readonly (Bout | unde
 const poolBouts = ({ bouts }: SportPlay, pool: 0 | 1) => (pool ? [bouts.b1, bouts.b2, bouts.b3] : [bouts.a1, bouts.a2, bouts.a3]);
 export const poolOf = (play: SportPlay, pool: 0 | 1) => poolTable(play.pools?.[pool] ?? [], poolBouts(play, pool));
 
-/** The times of these heats, fastest first; who has no time is left out. */
-export const byTime = (heats: readonly (Bout | undefined)[]): { id: string; ms: number }[] =>
-  heats.filter(begun).flatMap(({ teams, marks }) => teams.flatMap((id, at) => { const ms = marks[at]; return ms === null || ms === undefined ? [] : [{ id, ms }]; })).sort((a, b) => a.ms - b.ms);
-
-/** One heat as it ended: by time, or in the order it was filled in. Equal times share a place. */
-export function heatPlaces(bout: Bout | undefined): { id: string; ms: number | null; place: number }[] {
-  if (begun(bout) && bout.order) return bout.order.map((id, at) => ({ id, ms: null, place: at + 1 }));
-  const times = byTime([bout]);
+/** The race as it ended: by time, or in the order it was filled in. Equal times share a place; who has neither is left out. */
+export function racePlaces(bout: Bout | undefined): { id: string; ms: number | null; place: number }[] {
+  if (!begun(bout)) return [];
+  if (bout.order) return bout.order.map((id, at) => ({ id, ms: null, place: at + 1 }));
+  const times = bout.teams.flatMap((id, at) => { const ms = bout.marks[at] ?? null; return ms === null ? [] : [{ id, ms }]; }).sort((a, b) => a.ms - b.ms);
   return times.map(time => ({ ...time, place: 1 + times.filter(other => other.ms < time.ms).length }));
 }
 
@@ -100,12 +98,12 @@ export function heatPlaces(bout: Bout | undefined): { id: string; ms: number | n
 const PAIRS = [[0, 1], [1, 2], [0, 2]] as const;
 const both = (one: string | null, two: string | null) => (one && two ? [one, two] : null);
 
-/** Who should meet here by the results so far; null while that is not known, or a draw has to decide (`level`). */
-export function expectedTeams(play: SportPlay, slot: Slot): string[] | null {
+/** Who should meet here by the results so far (`groups`: every kelompok, all in the race); null while that is not known, or a draw has to decide (`level`). */
+export function expectedTeams(play: SportPlay, slot: Slot, groups: readonly Pick<ScoreGroup, "id">[]): string[] | null {
   const { pools, bouts } = play;
+  if (slot === "r") return groups.map(group => group.id);
   if (!pools) return null;
-  if (slot === "h1" || slot === "h2") return pools[slot === "h1" ? 0 : 1];
-  if (isPoolSlot(slot)) { const pool = pools[slot[0] === "a" ? 0 : 1]; return PAIRS[Number(slot[1]) - 1].map(at => pool[at]); }
+  if (isSetSlot(slot)) { const pool = pools[slot[0] === "a" ? 0 : 1]; return PAIRS[Number(slot[1]) - 1].map(at => pool[at]); }
   if (slot === "s1" || slot === "s2") {
     const tables = [poolOf(play, 0), poolOf(play, 1)];
     if (tables.some(table => !table.complete || table.level)) return null;
@@ -113,20 +111,14 @@ export function expectedTeams(play: SportPlay, slot: Slot): string[] | null {
     return slot === "s1" ? [a[0], b[1]] : [b[0], a[1]];
   }
   if (slot === "p3") return both(side(bouts.s1, false), side(bouts.s2, false));
-  if (bouts.h1 || bouts.h2) {
-    // Without the times of both heats nobody can say who were the three fastest.
-    if (!finished(bouts.h1) || !finished(bouts.h2) || bouts.h1.order || bouts.h2.order) return null;
-    const times = byTime([bouts.h1, bouts.h2]);
-    return !times.length || (times[3] && times[3].ms === times[2].ms) ? null : times.slice(0, 3).map(time => time.id);
-  }
   return both(side(bouts.s1, true), side(bouts.s2, true));
 }
 
-/** Juara 1, 2 and 3 by the finals that are over; null for a place not known yet. */
+/** Juara 1, 2 and 3 by the finals, or the race, that are over; null for a place not known yet. */
 export function countedWinners(rules: Rules | null, { bouts }: SportPlay): [string | null, string | null, string | null] {
   if (rules?.kind === "skor") return [side(bouts.f, true), side(bouts.f, false), side(bouts.p3, true)];
-  if (rules?.kind !== "waktu" || !finished(bouts.f)) return [null, null, null];
-  const places = heatPlaces(bouts.f);
+  if (rules?.kind !== "waktu" || !finished(bouts.r)) return [null, null, null];
+  const places = racePlaces(bouts.r);
   // Two equal times: the panitia say who was first.
   const known = places.map(({ id, place }) => (places.filter(other => other.place === place).length > 1 ? null : id));
   return [known[0] ?? null, known[1] ?? null, known[2] ?? null];
@@ -138,14 +130,14 @@ export function finishProblem(rules: Rules, marks: Bout["marks"]): string | null
   return marks[0] === marks[1] ? "Skor masih seri. Mainkan satu poin penentu." : null;
 }
 
-/** What one kelompok played in a sport, in order: for its details on everyone's phone. `won` null: not over yet, or a heat. */
+/** What one kelompok played in a sport, in order: for its details on everyone's phone. `won` null: not over yet, or a race. */
 export type TeamBout = { slot: Slot; bout: Bout; rivals: string[]; won: boolean | null; place: number | null };
 export function boutsOf(rules: Rules, { bouts }: SportPlay, id: string): TeamBout[] {
   return SLOTS[rules.kind].flatMap(slot => {
     const bout = bouts[slot];
     if (!begun(bout) || !bout.teams.includes(id)) return [];
     const winner = rules.kind === "skor" ? winnerOf(bout) : null;
-    return [{ slot, bout, rivals: bout.teams.filter(team => team !== id), won: winner === null ? null : winner === id, place: rules.kind === "waktu" && bout.done ? heatPlaces(bout).find(row => row.id === id)?.place ?? null : null }];
+    return [{ slot, bout, rivals: bout.teams.filter(team => team !== id), won: winner === null ? null : winner === id, place: rules.kind === "waktu" && bout.done ? racePlaces(bout).find(row => row.id === id)?.place ?? null : null }];
   });
 }
 

@@ -6,7 +6,7 @@ import { apiOnlyFor, limitPerPerson } from "@/lib/server/main-wam/panitia/common
 
 export const dynamic = "force-dynamic";
 
-/** PUT {sportId, pools}: the kelompok ids of pool A and B (heat 1 and 2 for renang), until the first match begins → the board. */
+/** PUT {sportId, pools}: the kelompok ids of pool A and B, until the first match begins → the board. */
 export async function PUT(request: Request) {
   return handle(async () => {
     const context = apiOnlyFor(await requireMainWamApi(), "lapangan");

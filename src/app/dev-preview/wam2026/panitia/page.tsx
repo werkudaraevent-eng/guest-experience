@@ -124,7 +124,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
     },
     // Gelanggang Nusantara, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
-    // The matches of one sport. ?varian=badminton (over), renang (not drawn yet), or none (basket, being played).
+    // The matches of one sport. ?varian=badminton (over), renang (not begun), or none (basket, being played).
     skor: () => { const sportId = varian === "badminton" || varian === "renang" ? varian : "basket"; return { path: mainWamPath.sportControl(sportId), peran: "panitia", body: <SportScreen initial={matchesSample()} sportId={sportId} /> }; },
     nilai: () => ({ path: mainWamPath.manualPoints, peran: "panitia", body: <ManualScreen initial={manualSample} /> }),
   };

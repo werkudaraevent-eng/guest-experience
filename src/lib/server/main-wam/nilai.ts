@@ -4,7 +4,7 @@ import {
   boutKey, MANUAL_KEYS, MANUAL_REASON, NO_WINNERS, olympicsResults, parseOlympics, poolsKey, resultKey, SETUP_KEY,
   type BoutInput, type ManualBoard, type ManualInput, type ManualKey, type OlympicsBoard, type OlympicsResults, type PoolsInput, type ResultInput, type ScoreGroup, type SetupInput,
 } from "@/lib/main-wam/nilai";
-import { countedWinners, expectedTeams, finishProblem, isPoolSlot, MARK_MAX, poolsOpen, rulesOf, SLOTS, type Bout, type Rules, type SportPlay } from "@/lib/main-wam/lomba";
+import { countedWinners, expectedTeams, finishProblem, isSetSlot, MARK_MAX, poolsOpen, rulesOf, SLOTS, type Bout, type Rules, type SportPlay } from "@/lib/main-wam/lomba";
 import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { isWorkshop } from "@/lib/main-wam/spill";
 import { ServiceError } from "../config";
@@ -95,12 +95,12 @@ const played = (sport: OlympicsBoard["sports"][number]): Rules => {
   return rules;
 };
 
-/** Who is in which pool (heat, for renang), until the first match begins. */
+/** Who is in which pool, until the first match begins. */
 export async function savePools({ viewer }: MainWamContext, { sportId, pools }: PoolsInput, now: Date): Promise<OlympicsBoard> {
   await requireUnlocked();
   const [groups, { sports }] = await Promise.all([scoreGroups(), readOlympics()]);
   const { sport, play } = sportOf(sports, sportId);
-  played(sport);
+  if (played(sport).kind === "waktu") throw new ServiceError(409, "Cabang ini satu kali lomba untuk semua kelompok, jadi tidak perlu dibagi.");
   if (pools.flat().some(id => !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
   if (!poolsOpen(play)) throw new ServiceError(409, "Pertandingan sudah dimulai, jadi pembagiannya tidak bisa diubah.");
   await saveSetting(poolsKey(sportId), { pools, by: viewer.id, at: now.toISOString() }, now);
@@ -120,9 +120,9 @@ export async function saveBout({ viewer }: MainWamContext, input: BoutInput, now
   const rules = played(sport);
   if (!(SLOTS[rules.kind] as readonly string[]).includes(slot)) throw new ServiceError(404, "Pertandingan tidak ditemukan. Muat ulang halaman.");
   if (teams.length) {
-    if (!play.pools) throw new ServiceError(409, "Atur pembagian pool dulu.");
+    if (rules.kind === "skor" && !play.pools) throw new ServiceError(409, "Atur pembagian pool dulu.");
     if (teams.some(id => !groups.some(group => group.id === id))) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
-    if (isPoolSlot(slot) && teams.join() !== expectedTeams(play, slot)?.join()) throw new ServiceError(409, "Pembagian pool baru diubah. Muat ulang halaman.");
+    if (isSetSlot(slot) && teams.join() !== expectedTeams(play, slot, groups)?.join()) throw new ServiceError(409, "Susunan kelompok baru diubah. Muat ulang halaman.");
     if (rules.kind === "skor" && (teams.length !== 2 || (order ? order.length !== 2 : marks.some(mark => mark === null || mark > MARK_MAX)))) throw new ServiceError(422, "Skor tidak bisa dibaca. Muat ulang halaman.");
     const problem = done && !order ? finishProblem(rules, marks) : null;
     if (problem) throw new ServiceError(422, problem);

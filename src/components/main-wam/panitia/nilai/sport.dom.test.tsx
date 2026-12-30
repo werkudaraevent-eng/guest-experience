@@ -21,7 +21,7 @@ const groups = Array.from({ length: 6 }, (_, at) => ({ id: `g${at + 1}`, number:
 const POOLS: SportPlay["pools"] = [["g1", "g2", "g3"], ["g4", "g5", "g6"]];
 const board = (sportId: string, play: Partial<SportPlay> = {}): OlympicsBoard => ({
   groups, points: [300, 200, 100], manual: false, locked: false, now: Date.now(),
-  sports: DEFAULT_SETUP.sports.map(sport => ({ ...sport, winners: NO_WINNERS, play: { pools: sport.id === sportId ? POOLS : null, bouts: {}, ...(sport.id === sportId ? play : {}) } })),
+  sports: DEFAULT_SETUP.sports.map(sport => ({ ...sport, winners: NO_WINNERS, play: { pools: sport.id === sportId && sportId !== "renang" ? POOLS : null, bouts: {}, ...(sport.id === sportId ? play : {}) } })),
 });
 const over = (teams: string[], marks: number[]): Bout => ({ rev: 1, teams, marks, elapsed: 0, at: null, done: true });
 
@@ -155,7 +155,7 @@ describe("Isi langsung", () => {
     expect(sent.at(-1)).toMatchObject({ slot: "a1", rev: 1, teams: [], done: false });
   });
 
-  it("asks who plays when the earlier results do not say, and takes the order of a heat", async () => {
+  it("asks who plays when the earlier results do not say, and takes juara 1, 2 and 3 of the race", async () => {
     const { sent } = server(board("badminton"));
     const { unmount } = render(<SportScreen initial={board("badminton")} sportId="badminton" direct />);
     await tap(/Semifinal 1/);
@@ -166,21 +166,22 @@ describe("Isi langsung", () => {
     unmount();
     const swim = server(board("renang"));
     render(<SportScreen initial={board("renang")} sportId="renang" direct />);
-    await tap(/^Tim 1, Tim 2, Tim 3/);
-    for (const team of [/^Tim 3/, /^Tim 1/, /^Tim 2/]) await won(team);
+    expect(screen.queryByText(/heat|final|pool/i)).toBeNull();
+    await tap(/^Semua kelompok/);
+    for (const team of [/^Tim 3/, /^Tim 1/, /^Tim 5/]) await won(team);
     await tap("Simpan hasil");
-    expect(swim.sent.at(-1)).toMatchObject({ slot: "h1", order: ["g3", "g1", "g2"] });
-    await tap(/^Tim 4, Tim 5, Tim 6/);
+    expect(swim.sent.at(-1)).toMatchObject({ slot: "r", teams: ["g1", "g2", "g3", "g4", "g5", "g6"], order: ["g3", "g1", "g5"], done: true });
+    await tap(/^Semua kelompok/);
     type("Tim 4", "41,2"); type("Tim 6", "40,1");
     await tap("Simpan hasil");
-    expect(swim.sent.at(-1)).toMatchObject({ slot: "h2", marks: [41_200, null, 40_100], done: true });
+    expect(swim.sent.at(-1)).toMatchObject({ slot: "r", marks: [null, null, null, 41_200, null, 40_100], done: true });
   });
 });
 
 it("renang: each kelompok gets its own time, the last one stops the clock, and a time can be typed over", async () => {
   const { sent } = server(board("renang"));
   render(<SportScreen initial={board("renang")} sportId="renang" />);
-  await tap(/^Tim 1, Tim 2, Tim 3/);
+  await tap(/^Semua kelompok/);
   await tap("Mulai waktu");
   await pass(41_320);
   await tap("Tim 2 finis");
@@ -188,11 +189,13 @@ it("renang: each kelompok gets its own time, the last one stops the clock, and a
   await tap("Tim 1 finis");
   await pass(2_000);
   await tap("Tim 3 finis");
-  expect(sent.at(-1)).toMatchObject({ slot: "h1", marks: [42_320, 41_320, 44_320], running: false });
+  expect(sent.at(-1)).toMatchObject({ slot: "r", marks: [42_320, 41_320, 44_320, null, null, null], running: true });
+  for (const team of [4, 5, 6]) await tap(`Tim ${team} finis`);
+  expect(sent.at(-1)).toMatchObject({ marks: [42_320, 41_320, 44_320, 44_320, 44_320, 44_320], running: false });
   fireEvent.change(screen.getByLabelText("Waktu Tim 3"), { target: { value: "44,1" } });
   fireEvent.blur(screen.getByLabelText("Waktu Tim 3"));
   await pass(0);
-  expect(sent.at(-1)).toMatchObject({ marks: [42_320, 41_320, 44_100] });
+  expect(sent.at(-1)).toMatchObject({ marks: [42_320, 41_320, 44_100, 44_320, 44_320, 44_320] });
   await tap("Selesai");
   expect(sent.at(-1)!.done).toBe(true);
 });

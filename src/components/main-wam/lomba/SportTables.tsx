@@ -2,39 +2,34 @@
 
 import { useT } from "@/components/main-wam/i18n";
 import { GroupBadge } from "@/components/main-wam/ui";
-import { begun, byTime, heatPlaces, poolOf, timeText, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
+import { begun, poolOf, racePlaces, timeText, type Rules, type Slot, type SportPlay } from "@/lib/main-wam/lomba";
 import type { ScoreGroup } from "@/lib/main-wam/nilai";
 import css from "./lomba.module.css";
 
 type T = ReturnType<typeof useT>;
 /** "Pool A", "Semifinal 1", "Final". */
-export const slotName = (t: T, slot: Slot) => t(`olympics.slot.${/^[ab]\d$/.test(slot) ? slot[0] as "a" | "b" : slot as "s1" | "s2" | "p3" | "f" | "h1" | "h2"}`);
+export const slotName = (t: T, slot: Slot) => t(`olympics.slot.${/^[ab]\d$/.test(slot) ? slot[0] as "a" | "b" : slot as "s1" | "s2" | "p3" | "f" | "r"}`);
 
 export function Team({ group }: { group: ScoreGroup | undefined }) {
   return group ? <span className={css.team}><GroupBadge number={group.number} size="s" /><span>{group.name}</span></span> : <span className={css.team}>-</span>;
 }
 
-/** The standings of one sport so far: both pools, or for renang the times of both heats and of the final. */
+/** The standings of one sport so far: both pools, or for renang the times of the race. */
 export function SportTables({ rules, play, groups }: { rules: Rules; play: SportPlay; groups: ScoreGroup[] }) {
   const t = useT();
   const of = (id: string) => groups.find(group => group.id === id);
   if (rules.kind === "waktu") {
-    const { h1, h2, f } = play.bouts;
-    // A heat filled in without times stands on its own: its order says nothing about the other heat.
-    const apart = !!h1?.order || !!h2?.order;
-    const fastest = byTime([h1, h2]), heats = fastest.map(time => ({ ...time, place: 1 + fastest.filter(other => other.ms < time.ms).length }));
+    const { r } = play.bouts, name = t("olympics.slot.r"), places = racePlaces(r);
     // Who has no time yet (or did not finish) stands under the others, without a place.
-    const table = (name: string, times: ReturnType<typeof heatPlaces>, all: readonly string[]) => <table className={css.table} aria-label={name}>
-      <caption>{name}</caption>
-      <thead><tr><th scope="col" className={css.pos}>{t("olympics.rank")}</th><th scope="col" className={css.who}>{t("olympics.team")}</th><th scope="col" className={css.time}>{t("olympics.time")}</th></tr></thead>
-      <tbody>{times.map(({ id, ms, place }) => <tr key={id}><td className={css.pos}>{place}</td><th scope="row" className={css.who}><Team group={of(id)} /></th><td className={css.strong}>{ms === null ? "-" : timeText(ms)}</td></tr>)}
-        {all.filter(id => !times.some(time => time.id === id)).map(id => <tr key={id}><td className={css.pos} /><th scope="row" className={css.who}><Team group={of(id)} /></th><td>-</td></tr>)}</tbody>
-    </table>;
+    const rest = (begun(r) ? r.teams : groups.map(group => group.id)).filter(id => !places.some(row => row.id === id));
     return <div className={css.tables}>
-      {begun(f) && table(t("olympics.slot.f"), heatPlaces(f), f.teams)}
-      {play.pools && apart && ([h1, h2] as const).map((heat, at) => <div key={at}>{table(t(at ? "olympics.slot.h2" : "olympics.slot.h1"), heatPlaces(heat), play.pools![at])}</div>)}
-      {play.pools && !apart && table(`${t("olympics.slot.h1")} + ${t("olympics.slot.h2")}`, heats, play.pools.flat())}
-      <p className={css.note}>{t("olympics.heatRule")}</p>
+      <table className={css.table} aria-label={name}>
+        <caption>{name}</caption>
+        <thead><tr><th scope="col" className={css.pos}>{t("olympics.rank")}</th><th scope="col" className={css.who}>{t("olympics.team")}</th><th scope="col" className={css.time}>{t("olympics.time")}</th></tr></thead>
+        <tbody>{places.map(({ id, ms, place }) => <tr key={id}><td className={css.pos}>{place}</td><th scope="row" className={css.who}><Team group={of(id)} /></th><td className={css.strong}>{ms === null ? "-" : timeText(ms)}</td></tr>)}
+          {rest.map(id => <tr key={id}><td className={css.pos} /><th scope="row" className={css.who}><Team group={of(id)} /></th><td>-</td></tr>)}</tbody>
+      </table>
+      <p className={css.note}>{t("olympics.raceRule")}</p>
     </div>;
   }
   if (!play.pools) return null;

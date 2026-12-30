@@ -79,18 +79,18 @@ describe("Gelanggang Nusantara", () => {
     const over = { rev: 1, elapsed: 0, at: null, done: true };
     const { container } = render(<main><OlympicsResultsScreen initial={olympicsResults(teams, [
       { id: "badminton", name: "Badminton", winners: [null, null, null], play: { pools, bouts: { a1: { ...over, teams: ["g1", "g2"], marks: [15, 9] }, a3: { ...over, teams: ["g1", "g3"], marks: [null, null], order: ["g3", "g1"] } } } },
-      { id: "renang", name: "Estafet renang", winners: [null, null, null], play: { pools, bouts: { h1: { ...over, teams: ["g1", "g2", "g3"], marks: [41_000, 39_500, null] } } } },
+      { id: "renang", name: "Estafet renang", winners: [null, null, null], play: { pools: null, bouts: { r: { ...over, teams: teams.map(({ id }) => id), marks: [41_000, 39_500, null, null, null, null] } } } },
     ])} /></main>);
     const open = (name: string) => within(screen.getByRole("table", { name: "Tabel medali" })).getByRole("button", { name });
     fireEvent.click(open("Tim 1"));
     expect(open("Tim 1").getAttribute("aria-expanded")).toBe("true");
     const played = (sport: string) => within(within(screen.getByRole("table", { name: "Tabel medali" })).getByRole("group", { name: sport })).getAllByRole("listitem").map(item => item.textContent);
     expect(played("Badminton")).toEqual(["Lawan Tim 2Pool A15 : 9Menang", "Lawan Tim 3Pool AKalah"]);
-    expect(played("Estafet renang")).toEqual(["Heat 10:41,00Ke-2"]);
+    expect(played("Estafet renang")).toEqual(["Lomba0:41,00Ke-2"]);
     const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false }, "page-has-heading-one": { enabled: false }, "heading-order": { enabled: false } } });
     expect(violations.map(item => item.id)).toEqual([]);
     fireEvent.click(open("Tim 5"));
-    expect(screen.getByText("Belum ada pertandingan yang tercatat.")).toBeTruthy();
+    expect(played("Estafet renang")).toEqual(["LombaTidak finis"]);
     expect(open("Tim 1").getAttribute("aria-expanded")).toBe("false");
   });
 
