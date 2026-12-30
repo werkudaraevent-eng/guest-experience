@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IdCard, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import type { RoommateView } from "@/lib/main-wam/peserta/roommate";
 import type { RoomPerson } from "@/lib/main-wam/types";
 import { useT } from "@/components/main-wam/i18n";
 import { Avatar, Banner, EmptyState, EyebrowLabel, Pill, Sheet, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
 import { failText } from "../request";
+import { FigureCardPicture } from "./FigureCard";
 import css from "./roommate.module.css";
 
 /**
  * A roommate's profile (Kamar, L01): opens at once with the head (name, department, photo) from the room
- * list, a Skeleton where the rest will be, then their MBTI type and the answers they marked "Rekan bisa lihat ini". A failed
+ * list, a Skeleton where the rest will be, then their MBTI type, their character card and the answers they marked "Rekan bisa lihat ini". A failed
  * load says so with "Coba lagi"; what was loaded stays in `views` (the screen's) for the next opening.
  */
 export function RoommateSheet({ person, view, onLoaded, load, onClose }: {
@@ -48,7 +49,7 @@ export function RoommateSheet({ person, view, onLoaded, load, onClose }: {
         ? <Banner tone="error" title={t("peserta.room.loadFailed")} action={{ label: t("shell.retry"), onClick: () => setAttempt(value => value + 1) }}>{failed.message}</Banner>
         : !view
           ? <SkeletonGroup label={t("peserta.room.loadingProfile")} className={css.sheetStack}>
-            <Skeleton shape="block" height={64} />
+            <Skeleton shape="block" height={320} />
             <Skeleton width="40%" />
             <Skeleton width="85%" />
             <Skeleton width="60%" />
@@ -57,11 +58,7 @@ export function RoommateSheet({ person, view, onLoaded, load, onClose }: {
           : !view.filled
             ? <EmptyState size="s" icon={<UserRound />} title={t("peserta.room.noQuestionnaire")}>{t("peserta.room.noQuestionnaireBody", { name: first })}</EmptyState>
             : <>
-              {view.card && <section className={css.mateCard} aria-label={t("peserta.room.card")}>
-                <EyebrowLabel icon={<IdCard />}>{t("peserta.room.card")}</EyebrowLabel>
-                <p className={css.mateCardName}>{view.card.name}</p>
-                <p className={css.mateCardSub}>{[view.card.kind, view.card.tier].filter(Boolean).join(" · ")}</p>
-              </section>}
+              {view.card && <FigureCardPicture card={view.card} />}
               <section className={css.sheetStack} aria-label={t("peserta.room.know")}>
                 <EyebrowLabel as="h3" large>{t("peserta.room.know")}</EyebrowLabel>
                 {view.answers.length === 0

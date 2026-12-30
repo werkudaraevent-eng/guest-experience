@@ -5,6 +5,7 @@ import { isPublishedAnswer, PUBLISHED_ANSWER_KEYS, TEMAN_DETAIL_MAX, temanResult
 
 const person = (index: number, extra: Partial<Teman> = {}): Teman => ({
   name: `Contoh ${index}`, fullName: `Contoh ${index} Lengkap`, department: index % 2 ? "Sales" : "CoE", me: false, mbti: "ISFJ",
+  tokoh: { name: index === 1 ? "Marie Curie" : "Ada Lovelace", kind: index === 1 ? "Garda Depan" : "Ahli Siasat", tier: index === 2 ? "Legendary" : "Rare", about: "Tokoh contoh." },
   answers: [{ label: "Makanan dan camilan favorit", lines: [index === 1 ? "Martabak" : "Bakso"] }], ...extra,
 });
 
@@ -24,6 +25,14 @@ describe("temanResult", () => {
     expect(all).toHaveProperty("catatan");
     expect(temanResult(many, { kata: "bakso" }).teman.every(row => row.jawaban?.length === 1)).toBe(true);
     expect(temanResult(many, { kata: "martabak" }).jumlah).toBe(1);
+  });
+  it("tells each one's tokoh, finds people by its name, type or level, and says who it was only in a short list", () => {
+    const all = temanResult(many, {}).teman;
+    expect(all[1].tokoh).toEqual({ nama: "Marie Curie", tipe: "Garda Depan", tingkat: "Rare", tentang: undefined });
+    for (const word of ["marie curie", "garda depan"]) expect(temanResult(many, { tokoh: word }).teman.map(row => row.nama), word).toEqual(["Contoh 1"]);
+    expect(temanResult(many, { tokoh: "legendary" }).teman).toMatchObject([{ nama: "Contoh 2", tokoh: { tentang: "Tokoh contoh." } }]);
+    expect(temanResult([person(1, { tokoh: null })], {}).teman[0].tokoh).toBeNull();
+    expect(temanResult([person(1, { tokoh: null })], { tokoh: "marie" }).jumlah).toBe(0);
   });
   it("matches a name by the start of its words, and combines the filters", () => {
     expect(temanResult([person(1, { name: "Ani", fullName: "Ani Contoh" }), person(2, { name: "Rani", fullName: "Rani Contoh" })], { nama: "ani" }).teman.map(row => row.nama)).toEqual(["Ani"]);

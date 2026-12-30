@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CardView } from "@/lib/server/pra-wam/cards";
+import type { CardFace } from "@/lib/pra-wam/card-face";
 import { drawFront } from "../questionnaire/cardArt";
 import css from "./colleagues.module.css";
 
@@ -10,7 +10,7 @@ import css from "./colleagues.module.css";
  * near the screen: a gallery of a hundred cards draws only the ones looked at. Until then, and if
  * drawing fails, the level's colour holds its place.
  */
-export function CardImage({ card, alt, scale = 0.3, eager = false }: { card: CardView; alt: string; scale?: number; eager?: boolean }) {
+export function CardImage({ card, alt, scale = 0.3, eager = false }: { card: CardFace; alt: string; scale?: number; eager?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [near, setNear] = useState(eager);

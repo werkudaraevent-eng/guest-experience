@@ -13,6 +13,7 @@ import { RoomScreen } from "./saya/RoomScreen";
 const request = vi.hoisted(() => ({ mwRequest: vi.fn() }));
 vi.mock("./request", async () => ({ ...(await vi.importActual<typeof import("./request")>("./request")), mwRequest: request.mwRequest }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026" }));
+vi.mock("@/components/pra-wam/colleagues/CardImage", () => ({ CardImage: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 
 beforeAll(() => {
@@ -49,7 +50,7 @@ describe("Kamar: teman sekamar", () => {
     await waitFor(() => expect(within(dialog).queryByRole("status")).toBeNull());
     expect(within(dialog).getByText("Kenalan")).toBeTruthy();
     expect(within(dialog).getByText("Lagu yang selalu bikin kamu semangat?")).toBeTruthy();
-    expect(within(dialog).getByText("Contoh Tokoh")).toBeTruthy();
+    expect(await within(dialog).findByRole("img", { name: "Kartu tokoh Marie Curie, Ahli Siasat, Rare" })).toBeTruthy();
     expect(within(dialog).getByText("MBTI ENFP")).toBeTruthy();
     expect(dialog.querySelectorAll("dt").length).toBe(dialog.querySelectorAll("dd").length);
     fireEvent.keyDown(dialog, { key: "Escape" });

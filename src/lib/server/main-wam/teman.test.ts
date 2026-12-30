@@ -18,6 +18,11 @@ vi.mock("./viewer", () => ({ viewerRoom: async () => ({ people: [{ id: id(0) }, 
 vi.mock("../pra-wam/questionnaire", () => ({ currentForm: async () => ({ id: "f" }) }));
 vi.mock("../pra-wam/invitation-seats", () => ({ mbtiOf: async () => new Map([[id(1), "INFP"]]) }));
 vi.mock("../pra-wam/colleagues", () => ({
+  galleryOf: async () => ({ ready: true, entries: [{ employeeId: id(1), name: "Contoh 1", department: "CoE", card: {
+    serial: 1, trial: false, colors: ["#111111", "#222222"], background: { image: null }, stickers: [], reason: "RAHASIA alasan",
+    character: { name: "Ahli Siasat", class: "Ahli Siasat", figure: "", image: null }, tier: { key: "rare", name: "Rare", color: "#449DFF", sort: 2 },
+    figure: { key: "marie-curie", name: "Marie Curie", image: null, legend: false },
+  } }] }),
   startersOf: async (_form: unknown, ids: string[], _names: unknown, limit: number, keys: string[]) => { calls.starters.push({ ids, limit, keys }); return new Map(ids.map(one => [one, [{ label: "Suka", lines: ["Musik"] }]])); },
 }));
 const { listTeman } = await import("./teman");
@@ -30,7 +35,9 @@ describe("listTeman", () => {
     const all = await listTeman(viewer("g1"), "semua");
     expect(all).toHaveLength(69);
     expect(all.some(row => row.name === "Orang Demo" || row.name === "Contoh 5")).toBe(false);
-    expect(all.find(row => row.name === "Contoh 1")).toEqual({ name: "Contoh 1", fullName: "Contoh 1", department: "CoE", me: false, mbti: "INFP", answers: [{ label: "Suka", lines: ["Musik"] }] });
+    expect(all.find(row => row.name === "Contoh 1")).toEqual({ name: "Contoh 1", fullName: "Contoh 1", department: "CoE", me: false, mbti: "INFP", tokoh: { name: "Marie Curie", kind: "Ahli Siasat", tier: "Rare", about: expect.stringContaining("Marie") }, answers: [{ label: "Suka", lines: ["Musik"] }] });
+    expect(all.find(row => row.name === "Contoh 2")?.tokoh).toBeNull();
+    expect(JSON.stringify(all)).not.toContain("RAHASIA");
     expect(all.filter(row => row.me).map(row => row.name)).toEqual(["Contoh 0"]);
     expect(calls.starters.map(call => call.ids.length)).toEqual([60, 9]);
     for (const call of calls.starters) expect(call.keys).toEqual([...PUBLISHED_ANSWER_KEYS]);
