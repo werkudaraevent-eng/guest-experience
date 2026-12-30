@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { useEffect, useRef, useState } from "react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { mainWamApi } from "@/lib/routes";
@@ -43,7 +44,8 @@ export function AwardNightScreen(props: AwardNightProps) {
   function open() {
     if (phase !== "amplop") return;
     if (!preview) {
-      void fetch(mainWamApi.specialOpened, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "undangan" }) }).catch(() => undefined);
+      noteChange("POST");
+      void fetch(mainWamApi.specialOpened, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "undangan" }) }).then(() => noteChange("POST"), () => undefined);
     }
     const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setPlayed(true);

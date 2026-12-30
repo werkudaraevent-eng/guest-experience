@@ -10,6 +10,8 @@ import { mainWamPeople } from "@/lib/server/main-wam/people";
 import { listGroups } from "@/lib/server/main-wam/read";
 
 export const dynamic = "force-dynamic";
+/** What is here seldom changes: a tap within five minutes shows it without asking the server (KeepScreen, `freshFor`), unless something changed. */
+export const unstable_dynamicStaleTime = 300;
 export const metadata = { title: "Kelompokku · WAM", robots: { index: false } };
 
 export default async function KelompokPage() {
@@ -20,7 +22,7 @@ export default async function KelompokPage() {
   if (mine && mine.members.length > 0) {
     // The team photo fails soft (before migration 202612240001: no photo, and the button says it waits).
     const [byId, photo] = await Promise.all([mainWamPeople().catch(() => null), myTeamPhoto(mine.id)]);
-    return <KeepScreen><KelompokScreen group={{
+    return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><KelompokScreen group={{
       number: mine.number,
       name: mine.name,
       // Empty or absent before migration 202612230002: the screen then hides these pieces.
@@ -35,11 +37,11 @@ export default async function KelompokPage() {
   }
   // Mode demo only: the sample kelompok. Otherwise a person without a kelompok (panitia, BOD) sees that plainly.
   if (!settings.moduleConfig.demo) {
-    return <KeepScreen><ScreenContent><EmptyState icon={<Users />} title="Kamu belum masuk kelompok">Kelompok WAM berlaku untuk peserta. Hubungi panitia kalau kamu seharusnya ada di salah satu tim.</EmptyState></ScreenContent></KeepScreen>;
+    return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><ScreenContent><EmptyState icon={<Users />} title="Kamu belum masuk kelompok">Kelompok WAM berlaku untuk peserta. Hubungi panitia kalau kamu seharusnya ada di salah satu tim.</EmptyState></ScreenContent></KeepScreen>;
   }
   const sample = SAMPLE_GROUPS_V2[0];
   // Placeholder identity and roles, plainly marked as sample text (the real ones come from Admin WAM 2026, Kelompok).
-  return <KeepScreen><KelompokScreen group={{
+  return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><KelompokScreen group={{
     number: sample.number,
     name: sample.name,
     tagline: "Contoh tagline tim", specialization: "Contoh spesialisasi", motto: "Contoh motto tim",

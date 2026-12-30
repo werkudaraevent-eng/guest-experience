@@ -1213,6 +1213,19 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
   prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
 
+## Layar yang tidak ditanya ulang (29 Des 2026, permintaan pemilik: "kita pake sesion untuk profile nya")
+- Saya 1 menit, isinya yang jarang berubah (Kamar, Kelompokku, Perjalanan, Bantuan, Dresscode) 5 menit, Beranda dan Agenda 30 detik:
+  dalam waktu itu mengetuk lagi tidak bertanya ke server. Caranya `unstable_dynamicStaleTime` di halamannya (detik) dan
+  `freshFor` yang sama di `KeepScreen`. Hanya di memori aplikasi: keluar, muat ulang, atau menutup aplikasi mengosongkannya.
+- **Kiriman sendiri selalu terlihat**: tiap permintaan selain GET memanggil `noteChange` (`src/lib/main-wam/changes.ts`), dan layar
+  yang salinannya lebih tua ditanya ulang. Penolong permintaan baru wajib memanggilnya (`changes.test.ts`).
+- **Perubahan panitia dan Admin** datang lewat kata versi (`peserta/version.ts`): selain jadwal kini juga modul, info acara, kontak,
+  kelompok dan anggotanya, saklar nomor kamar, dan saklar peringkat. **Tidak ikut**: penghuni kamar, kursi
+  kereta, foto dan moto tim, isi panduan; itu terlambat paling lama 5 menit (muat ulang aplikasi langsung terbaru). Bacaan yang gagal melempar galat, bukan mengubah kata: database
+  yang sibuk tidak boleh membuat semua HP memuat ulang.
+- Jangan dipakai di Momen, Misi, game, Vote, Notifikasi: isinya berubah oleh orang lain setiap saat.
+- Foto profil tidak ikut `sharedRead` (`people.ts`): nama dibaca bersama, foto dibaca setiap kali.
+
 ## Wahana di luar daftar dan papan BNS 3x3 (29 Des 2026, permintaan pemilik)
 
 - **Foto wahana di luar daftar** (`lib/main-wam/foto-bebas.ts`, tabel `mw_free_photos`): di BNS dan Jatim Park 1 anggota kelompok menulis nama wahana atau game yang tidak ada di aplikasi dan mengirim satu foto. Panitia yang memeriksa, tanpa AI, di antrean yang sama dengan misi BNS atau wahana. Menggantikan kalimat "poin hanya dari misi/wahana di daftar" (28 Des).

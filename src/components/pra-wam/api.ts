@@ -1,3 +1,4 @@
+import { noteChange } from "@/lib/main-wam/changes";
 import { bookingPath, hostingPath, hrPath, praWamApi, praWamPath } from "@/lib/routes";
 
 export type Conflict = { kind: "room" | "participants"; sameRoom?: { start: string; end: string }[]; otherRooms?: string[]; people?: string[] };
@@ -12,12 +13,14 @@ export class PraWamApiError extends Error {
 /** JSON in and out; an ended session goes back to the sign-in page and returns here afterwards. */
 export async function praWamRequest<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<{ data: T; message: string }> {
   const { json, ...rest } = init;
+  noteChange(rest.method);
   let response: Response;
   try {
     response = await fetch(url, { ...rest, credentials: "same-origin", cache: "no-store", ...(json !== undefined ? { body: JSON.stringify(json), headers: { "Content-Type": "application/json", ...rest.headers } } : {}) });
   } catch {
     throw new PraWamApiError("Tidak dapat terhubung. Periksa jaringan lalu coba lagi.");
   }
+  noteChange(rest.method);
   let result: { ok: boolean; data?: T; message?: string; fieldErrors?: Record<string, string[]>; conflict?: Conflict };
   try { result = await response.json(); } catch { throw new PraWamApiError("Server belum dapat memberikan jawaban. Coba lagi sebentar.", response.status); }
   // A 401 from signing in or from an emailed link means a wrong password or an old link: the form

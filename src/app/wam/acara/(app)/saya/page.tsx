@@ -13,6 +13,8 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { loadCarbonAdmin } from "@/lib/server/main-wam/admin/carbon";
 
 export const dynamic = "force-dynamic";
+/** A tap within a minute shows it without asking the server (KeepScreen, `freshFor`), unless this phone saved something (a photo) or the panitia changed something. */
+export const unstable_dynamicStaleTime = 60;
 export const metadata = { title: "Saya · WAM", robots: { index: false } };
 
 /** P05 Saya (BOD: P05B; panitia: P05). Owner A (peserta); the gate first. There is no QR of one's own in Main WAM, so no "QR saya" row. */
@@ -30,7 +32,7 @@ export default async function SayaPage() {
     missionSettings().catch(() => null),
     isBod && !navigator ? loadCarbonAdmin().catch(() => null) : null,
   ]);
-  return <KeepScreen><SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
+  return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
     room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
     figure={alias ? { name: alias.alias, persona: alias.persona, colors: alias.colors } : null}
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}

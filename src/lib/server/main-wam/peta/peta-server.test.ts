@@ -13,13 +13,16 @@ vi.mock("react", async importActual => ({ ...(await importActual<object>()), cac
 type Raw = Record<string, unknown>;
 const db: { migrated: boolean; places: Raw[]; center: Raw | null; down: boolean; saved: Raw[]; changed: { id: string; patch: Raw }[]; centers: Raw[] } = { migrated: true, places: [], center: null, down: false, saved: [], changed: [], centers: [] };
 
-vi.mock("./store", () => ({
-  readPlaceRows: async () => { if (db.down) throw new Error("fetch failed"); return { data: db.migrated ? db.places : [], migrated: db.migrated }; },
-  readCenterRow: async () => { if (db.down) throw new Error("fetch failed"); return { data: db.migrated ? db.center : null, migrated: db.migrated }; },
+vi.mock("./store", () => {
+  const readPlaceRows = async () => { if (db.down) throw new Error("fetch failed"); return { data: db.migrated ? db.places : [], migrated: db.migrated }; };
+  const readCenterRow = async () => { if (db.down) throw new Error("fetch failed"); return { data: db.migrated ? db.center : null, migrated: db.migrated }; };
+  return {
+  readPlaceRows, readCenterRow, shownPlaceRows: readPlaceRows, shownCenterRow: readCenterRow,
   insertPlaceRow: async (row: Raw) => { db.saved.push(row); return { ...row, active: true, source: "panitia" }; },
   updatePlaceRow: async (id: string, patch: Raw) => { db.changed.push({ id, patch }); const found = db.places.find(place => place.id === id); return found ? { ...found, ...patch } : null; },
   upsertCenterRow: async (input: Raw) => { db.centers.push(input); return { id: 1, ...input }; },
-}));
+  };
+});
 
 const { loadPeta, loadPetaForParticipant } = await import("./read");
 const { adminPeta, createPlace, setCenter, updatePlace } = await import("./admin");

@@ -6,6 +6,7 @@
  * proxy's error), so a screen can keep the person's text or scan and say so.
  */
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { activeLang, t, translateKnown } from "@/lib/main-wam/i18n";
 
 /** The words of a failure in the language on screen (the server writes Indonesian; known texts are translated). */
@@ -19,6 +20,7 @@ export class ModulError extends Error {
 }
 
 export async function modulRequest<T>(url: string, init: { method?: string; json?: unknown; reloadOnSignOut?: boolean } = {}): Promise<{ data: T; message: string }> {
+  noteChange(init.method);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -28,6 +30,7 @@ export async function modulRequest<T>(url: string, init: { method?: string; json
   } catch {
     throw new ModulError(t(activeLang(), "srv.noSignal"), 0, true);
   }
+  noteChange(init.method);
   let result: { ok?: unknown; data?: T; message?: unknown } = {};
   try { result = await response.json(); } catch { /* not JSON */ }
   // Ours: JSON with ok true or false (success/failure of src/lib/server/http.ts).

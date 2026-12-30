@@ -17,7 +17,7 @@ import { demoFeed, demoSessionCounts } from "../demo-momen";
 import { mainWamPeople } from "../people";
 import { allSessions, listGroups, sessionById } from "../read";
 import { scheduleInteractionPoints } from "../poin";
-import { readCenterRow, readPlaceRows } from "../peta/store";
+import { shownCenterRow, shownPlaceRows } from "../peta/store";
 import { photoPlace, type KnownPoint } from "@/lib/main-wam/momen/place";
 import { knownPlacesNear } from "../misi/deteksi-store";
 import { viewAddress } from "./storage";
@@ -122,8 +122,8 @@ async function photoWhere(rows: FeedRow[]): Promise<{ groups: Map<string, string
     const [groupRead, sessionRead, placeRows, center] = await Promise.all([
       listGroups().catch(() => ({ data: [] as { name: string; members: { employeeId: string }[] }[] })),
       allSessions().catch(() => ({ data: [] as { id: string; place: string }[] })),
-      readPlaceRows().catch(() => ({ data: [] })),
-      readCenterRow().catch(() => ({ data: null })),
+      shownPlaceRows().catch(() => ({ data: [] })),
+      shownCenterRow().catch(() => ({ data: null })),
     ]);
     for (const group of groupRead.data) for (const member of group.members) groups.set(member.employeeId, group.name);
     const sessionPlace = new Map(sessionRead.data.map(session => [session.id, session.place]));

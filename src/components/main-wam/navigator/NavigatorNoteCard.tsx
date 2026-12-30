@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
@@ -40,11 +41,13 @@ function NoteField({ sessionId, initialBody }: { sessionId: string; initialBody:
   const alive = useRef(true);
 
   const put = useCallback(async (text: string): Promise<boolean> => {
+    noteChange("PUT");
     try {
       const response = await fetch(mainWamApi.navigatorNote(sessionId), {
         method: "PUT", credentials: "same-origin", cache: "no-store", keepalive: true,
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: text }),
       });
+      noteChange("PUT");
       const result = await response.json().catch(() => null) as { ok?: unknown } | null;
       if (response.status === 401 && alive.current) window.location.reload();
       return response.ok && result?.ok === true;

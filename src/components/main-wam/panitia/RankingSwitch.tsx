@@ -1,5 +1,6 @@
 "use client";
 
+import { noteChange } from "@/lib/main-wam/changes";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card, SwitchRow, useToast } from "@/components/main-wam/ui";
@@ -20,6 +21,7 @@ export function RankingSwitch({ initial }: { initial: boolean }) {
     const prev = open;
     setOpen(next);
     setBusy(true);
+    noteChange("PUT");
     try {
       const response = await fetch("/api/wam/acara/kelola/peringkat", {
         method: "PUT",
@@ -27,6 +29,7 @@ export function RankingSwitch({ initial }: { initial: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ open: next }),
       });
+      noteChange("PUT");
       const payload = (await response.json().catch(() => null)) as { ok?: boolean; message?: string; data?: { open?: boolean } } | null;
       if (!response.ok || !payload?.ok) {
         setOpen(prev);

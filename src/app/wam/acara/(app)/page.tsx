@@ -26,6 +26,8 @@ import { tanyaRoleOf } from "@/lib/main-wam/tanya";
 import { tanyaWamReady } from "@/lib/server/ai/tugas/tanya-wam-ready";
 
 export const dynamic = "force-dynamic";
+/** A quick look elsewhere and back costs nothing (KeepScreen), unless this phone saved something or the schedule moved. */
+export const unstable_dynamicStaleTime = 30;
 export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 
 /**
