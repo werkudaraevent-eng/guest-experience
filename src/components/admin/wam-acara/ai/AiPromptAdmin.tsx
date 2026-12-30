@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
 import { ExternalLink, FlaskConical, RotateCcw, Save } from "lucide-react";
 import { AI_PROMPT_TASKS, DEFAULT_AI_PROMPTS, type AiPromptConfig, type AiPromptTask } from "@/lib/main-wam/admin/ai-prompts";
 import { mainWamAdminApi } from "@/lib/routes";
@@ -23,10 +23,12 @@ const THRESHOLD_HINT: Partial<Record<AiPromptTask, string>> = {
   tanya_wam: "Kedua ambang tidak dipakai. Matikan centang untuk menyembunyikan Tanya Moxy di aplikasi. Prompt ini hanya mengatur gaya menjawab.",
 };
 
-export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = false }: {
+export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = false, children }: {
   initial?: AiPromptConfig[];
   status: AiStatusSummary;
   preview?: boolean;
+  /** Shown under the connection card: Pemakaian Moxy. */
+  children?: ReactNode;
 }) {
   const [configs, setConfigs] = useState<AiPromptConfig[]>(initial);
   const [notice, setNotice] = useState("");
@@ -126,6 +128,8 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
           </div>
         </div>
       </div>
+
+      {children}
 
       {notice && <div className={css.statusNote} role="status">{notice}</div>}
 

@@ -1,0 +1,24 @@
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.figures div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.figures dt { font-size: 13px; color: #6A5B53; }
+.figures dd { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: #2B2220; font-variant-numeric: tabular-nums; }
+
+.days { width: 100%; border-collapse: collapse; font-size: 14px; color: #2B2220; font-variant-numeric: tabular-nums; }
+.days th, .days td { padding: 10px 0 10px 16px; text-align: right; }
+.days th:first-child { padding-left: 0; text-align: left; }
+.days thead th { font-size: 12px; font-weight: 600; color: #6A5B53; }
+.days tbody th { font-weight: 600; }
+.days tbody tr { border-top: 1px solid #EADFD3; }
+
+/* On a phone the table is a list (docs/standar-admin.md §3): the day and its cost, then the counts with their names. */
+@media (max-width: 640px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .days, .days tbody { display: block; }
+  .days thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .days tbody tr { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; padding: 10px 0; }
+  .days tbody th, .days tbody td { padding: 0; }
+  .days tbody th { flex: 1 1 50%; }
+  .days td:last-child { order: 1; font-weight: 600; }
+  .days td[data-label] { order: 2; font-size: 13px; color: #6A5B53; }
+  .days td[data-label]::after { content: " " attr(data-label); }
+}

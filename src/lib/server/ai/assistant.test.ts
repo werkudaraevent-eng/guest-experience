@@ -14,7 +14,7 @@ describe("askAssistant", () => {
   it("answers from the first provider that works, after the ones that fail", async () => {
     const call = vi.fn(async (item: AiCredentials) => {
       if (item.provider === "anthropic") throw apiError(429);
-      return " 8.214 ";
+      return { text: " 8.214 " };
     });
     const result = await askAssistant(request, { providers: async () => [credentials("anthropic"), credentials("google"), credentials("openai")], call, clock });
     expect(result).toMatchObject({ ok: true, text: "8.214", provider: "google", model: "google-model" });
@@ -30,10 +30,12 @@ describe("askAssistant", () => {
     expect(none).toMatchObject({ ok: false, attempts: [] });
     expect(none.ok || none.reason).toMatch(/Belum ada penyedia/);
   });
-  it("counts an empty answer as a failure and goes on", async () => {
-    const result = await askAssistant(request, { providers: async () => [credentials("anthropic"), credentials("google")], call: async item => item.provider === "anthropic" ? "  " : "ok", clock });
+  it("counts an empty answer as a failure and goes on, keeping what it used", async () => {
+    const spent = { input: 900, cacheRead: 0, cacheWrite: 0, output: 40 };
+    const result = await askAssistant(request, { providers: async () => [credentials("anthropic"), credentials("google")], call: async item => item.provider === "anthropic" ? { text: "  ", tokens: spent } : { text: "ok" }, clock });
     expect(result).toMatchObject({ ok: true, provider: "google" });
     expect(result.attempts[0].note).toMatch(/kosong/);
+    expect(result.attempts[0].tokens).toEqual(spent);
   });
 });
 
@@ -50,14 +52,14 @@ describe("failureNote", () => {
 describe("testProvider", () => {
   const record = vi.fn(async () => undefined);
   it("reports that the model reads photos when it names the colour, and saves the result", async () => {
-    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { expect(req.images).toHaveLength(1); return "Merah"; });
+    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { expect(req.images).toHaveLength(1); return { text: "Merah" }; });
     const result = await testProvider("anthropic", { credentials: async () => credentials("anthropic"), call, clock, record });
     expect(result.ok).toBe(true);
     expect(result.note).toMatch(/^Tersambung dan bisa membaca gambar · \d,\d dtk$/);
     expect(record).toHaveBeenCalledWith("anthropic", result);
   });
   it("tries text only when the photo is refused, and says the model cannot read photos", async () => {
-    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { if (req.images) throw apiError(400); return "OK"; });
+    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { if (req.images) throw apiError(400); return { text: "OK" }; });
     const result = await testProvider("compatible", { credentials: async () => ({ ...credentials("compatible", "deepseek-chat"), baseUrl: "https://api.deepseek.com" }), call, clock, record });
     expect(call).toHaveBeenCalledTimes(2);
     expect(result).toMatchObject({ ok: true });

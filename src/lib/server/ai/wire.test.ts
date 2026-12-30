@@ -66,3 +66,18 @@ describe("a question with tools and earlier turns", () => {
   });
 });
 
+describe("what a question used", () => {
+  it("adds up every round of the call, with cached input apart", async () => {
+    let round = 0;
+    const fetcher = (async () => {
+      round += 1;
+      const content = round === 1 ? [{ type: "tool_use", id: "t1", name: "ringkasan", input: {} }] : [{ type: "text", text: "Dua belas." }];
+      return new Response(JSON.stringify({ id: `m${round}`, type: "message", role: "assistant", model: "claude-sonnet-5-5", content, stop_reason: round === 1 ? "tool_use" : "end_turn", stop_sequence: null,
+        usage: { input_tokens: 100 * round, output_tokens: 10 * round, cache_read_input_tokens: 7, cache_creation_input_tokens: 3 } }), { headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+    const { jsonSchema, tool } = await import("ai");
+    const tools = { ringkasan: tool({ description: "Ringkasan WAM", inputSchema: jsonSchema<Record<string, unknown>>({ type: "object", properties: {}, additionalProperties: false }), execute: async () => ({ hadir: 12 }) }) };
+    const reply = await callModel({ ...base, provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" }, { instructions: "Jawab dari alat.", prompt: "Berapa?", tools }, fetcher);
+    expect(reply).toEqual({ text: "Dua belas.", tokens: { input: 300, cacheRead: 14, cacheWrite: 6, output: 30 } });
+  });
+});
