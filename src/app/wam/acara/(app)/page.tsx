@@ -17,7 +17,11 @@ import { groupStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
+import { newForMe } from "@/lib/server/main-wam/momen/feed";
+import { mosaicSummary } from "@/lib/server/main-wam/momen/mosaic";
+import { loadCarbon } from "@/lib/server/main-wam/peserta/carbon";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
+import { loadPetaForParticipant } from "@/lib/server/main-wam/peta/read";
 import { openDueGames } from "@/lib/server/main-wam/gts";
 import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
 import { TanyaAiAction } from "@/components/main-wam/peserta/tanya/TanyaAi";
@@ -41,10 +45,18 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
   const now = new Date();
-  const [data, lang, misiCfg, specials, tanya] = await Promise.all([
+  // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand there instead.
+  const navigator = isNavigator(context.viewer);
+  const mosaic = !navigator && moduleOn(context.settings.modules, "mozaik");
+  const misiRead = missionSettings().catch(() => null);
+  // The cards below would begin to read only once everything here is there, one after the other: asked now, they find
+  // their answer waiting (each is kept for this request by React's cache, so the card's own call is the same read).
+  for (const card of [newForMe(context), loadPetaForParticipant(), ...(moduleOn(context.settings.modules, "karbon") ? [loadCarbon(context, now)] : []), ...(mosaic ? [mosaicSummary(context, now)] : [])]) card.catch(() => undefined);
+  const [data, lang, misiCfg, klasemen, specials, tanya] = await Promise.all([
     loadHome(context, now),
     readLang(),
-    missionSettings().catch(() => null),
+    misiRead,
+    misiRead.then(cfg => (!navigator && cfg?.leaderboardOpen ? groupStandings() : [])).catch(() => []),
     // Kiriman spesial (23 Dec 2026): the room's welcome card, the Undangan Award Night or Wrapped until opened (a due scheduled one goes out first).
     mySpecialCards(context.viewer.id, now).catch(() => []),
     // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.
@@ -52,13 +64,10 @@ export default async function HomePage() {
     // A game in the train set to open by itself opens for the first one who looks after its time (28 Dec 2026).
     openDueGames(now).catch(() => undefined),
   ]);
-  // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand there instead.
-  const navigator = isNavigator(context.viewer);
-  const klasemen = !navigator && misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
   const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
   return <KeepScreen><>{tanya && <TanyaAiAction role={tanyaRoleOf(context.viewer)} who={context.viewer.name} />}<BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
-    momen: <BerandaMomen context={context} now={now} mosaic={!navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null} />,
+    momen: <BerandaMomen context={context} now={now} mosaic={mosaic ? <BerandaMozaik context={context} now={now} /> : null} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
     klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} myGroupId={context.viewer.group?.id ?? null} />,
     carbon: <BerandaCarbon context={context} now={now} />,

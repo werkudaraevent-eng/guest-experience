@@ -78,9 +78,9 @@ export async function groupMemberIds(groupId: string): Promise<string[]> {
   return ((members.data ?? []) as { employee_id: string }[]).map(row => row.employee_id);
 }
 
-export async function groupmateCompletions(groupId: string, viewerId: string, missionIds: readonly string[]): Promise<MwCompletion[]> {
+export async function groupmateCompletions(groupId: string, viewerId: string, missionIds: readonly string[], members?: Promise<string[]>): Promise<MwCompletion[]> {
   if (!missionIds.length || !isSupabaseConfigured()) return [];
-  const others = (await groupMemberIds(groupId)).filter(id => id !== viewerId);
+  const others = (await (members ?? groupMemberIds(groupId))).filter(id => id !== viewerId);
   if (!others.length) return [];
   const { data, error } = await db().from("mw_mission_completions").select(COMPLETION_COLUMNS).in("employee_id", others).in("mission_id", [...missionIds]).limit(2000);
   if (error) return [];
@@ -101,6 +101,8 @@ export async function pointTotals(): Promise<Read<Map<string, PersonPoints>>> {
   if (early) return early;
   const missions = await allMissions();
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
+  // Read beside the ledger, not after it; it never rejects (a failure is in `error`).
+  const membersRead = shared.size ? Promise.resolve(db().from("mw_group_members").select("employee_id,group_id").limit(5000)) : null;
   const sharedEntries: { employeeId: string; points: number; missionId: string | null }[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db().from("mw_point_entries").select("id,employee_id,points,kind,mission_id").order("id").range(from, from + 999);
@@ -116,8 +118,8 @@ export async function pointTotals(): Promise<Read<Map<string, PersonPoints>>> {
     if ((data?.length ?? 0) < 1000) break;
   }
   // A Misi kelompok reaches the members' personal points as an even share of the kelompok's sum.
-  if (sharedEntries.length) {
-    const members = await db().from("mw_group_members").select("employee_id,group_id").limit(5000);
+  if (sharedEntries.length && membersRead) {
+    const members = await membersRead;
     if (!members.error) {
       const list = ((members.data ?? []) as { employee_id: string; group_id: string }[]).map(row => ({ employeeId: row.employee_id, groupId: row.group_id }));
       for (const [id, share] of groupShares(sharedEntries, shared, list)) {
@@ -132,8 +134,8 @@ export async function pointTotals(): Promise<Read<Map<string, PersonPoints>>> {
 }
 
 /** Everyone of the event, with their points: the Peringkat's people (BOD are not ranked, KONTRAK §3). */
-export async function rankPool(totals: ReadonlyMap<string, { points: number; missions: number }>): Promise<RankPerson[]> {
-  const [attendees, people] = await Promise.all([mainWamAttendees(), mainWamPeople()]);
+export async function rankPool(totals: ReadonlyMap<string, { points: number; missions: number }>, reading = { pool: mainWamAttendees(), people: mainWamPeople() }): Promise<RankPerson[]> {
+  const [attendees, people] = await Promise.all([reading.pool, reading.people]);
   return attendees.flatMap(id => {
     const person = people.get(id);
     if (!person) return [];
@@ -166,33 +168,40 @@ export type MisiData = MisiView & { settings: MissionSettings };
 /** Everything Beranda's card and the Misi page show for one person. */
 export async function loadMisi(context: MainWamContext, now: Date): Promise<MisiData> {
   const { viewer } = context;
-  const [settings, missions] = await Promise.all([missionSettings(), allMissions()]);
-  const sessions = (await allSessions()).data;
+  // What needs nothing else is asked at once; the rest follows what it needs, not whatever happens to stand above it.
+  const reading = { own: completionsOf(viewer.id), taggedIn: taggedInOf(viewer.id).catch(() => []), pool: mainWamAttendees(), people: mainWamPeople() };
+  for (const early of [reading.own, reading.pool, reading.people]) early.catch(() => undefined);
+  const [settings, missions, { data: sessions }] = await Promise.all([missionSettings(), allMissions(), allSessions()]);
   if (!missions.migrated) return empty(false, settings);
   if (!missions.data.length) {
     if (!(await demoOn())) return empty(true, settings);
     return demoData(viewer, sessions, settings, now);
   }
-  const first = await completionsOf(viewer.id);
-  const credited = await creditFromAbsen(viewer.id, missions.data, first.data);
-  const own = [...first.data, ...credited];
-  const shared = missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id);
-  const [groupmates, people, memberIds] = viewer.group
-    ? await Promise.all([groupmateCompletions(viewer.group.id, viewer.id, shared), mainWamPeople(), groupMemberIds(viewer.group.id)])
-    : [[], new Map<string, { name: string }>(), [] as string[]];
-  const completions = withGroupProofs(own, groupmates, missions.data, viewer.id, id => people.get(id)?.name ?? "Anggota kelompok");
-  const totals = await pointTotals();
-  const board = rankPeople(await rankPool(totals.data), viewer.id);
-  const items = missionItems(missions.data, completions, { sessions, settings, now });
-  const mine = await fromMyPhotos(context, items).catch(() => ({ auto: false, saved: false, list: [] }));
+  const owning = reading.own.then(async first => [...first.data, ...await creditFromAbsen(viewer.id, missions.data, first.data)]);
+  // The ledger only after the credit from absen: a completion made there brings its points.
+  const counting = owning.then(async () => {
+    const totals = await pointTotals();
+    return { totals, board: rankPeople(await rankPool(totals.data, reading), viewer.id) };
+  });
   // The Kelompok tab ranks the kelompok among the kelompok (by Misi points), never the person among everyone.
-  const groupPlace = settings.leaderboardOpen && viewer.group ? await groupPlaceOf(viewer.group.id).catch(() => null) : null;
+  const placing = settings.leaderboardOpen && viewer.group ? owning.then(() => groupPlaceOf(viewer.group!.id)).catch(() => null) : null;
+  const shared = missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id);
+  const membering = viewer.group ? groupMemberIds(viewer.group.id) : Promise.resolve([] as string[]);
+  const [own, { totals, board }, groupmates, people, memberIds] = await Promise.all([
+    owning, counting,
+    viewer.group ? groupmateCompletions(viewer.group.id, viewer.id, shared, membering) : ([] as MwCompletion[]),
+    viewer.group ? reading.people : new Map<string, { name: string }>(),
+    membering,
+  ]);
+  const completions = withGroupProofs(own, groupmates, missions.data, viewer.id, id => people.get(id)?.name ?? "Anggota kelompok");
+  const items = missionItems(missions.data, completions, { sessions, settings, now });
+  const [mine, groupPlace, taggedIn] = await Promise.all([fromMyPhotos(context, items).catch(() => ({ auto: false, saved: false, list: [] })), placing, reading.taggedIn]);
   return {
     migrated: true, sample: false, group: viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null,
     // The kelompok's points: its Misi kelompok, plus the average of its members' Misi mandiri (which stay theirs in full).
     groupPoints: viewer.group ? groupPointsOf(items, memberIds.map(id => totals.data.get(id)?.misiPoints ?? 0)) : null,
     ...(viewer.group && memberIds.length ? { memberCount: memberIds.length } : {}), misiPoints: totals.data.get(viewer.id)?.misiPoints ?? 0,
-    items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, groupShare: totals.data.get(viewer.id)?.groupShare ?? 0, taggedIn: await taggedInOf(viewer.id).catch(() => []),
+    items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, groupShare: totals.data.get(viewer.id)?.groupShare ?? 0, taggedIn,
     fromPhotos: mine.list, autoDetect: mine.auto, autoDetectSaved: mine.saved,
     // While the Peringkat is closed nobody learns their place, not even from the API.
     place: settings.leaderboardOpen ? placeOf(board) : null, groupPlace, leaderboardOpen: settings.leaderboardOpen, settings,

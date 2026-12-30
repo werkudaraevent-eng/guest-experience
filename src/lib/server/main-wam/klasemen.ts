@@ -52,13 +52,12 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}): 
   const rows = async <T,>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
     try { const { data, error } = await query; if (error && !mwMissing(error)) missed(); return error ? [] : ((data ?? []) as T[]); } catch { missed(); return []; }
   };
-  const groups = (await listGroupsReal().catch(or({ data: [] }))).data;
+  const [{ data: groups }, missions] = await Promise.all([listGroupsReal().catch(or({ data: [] })), allMissions().catch(or({ data: [] as { id: string; scope?: string }[] }))]);
   if (!groups.length) {
     if (!(await demoOn())) return [];
     return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, vote: 0, momen: 0, karbon: 0, olympics: 0 } }));
   }
 
-  const missions = await allMissions().catch(or({ data: [] as { id: string; scope?: string }[] }));
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
   type Adjustment = { group_id: string; source: string; points: number | null; reason?: string | null };
   const adjusting = rows<Adjustment>(db().from("mw_group_point_adjustments").select("group_id,source,points,reason").limit(20_000));

@@ -1284,6 +1284,15 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
   prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
 
+## Bacaan sekaligus di Beranda dan Misi (30 Des 2026, "bagian mana yang bikin lelet")
+- Penyebab: bukan banyaknya bacaan, tetapi antreannya. Beranda menunggu 16 giliran dan Misi 19, satu giliran sekitar 60 sampai 100 ms.
+- Beranda (`page.tsx`) memulai bacaan tiap kartu (`newForMe`, `loadCarbon`, `mosaicSummary`, `loadPetaForParticipant`) bersama `loadHome`.
+  Kartunya tetap memanggil pembacanya sendiri: pembaca itu dibungkus `cache()` React, jadi panggilan kedua dengan `context` dan `now`
+  yang sama adalah bacaan yang sama. Kartu baru di Beranda: bungkus pembacanya dan mulai di tempat yang sama.
+- Bacaan yang dimulai lebih awal diberi `.catch(() => undefined)`, supaya kegagalannya tidak lolos sebelum kartunya menunggunya.
+- Misi (`loadMisi`): poin dihitung **sesudah** `creditFromAbsen`, karena penyelesaian yang dibuat di sana membawa poinnya (trigger).
+  `misi-read.test.ts` menjaga urutan itu dan jumlah gilirannya.
+
 ## Layar yang tidak ditanya ulang (29 Des 2026, permintaan pemilik: "kita pake sesion untuk profile nya")
 - Saya 1 menit, isinya yang jarang berubah (Kamar, Kelompokku, Perjalanan, Bantuan, Dresscode) 5 menit, Beranda dan Agenda 30 detik:
   dalam waktu itu mengetuk lagi tidak bertanya ke server. Caranya `unstable_dynamicStaleTime` di halamannya (detik) dan

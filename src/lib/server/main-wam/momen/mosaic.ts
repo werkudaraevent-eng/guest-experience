@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { cache } from "react";
 import { cellOrder, maskCells, mosaicText } from "@/lib/main-wam/momen/mosaic";
 import { boldCells, MOSAIC_GOAL, placeEntries, stageFor, type MosaicGrid } from "@/lib/main-wam/momen/mosaic-stages";
 import { mainWamApi } from "@/lib/routes";
@@ -187,7 +188,7 @@ const summaryOf = (manifest: MosaicManifest): MosaicSummary => ({
  * about the tiles but their cells, so Beranda can show its Mozaik card (the preview, "842 dari 1.200
  * foto", the bar) at the cost of one narrow query. Places new photos first, as the manifest does.
  */
-export async function mosaicSummary(context: MainWamContext, now = new Date()): Promise<MosaicSummary> {
+export const mosaicSummary = cache(async (context: MainWamContext, now: Date = new Date()): Promise<MosaicSummary> => {
   const { settings, viewer } = context;
   const { columns, rows } = settings.moduleConfig.mozaik;
   const total = columns * rows;
@@ -209,4 +210,4 @@ export async function mosaicSummary(context: MainWamContext, now = new Date()): 
   // Mode demo: a part-filled sample while no photo is placed (as the manifest does).
   if (!placed.length) return demoOr(true);
   return { columns, rows, cells, filled: placed.length, total, mine: placed.filter(row => row.mw_photos!.owner_id === viewer.id).length, migrated: true, filledCells: placed.map(row => row.tile) };
-}
+});

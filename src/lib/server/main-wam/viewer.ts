@@ -127,9 +127,10 @@ export async function viewerOf(member: Member, listed: Promise<Set<string>> = ga
  * page (cached), and one read less in a route handler.
  */
 export const mainWamViewer = cache(async (settings?: Promise<MainWamSettings>): Promise<MainWamViewer | null> => {
-  // The penguji list and Panitia WAM do not depend on who it is: read them alongside the session.
+  // The penguji list, Panitia WAM and the kelompok do not depend on who it is: read them alongside the session.
   const listed = gateTesterIds().catch(() => new Set<string>());
   const staff = wamStaffIds();
+  groupsByPerson().catch(() => undefined);
   const member = await currentMember();
   return member ? viewerOf(member, listed, settings, staff) : null;
 });

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { awardCarbon } from "../poin";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import {
@@ -41,11 +42,11 @@ export async function loadCarbonModel({ settings, viewer }: Pick<MainWamContext,
 }
 
 /** The person's own view and the event's, with their saved answer counted in (Beranda's card, the page's first paint). */
-export async function loadCarbon(context: Pick<MainWamContext, "settings" | "viewer">, now: Date): Promise<CarbonPageView> {
+export const loadCarbon = cache(async (context: Pick<MainWamContext, "settings" | "viewer">, now: Date): Promise<CarbonPageView> => {
   const lang = await readLang();
   const model = await loadCarbonModel(context, now);
   return carbonPageView(model.data ? personalCarbonEstimate(model.data, model.answer) : null, model.overall, now, lang);
-}
+});
 
 /**
  * Keeps the person's answer: while answers are taken and the table is there. The answer is checked against
