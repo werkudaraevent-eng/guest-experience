@@ -390,11 +390,11 @@ export async function addPhotoComment(
 }
 
 /** A limit per person (not per network: at the venue everyone shares one address). */
-export async function personLimit(scope: string, personId: string, limit: number, windowSeconds = 600): Promise<void> {
+export async function personLimit(scope: string, personId: string, limit: number, windowSeconds = 600, message = "Terlalu sering dalam waktu singkat. Coba lagi beberapa menit lagi."): Promise<void> {
   const key = createHmac("sha256", rateLimitSecret()).update(`${scope}\0person\0${personId}`).digest("hex");
   const { data, error } = await db().rpc("consume_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: windowSeconds });
   if (error) databaseError(error);
-  if (!data) throw new ServiceError(429, "Terlalu sering dalam waktu singkat. Coba lagi beberapa menit lagi.");
+  if (!data) throw new ServiceError(429, message);
 }
 
 /**

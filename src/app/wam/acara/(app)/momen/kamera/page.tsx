@@ -37,5 +37,5 @@ export default async function KameraPage({ searchParams }: { searchParams: Promi
   const [screen, extras, { rules }, pointsNow] = await Promise.all([
     cameraScreen(context, search), cameraExtras(context), readPointRules(), momenPointsNow(context.viewer.id).catch(() => null),
   ]);
-  return <CameraScreen {...screen} candidates={extras.candidates} detect={extras.detect} points={{ rules, nextAt: pointsNow?.nextAt ?? null }} />;
+  return <CameraScreen {...screen} candidates={extras.candidates} detect={extras.detect} points={{ rules, nextAt: pointsNow?.nextAt ?? null, bonusNextAt: pointsNow?.bonusNextAt ?? null }} />;
 }

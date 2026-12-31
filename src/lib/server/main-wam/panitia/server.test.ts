@@ -41,8 +41,8 @@ vi.mock("../read", () => ({
   allSessions: async () => ({ data: [], migrated: true }),
 }));
 vi.mock("../notes", () => ({ trySendMainWamNote: vi.fn(async () => 1), sendMainWamNote: vi.fn(async () => 1), mainWamAudience: async () => [] }));
-const points = vi.hoisted(() => ({ withdraw: vi.fn(async () => true), revoke: vi.fn(async () => undefined) }));
-vi.mock("../poin", () => ({ withdrawPhotoPoints: points.withdraw, revokePhotoPoints: points.revoke, scheduleInteractionPoints: () => undefined }));
+const points = vi.hoisted(() => ({ withdraw: vi.fn(async () => true), giveBack: vi.fn(async () => true), revoke: vi.fn(async () => undefined) }));
+vi.mock("../poin", () => ({ withdrawPhotoPoints: points.withdraw, returnPhotoPoints: points.giveBack, revokePhotoPoints: points.revoke, scheduleInteractionPoints: () => undefined }));
 vi.mock("../../r2", () => ({ isR2Configured: () => false, presignDownload: async () => null, removeObjects: async () => undefined }));
 
 const { setAttendance, sessionRows } = await import("./attendance");
@@ -83,7 +83,8 @@ describe("Moderasi: the reason panitia gave (audit L8)", () => {
     await moderatePhoto(context, "p1", { action: "tampilkan", from: "disembunyikan", reason: "keberatan", note: "x" });
     expect(rpc).toHaveBeenLastCalledWith("mw_moderate_photo", expect.objectContaining({ p_action: "tampilkan", p_reason: "" }));
     // Hidden or deleted: the points are taken back, with which it was; shown again: returned.
-    expect(points.withdraw.mock.calls).toEqual([["p1", "disembunyikan"], ["p1", "dihapus"], ["p1", null]]);
+    expect(points.withdraw.mock.calls).toEqual([["p1", "disembunyikan"], ["p1", "dihapus"]]);
+    expect(points.giveBack.mock.calls).toEqual([["p1", "tampil"]]);
     expect(points.revoke).not.toHaveBeenCalled();
   });
 });

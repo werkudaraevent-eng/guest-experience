@@ -33,7 +33,8 @@
 .when { white-space: nowrap; color: var(--cs-muted); font-size: 13px; }
 .people tbody th { min-width: 11rem; }
 
-.what { width: 40%; }
+.what { width: 34%; }
+.table .kind { overflow-wrap: normal; white-space: nowrap; }
 .post { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .thumb { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--cs-fill); color: var(--cs-muted); }
 .thumb img { display: block; width: 56px; height: 56px; object-fit: cover; }
@@ -49,6 +50,7 @@
 .facts small { margin-left: 8px; color: var(--cs-muted); font-size: 13px; font-weight: 500; }
 .section { display: grid; gap: 8px; }
 .section h3 { margin: 6px 0 0; color: var(--cs-text); font-size: 16px; font-weight: 700; }
+.section .byline h3 { margin: 0; }
 .lines .source { white-space: nowrap; }
 .lines .detail { width: 60%; }
 .link { padding: 0; border: 0; background: none; color: var(--cs-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
@@ -105,6 +107,7 @@
   .postView[data-photo] { grid-template-columns: minmax(0, 1fr); }
   .large img { max-height: 56svh; }
   .what, .who { flex: 1 1 100%; width: auto; }
+  .verdict:empty { display: none; }
   .who small { display: inline; margin-left: 8px; }
   .lines tr { position: relative; padding-right: 84px; }
   .lines tbody .detail { flex: 1 1 100%; width: auto; }

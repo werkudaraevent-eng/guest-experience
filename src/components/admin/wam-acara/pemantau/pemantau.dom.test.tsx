@@ -110,6 +110,48 @@ describe("Pemantau", () => {
     expect(screen.queryByRole("button", { name: "Hari pertama" })).toBeNull();
   });
 
+  const judged = (extra: Partial<ContentRow>): PemantauData => ({ ...data, content: data.content.map(row => (row.key === "foto:1" ? { ...row, ...extra } : row)) });
+  const spam = { points: 0, held: 20, check: { verdict: "spam" as const, spam: 95, ai: 4, reason: "Foto yang sama dikirim tiga kali.", at: "2027-01-06T10:00:09+07:00" } };
+
+  it("shows what the AI made of each post and filters by it", () => {
+    render(<PemantauAdmin initial={judged(spam)} sample={() => detail} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    expect(bodyRows("Konten")[0].textContent).toContain("Spam");
+    fireEvent.change(screen.getByRole("combobox", { name: "Penilaian" }), { target: { value: "spam" } });
+    expect(bodyRows("Konten")).toHaveLength(1);
+    fireEvent.change(screen.getByRole("combobox", { name: "Penilaian" }), { target: { value: "ragu" } });
+    expect(screen.getByText(/Tidak ada konten yang cocok/)).toBeTruthy();
+  });
+
+  it("says why points are held, and gives them back in one tap", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") { calls.push({ url, body: JSON.parse(String(init.body)) }); return Response.json({ ok: true, data: null }); }
+      return Response.json({ ok: true, data: judged({ points: 20, check: { ...spam.check, decision: { as: "wajar", by: "Contoh Panitia", at: "2027-01-06T20:20:00+07:00" } } }) });
+    }));
+    render(<PemantauAdmin initial={judged(spam)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hari pertama" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText(/Foto yang sama dikirim tiga kali/)).toBeTruthy();
+    expect(sheet.getByText(/20 poin ditahan/)).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Tandai wajar, kembalikan poin" }));
+    await waitFor(() => expect(sheet.getByText(/Ditandai wajar oleh Contoh Panitia/)).toBeTruthy());
+    expect(calls).toEqual([{ url: "/api/admin/wam2026/pemantau/nilai", body: { key: "foto:1", as: "wajar" } }]);
+    expect(sheet.queryByText(/poin ditahan/)).toBeNull();
+  });
+
+  it("lets panitia mark a post that was never judged, and says when that fails", async () => {
+    vi.stubGlobal("fetch", answer({ ok: false, message: "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE." }, 503));
+    render(<PemantauAdmin initial={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hari pertama" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText(/Belum dinilai/)).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Tandai buatan AI" }));
+    await waitFor(() => expect(sheet.getByText(/menunggu pembaruan sistem/)).toBeTruthy());
+  });
+
   it("goes back to the person whose list the post was opened from", () => {
     render(<PemantauAdmin initial={data} sample={() => detail} />);
     fireEvent.click(screen.getByRole("button", { name: "Contoh Satu" }));

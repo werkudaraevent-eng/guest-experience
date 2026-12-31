@@ -17,6 +17,7 @@ function chain(table: string) {
   query.in = (column: string, values: unknown[]) => { tests.push(row => values.includes(row[column])); return query; };
   query.range = (from: number, to: number) => { range = [from, Math.min(to, from + 999)]; return query; };
   let write: { op: string; values: Record<string, unknown> } | null = null;
+  query.upsert = (values: Record<string, unknown>) => { seen.writes.push({ table, op: "upsert", values }); const kept = (state.rows[table] ??= []).find(row => row.id === values.id); if (!state.errors[table]) { if (kept) Object.assign(kept, values); else state.rows[table].push({ ...values }); } return Promise.resolve({ error: state.errors[table] ?? null }); };
   for (const op of ["update", "insert", "delete"]) query[op] = (values: Record<string, unknown> = {}) => { write = { op, values }; seen.writes.push({ table, op, values }); return query; };
   query.then = (resolve: (value: unknown) => void) => {
     const error = state.errors[table] ?? null;
@@ -43,9 +44,9 @@ vi.mock("../notes", () => ({ trySendMainWamNote: async (note: Record<string, unk
 vi.mock("../../r2", async importOriginal => ({ ...(await importOriginal<typeof import("../../r2")>()), isR2Configured: () => true, removeObjects: async (keys: string[]) => { seen.removed.push(...keys); } }));
 vi.mock("../momen/storage", () => ({ viewAddress: async (key: string, size: string) => `signed:${size}:${key}` }));
 
-const { decidePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
+const { decidePemantau, judgePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
 const { pointTotals } = await import("../misi/read");
-const { pointHistory } = await import("../poin");
+const { pointHistory, withdrawPhotoPoints } = await import("../poin");
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const mission = (id: string, title: string, scope: string) => ({ id, title, scope, description: "", kind: "foto", points: 100, place_name: "", latitude: null, longitude: null, radius_m: null, session_id: null, credit: "panitia", review: false, opens_at: null, closes_at: null, sort: 1, active: true });
@@ -222,6 +223,63 @@ describe("decidePemantau", () => {
   it("shows a hidden comment again", async () => {
     await decidePemantau({ key: `komentar:${uuid(2)}`, action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
     expect(seen.writes[0]).toMatchObject({ table: "mw_photo_comments", values: { status: "tampil", hidden_by: null } });
+  });
+});
+
+describe("what a post is: the AI's verdict and the panitia's word", () => {
+  const key = `foto:${uuid(1)}`;
+  const check = (extra: Record<string, unknown> = {}) => ({ id: uuid(1), verdict: "spam", spam_score: 95, ai_score: 3, reason: "Foto yang sama.", checked_at: "2027-01-06T10:00:09+07:00", decision: null, decided_by: null, decided_at: null, ...extra });
+  const post = async () => {
+    const { content, people: rows } = await loadPemantau();
+    const row = content.find(item => item.key === key)!, total = rows.find(item => item.id === "p1")!.total;
+    const detail = await pemantauPerson("p1");
+    expect(detail.total).toBe(total);
+    return { points: row.points, held: row.held, check: row.check, total, details: detail.lines.map(line => line.detail) };
+  };
+
+  it("shows the verdict with its scores and reason, and how many points are held", async () => {
+    state.rows.mw_post_checks = [check()];
+    await withdrawPhotoPoints(uuid(1), "spam");
+    expect(await post()).toMatchObject({ points: 0, held: 55, check: { verdict: "spam", spam: 95, ai: 3, reason: "Foto yang sama.", at: "2027-01-06T10:00:09+07:00" }, details: expect.arrayContaining(["Ditahan, terdeteksi spam: Terima kasih"]) });
+    expect((await pointHistory("p1")).rows.filter(row => row.withdrawn).map(row => [row.points, row.withdrawn])).toEqual([[-20, "spam"], [-35, "spam"]]);
+  });
+
+  it("gives the points back exactly as they were when the panitia call it fine, and says who did", async () => {
+    seen.actor = "p4";
+    const before = (await post()).total;
+    state.rows.mw_post_checks = [check()];
+    await withdrawPhotoPoints(uuid(1), "spam");
+    await judgePemantau({ key, as: "wajar" });
+    const after = await post();
+    expect(after).toMatchObject({ total: before, points: 55, check: { verdict: "spam", decision: { as: "wajar", by: "Contoh Empat" } } });
+    expect(after.held).toBeUndefined();
+  });
+
+  it("lets the panitia hold a post the AI let pass or never saw, and change the reason", async () => {
+    await judgePemantau({ key, as: "ai" });
+    expect(await post()).toMatchObject({ points: 0, held: 55, check: { decision: { as: "ai", by: null } } });
+    await judgePemantau({ key, as: "spam" });
+    expect((await pointHistory("p1")).rows.filter(row => row.withdrawn).map(row => row.withdrawn)).toEqual(["spam", "spam"]);
+  });
+
+  it("does not pay for a spam post that was hidden and is shown again", async () => {
+    await judgePemantau({ key, as: "spam" });
+    await decidePemantau({ key, action: "sembunyikan", from: "tampil", reason: null, note: "" });
+    state.rows.mw_photos[0].status = "disembunyikan";
+    await expect(judgePemantau({ key, as: "wajar" })).rejects.toMatchObject({ status: 409 });
+    await decidePemantau({ key, action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
+    state.rows.mw_photos[0].status = "tampil";
+    expect(await post()).toMatchObject({ points: 0, held: 55 });
+  });
+
+  it("changes no points before the migration, or for a photo that is gone", async () => {
+    state.errors.mw_post_checks = { code: "PGRST205", message: "Could not find the table 'public.mw_post_checks'" };
+    const quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(judgePemantau({ key, as: "spam" })).rejects.toMatchObject({ status: 503 });
+    quiet.mockRestore();
+    expect(await post()).toMatchObject({ points: 55 });
+    expect((await loadPemantau()).missing).toEqual([]);
+    await expect(judgePemantau({ key: `foto:${uuid(77)}`, as: "spam" })).rejects.toMatchObject({ status: 404 });
   });
 });
 

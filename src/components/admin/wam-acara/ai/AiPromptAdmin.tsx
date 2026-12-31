@@ -20,8 +20,12 @@ const DEFAULT_PROMPTS: AiPromptConfig[] = AI_PROMPT_TASKS.map(key => DEFAULT_AI_
 const TEXT_TASKS: readonly AiPromptTask[] = ["momen_gratitude", "tanya_wam"];
 const THRESHOLD_HINT: Partial<Record<AiPromptTask, string>> = {
   momen_gratitude: "Skor dari ambang tinjauan ke atas memberi bonus gratitude. Ambang lolos otomatis tidak dipakai. Besar bonus diatur di Misi, Pengaturan, Aturan poin.",
+  momen_kualitas: "Tiap posting Timeline yang baru dinilai sekali. Skor ragu tetap mendapat poin dan hanya ditandai di Pemantau. AI tidak bisa memastikan sebuah foto buatan AI, jadi jangan turunkan ambang tahan terlalu rendah. Matikan centang untuk berhenti menilai.",
   tanya_wam: "Kedua ambang tidak dipakai. Matikan centang untuk menyembunyikan Tanya Moxy di aplikasi. Prompt ini hanya mengatur gaya menjawab.",
 };
+
+const THRESHOLD_LABELS: Partial<Record<AiPromptTask, [string, string]>> = { momen_kualitas: ["Tahan poin mulai dari skor", "Tandai ragu mulai dari skor"] };
+const DEFAULT_LABELS = ["Ambang lolos otomatis (%)", "Ambang masuk tinjauan panitia (%)"] as const;
 
 export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = false, children }: {
   initial?: AiPromptConfig[];
@@ -83,8 +87,8 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
       if (preview || !testFile) {
         await new Promise(resolve => setTimeout(resolve, 350));
         setTestResult({
-          putusan: "lolos",
-          skor: Math.max(activeCfg.autoPassPct, 90),
+          putusan: testTask === "momen_kualitas" ? "Berkualitas" : "lolos",
+          skor: testTask === "momen_kualitas" ? 5 : Math.max(activeCfg.autoPassPct, 90),
           alasan: ["Simulasi pratinjau: objek utama terlihat sesuai deskripsi tugas."],
         });
         return;
@@ -151,7 +155,7 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
           </div>
           <div className={css.formGrid}>
             <label className={css.field}>
-              Ambang lolos otomatis (%)
+              {(THRESHOLD_LABELS[item.taskKey] ?? DEFAULT_LABELS)[0]}
               <input
                 type="number"
                 className={css.input}
@@ -162,7 +166,7 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
               />
             </label>
             <label className={css.field}>
-              Ambang masuk tinjauan panitia (%)
+              {(THRESHOLD_LABELS[item.taskKey] ?? DEFAULT_LABELS)[1]}
               <input
                 type="number"
                 className={css.input}
@@ -203,12 +207,12 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
         <div className={css.formGrid}>
           <label className={css.field}>
             Jenis verifikasi
-            <select className={css.select} value={testTask} onChange={e => setTestTask(e.target.value as AiPromptTask)}>
+            <select className={css.select} value={testTask} onChange={e => { const task = e.target.value as AiPromptTask; setTestTask(task); setTestResult(null); setTestTitle(task === "momen_kualitas" ? "" : "Foto bersama di depan papan Jatim Park 1"); }}>
               {configs.filter(c => !TEXT_TASKS.includes(c.taskKey)).map(c => <option key={c.taskKey} value={c.taskKey}>{c.label}</option>)}
             </select>
           </label>
           <label className={css.field}>
-            Contoh instruksi misi / wahana
+            {testTask === "momen_kualitas" ? "Caption posting (boleh kosong)" : "Contoh instruksi misi / wahana"}
             <input className={css.input} value={testTitle} onChange={e => setTestTitle(e.target.value)} />
           </label>
         </div>
@@ -228,10 +232,10 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
         {testResult && (
           <div className={css.editPanel}>
             <div className={css.actionRow}>
-              <span className={testResult.putusan === "lolos" ? css.pillOk : css.pillWarn}>
+              <span className={testResult.putusan === "lolos" || testResult.putusan === "Berkualitas" ? css.pillOk : css.pillWarn}>
                 Putusan: {testResult.putusan}
               </span>
-              <strong>Skor keyakinan: {testResult.skor}%</strong>
+              <strong>{testTask === "momen_kualitas" ? `Skor tertinggi: ${testResult.skor}` : `Skor keyakinan: ${testResult.skor}%`}</strong>
             </div>
             <p className={css.cardSub}>{testResult.alasan.join(" · ")}</p>
           </div>

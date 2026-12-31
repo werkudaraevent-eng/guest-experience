@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { commentBodySchema, COMMENTS_PER_10_MINUTES } from "@/lib/main-wam/momen/filters";
+import { commentBodySchema, COMMENTS_PER_10_MINUTES, COMMENTS_TOO_OFTEN } from "@/lib/main-wam/momen/filters";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 import { addPhotoComment, personLimit, photoComments } from "@/lib/server/main-wam/momen/feed";
@@ -23,7 +23,7 @@ export function POST(request: Request, { params }: Params) {
     checkOrigin(request);
     const id = validate(z.uuid(), (await params).id);
     const input = validate(commentBodySchema, await readJson(request, 4_000));
-    await personLimit("mw-foto-komentar", viewer.id, COMMENTS_PER_10_MINUTES);
+    await personLimit("mw-foto-komentar", viewer.id, COMMENTS_PER_10_MINUTES, 600, COMMENTS_TOO_OFTEN);
     return success(await addPhotoComment(viewer, id, input), "Komentar terkirim.");
   });
 }

@@ -15,6 +15,8 @@ const SHARE = 26;
 const ROWS: PointHistoryRow[] = [
   { id: "p1", kind: "gratitude", points: 35, label: "Gratitude di status Momen", at: "2027-01-05T15:24:00+07:00" },
   { id: "p2", kind: "momen", points: 20, label: "Posting Momen", at: "2027-01-05T15:22:00+07:00" },
+  { id: "p9", kind: "momen", points: -20, label: "Posting Momen", at: "2027-01-05T15:05:00+07:00", withdrawn: "spam" },
+  { id: "p8", kind: "momen", points: 20, label: "Posting Momen", at: "2027-01-05T15:05:00+07:00" },
   { id: "p6", kind: "interaksi", points: 16, label: "Reaksi dan komentar", at: "2027-01-05T14:40:00+07:00" },
   { id: "p7", kind: "instan", points: 5, label: "Posting Instan", at: "2027-01-05T14:10:00+07:00" },
   { id: "p3", kind: "misi", points: 50, label: "Foto bersama tim di Alun-alun Batu", at: "2027-01-05T13:10:00+07:00" },

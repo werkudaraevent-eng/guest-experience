@@ -1,12 +1,17 @@
 import { z } from "zod";
+import type { HeldVerdict } from "./kualitas";
 
 /*
  * Points for activities (owner, 23 Dec 2026; migration 202612230002). Set in Admin WAM 2026, with defaults:
  *   Momen      20 points per post; after a post that earned points the next one earns again only after
  *              the pause (60 minutes). No daily cap.
  *   Gratitude  the AI reads the post's status: when it holds gratitude, a bonus between min and max (10 to 50)
- *              on top of the post's own points. A post without gratitude keeps its post points. The third post of one
- *              person within a minute, and each one after it, gets no bonus and the AI is not asked (owner, 30 Dec 2026).
+ *              on top of the post's own points. A post without gratitude keeps its post points. After a bonus the
+ *              next one comes only after the same pause as Momen, counted on its own (owner, 31 Dec 2026). The third
+ *              post of one person within ten minutes, and each one after it, gets no bonus and the AI is not asked
+ *              (owner, 30 Dec 2026: a minute; 31 Dec 2026: ten).
+ *   Kualitas   a Timeline post the AI or panitia find to be spam or AI-made stays up but earns none of the above, and
+ *              leaves the pauses as they were (owner, 31 Dec 2026; kualitas.ts).
  *   Karbon     30 points once, when anything in the Jejak karbon calculator is filled (it need not be complete).
  *   Interaksi  small points for a reaction (2) and for the first comment on each photo (5), someone else's photos only,
  *              together at most 30 a day in WIB (owner, 27 Dec 2026; migration 202612270020, which works them out).
@@ -89,7 +94,14 @@ export function momenEarns(lastEarnedAt: string | null, now: Date, rules: PointR
   return !Number.isFinite(last) || now.getTime() - last >= rules.momenCooldownMin * 60_000;
 }
 
-/** When the next post earns points again (null: now). */
+/** May this person get a gratitude bonus now? Only when the pause (the posts' own) since their last bonus has passed. */
+export function gratitudeEarns(lastBonusAt: string | null, now: Date, rules: PointRules): boolean {
+  if (rules.gratitudeMax <= 0) return false;
+  const next = momenNextAt(lastBonusAt, rules);
+  return !next || now.getTime() >= next.getTime();
+}
+
+/** When the pause since `lastEarnedAt` ends: the next post earns points again, or may get a bonus again (null: now). */
 export function momenNextAt(lastEarnedAt: string | null, rules: PointRules): Date | null {
   if (!lastEarnedAt || rules.momenCooldownMin <= 0) return null;
   const last = Date.parse(lastEarnedAt);
@@ -107,9 +119,9 @@ export function gratitudePoints(score: number, rules: PointRules, threshold = 50
 }
 
 export const GRATITUDE_BURST_POSTS = 3;
-export const GRATITUDE_BURST_MS = 60_000;
+export const GRATITUDE_BURST_MS = 10 * 60_000;
 
-/** Whether this post is the person's third or later within a minute, by when each was kept (its own time is among `times`). */
+/** Whether this post is the person's third or later within ten minutes, by when each was kept (its own time is among `times`). */
 export function gratitudeBurst(own: string, times: readonly string[]): boolean {
   const at = Date.parse(own);
   if (!Number.isFinite(at)) return false;
@@ -127,17 +139,22 @@ export type PointParts = { mandiri: number; share: number; momen: number; karbon
 export const NO_POINT_PARTS: PointParts = { mandiri: 0, share: 0, momen: 0, karbon: 0, manual: 0 };
 
 /** One row of the history in Rincian poin. */
-export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned: panitia hid or deleted it. */ withdrawn?: Withdrawal };
+export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned: hidden or deleted by panitia, or found to be spam or AI-made. */ withdrawn?: Withdrawal };
 
 /*
  * A post hidden by panitia gives no points (owner, 31 Dec 2026). What it earned stays in the ledger and a second entry of
  * the same kind takes it back, so every sum is right and Tampilkan lagi only has to remove that entry (the gratitude
  * bonus is the AI's and cannot be worked out again). Deleted by panitia, both stay as the record: the uploader gets no
- * notification, Rincian poin says what happened (owner, 31 Dec 2026). `ref` of the second entry: this prefix and the
- * photo's id; `note`: one of WITHDRAWAL_NOTES.
+ * notification, Rincian poin says what happened (owner, 31 Dec 2026). A post that is spam or AI-made stays up and loses
+ * its points the same way (kualitas.ts). `ref` of the second entry: this prefix and the photo's id; `note`: one of
+ * WITHDRAWAL_NOTES.
  */
-export type Withdrawal = "disembunyikan" | "dihapus";
-export const WITHDRAWAL_NOTES: Record<Withdrawal, string> = { disembunyikan: "Postingan disembunyikan panitia", dihapus: "Postingan dihapus panitia" };
+export type Withdrawal = "disembunyikan" | "dihapus" | HeldVerdict;
+export const WITHDRAWAL_NOTES: Record<Withdrawal, string> = { disembunyikan: "Postingan disembunyikan panitia", dihapus: "Postingan dihapus panitia", spam: "Terdeteksi sebagai spam", ai: "Terdeteksi buatan AI" };
+/** Why an entry takes back, by its note; an unknown note reads as hidden. */
+export const withdrawalOf = (note: string | null | undefined): Withdrawal => (Object.keys(WITHDRAWAL_NOTES) as Withdrawal[]).find(why => WITHDRAWAL_NOTES[why] === note) ?? "disembunyikan";
+/** The notes of points held for what the post is, not because panitia took it down. */
+export const HELD_NOTES = [WITHDRAWAL_NOTES.spam, WITHDRAWAL_NOTES.ai];
 const WITHDRAWN = "ditarik:";
 export const withdrawnRef = (photoId: string) => `${WITHDRAWN}${photoId}`;
 export const isWithdrawn = (ref: string | null | undefined) => !!ref?.startsWith(WITHDRAWN);

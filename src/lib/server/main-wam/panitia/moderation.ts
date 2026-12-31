@@ -15,7 +15,7 @@ import type { MainWamContext } from "../gate";
 import type { MainWamViewer } from "@/lib/main-wam/types";
 import { trySendMainWamNote } from "../notes";
 import { mainWamPeople } from "../people";
-import { revokePhotoPoints, withdrawPhotoPoints } from "../poin";
+import { returnPhotoPoints, revokePhotoPoints, withdrawPhotoPoints } from "../poin";
 import { db } from "./common";
 import { commentModeration, waitingComments } from "./moderation-comments";
 import { waitingUpdate } from "./rundown";
@@ -148,7 +148,7 @@ async function afterDecision(id: string, input: ModerateInput, owner: string | n
     if (!(await withdrawPhotoPoints(id, "dihapus"))) await revokePhotoPoints(id);
     return;
   }
-  const settled = await withdrawPhotoPoints(id, input.action === "sembunyikan" ? "disembunyikan" : null);
+  const settled = await (input.action === "sembunyikan" ? withdrawPhotoPoints(id, "disembunyikan") : returnPhotoPoints(id, "tampil"));
   // Only what reports had hidden: the uploader was told of that then.
   if (owner && input.action === "tampilkan" && input.from === "ditinjau") {
     await trySendMainWamNote({ kind: "momen", title: "Momen", body: SHOWN_AGAIN_NOTICE, to: { people: [owner], label: "Pengunggah" }, link: mainWamPath.moments({ foto: id }), by });

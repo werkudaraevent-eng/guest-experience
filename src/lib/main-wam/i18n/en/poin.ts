@@ -40,6 +40,9 @@ export const enPoin = {
   "poin.kind.instan": "Instant post",
   "poin.withdrawn.disembunyikan": "Post hidden by the committee",
   "poin.withdrawn.dihapus": "Post deleted by the committee",
+  "poin.withdrawn.spam": "Points held, read as spam",
+  "poin.withdrawn.ai": "Points held, read as AI-made",
+  "poin.withdrawn.wrong": "Wrong? Tell the committee.",
 
   "poin.hint.momen": "+{n} points per post · a bonus of up to +{max} when your status shows gratitude",
   "poin.hint.momenOnly": "+{n} points per post",

@@ -4,6 +4,8 @@ import { requireActionApi } from "@/lib/server/main-wam/gate";
 import { confirmUpload } from "@/lib/server/main-wam/momen/upload";
 
 export const dynamic = "force-dynamic";
+/** The AI reads the kept post after the answer (poin.ts). */
+export const maxDuration = 60;
 
 /** POST {…the same as unggah, token}: the three files are in storage; check their bytes and keep the photo. */
 export async function POST(request: Request) {
