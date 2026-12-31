@@ -1429,3 +1429,12 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 
 - **Jawaban AI**: jatahnya 1.000 token (dulu 120, termasuk "berpikir" model), dan skornya tetap terbaca walau alasannya terpotong. Jawaban tanpa skor dan skor di bawah batas dicatat di log server (`[poin] rasa syukur`), tanpa isi statusnya.
 - **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 1 menit tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
+
+## Pemantau: semua konten dan poin dalam tabel (31 Des 2026, permintaan pemilik)
+
+- **Letak**: Admin WAM 2026, Ikhtisar, **Pemantau** (`/admin/wam2026/pemantau`, kunci bagian `pemantau`). Hanya membaca: menyembunyikan, mengesahkan, dan memberi poin tetap di halamannya masing-masing.
+- **Poin peserta**: satu baris per orang, total poin pribadi dan asalnya (`POINT_PARTS`). Angkanya dari `countPoints` (`src/lib/main-wam/poin-hitung.ts`), hitungan yang sama dengan halaman Misi dan Rincian poin di HP. Mengetuk baris membuka setiap catatan poin orang itu; jumlah barisnya sama dengan totalnya. Yang masuk ke kelompok (misi kelompok, BNS, Jatim Park, game di kereta) ada di tabel "Untuk tim" dan tidak ikut total pribadi.
+- **Semua konten**: Timeline, Instan, komentar, bukti misi, foto BNS dan Jatim Park (termasuk di luar daftar), dengan status dan poinnya. Komentar tertulis "Per hari", karena poinnya dihitung sekali per hari bersama reaksi. Foto tim yang kotak atau wahananya sama hanya dihitung sekali, seperti di Klasemen. Selama mode latihan, foto game tertulis "Latihan".
+- **Tidak ada di sini**: isi vote, nilai Karaoke, dan jawaban Silent Meeting (rahasia); berkas AI Lab dan lembar The Pasar Loop (milik tim, ada di layarnya sendiri).
+- **Dibaca per 1.000 baris** sampai habis (`readAllPages`). Poin yang gagal dibaca menggagalkan halaman, bukan tampil 0; jenis konten yang gagal dibaca disebut di atas tabel. Data dibaca ulang lewat Muat ulang, atau saat kembali ke halaman sesudah lebih dari 1 menit; tidak ada penanya berkala.
+- **API** (`/api/admin/wam2026/pemantau`, `/orang/{id}`, `/foto`, `/foto/{key}`), semuanya `requireApiAdmin()`. Foto dibuka lewat alamat R2 berumur pendek, paling banyak 60 per permintaan. Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/admin/pemantau` (`?isi=kosong`).

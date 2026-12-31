@@ -1008,6 +1008,8 @@ const MAIN_WAM_ADMIN = "/admin/wam2026";
 export const mainWamAdminPath = {
   /** Ringkasan: where Main WAM stands, and a way into every part. */
   home: MAIN_WAM_ADMIN,
+  /** Pemantau (31 Dec 2026): everyone's points and everything people sent, as tables. */
+  monitor: `${MAIN_WAM_ADMIN}/pemantau`,
   /** The WAM event's committee (pw_event_staff), apart from Pra WAM's. */
   committee: `${MAIN_WAM_ADMIN}/panitia`,
   /** Mode acara, penguji, modul on/off, tema (fondasi). */
@@ -1071,6 +1073,14 @@ export const mainWamAdminApi = {
   tester: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/penguji/${enc(employeeId)}`,
   /** GET: what Reset hasil uji would clear; POST: clear it (mode uji only). */
   testReset: `${MAIN_WAM_ADMIN_API}/reset-uji`,
+  /** GET: Pemantau's two tables. */
+  monitor: `${MAIN_WAM_ADMIN_API}/pemantau`,
+  /** GET: every point of one person. */
+  monitorPerson: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/pemantau/orang/${enc(employeeId)}`,
+  /** GET: small pictures of the rows on screen, by their keys ("foto:<id>"). */
+  monitorThumbs: (...keys: string[]) => `${MAIN_WAM_ADMIN_API}/pemantau/foto?${keys.map(key => `item=${enc(key)}`).join("&")}`,
+  /** GET: one picture in full (a redirect to storage). */
+  monitorPhoto: (key: string) => `${MAIN_WAM_ADMIN_API}/pemantau/foto/${enc(key)}`,
   /** POST {slot, mime, size}: an upload address for one KV image. */
   themeImageStart: `${MAIN_WAM_ADMIN_API}/tema/unggah`,
   /** POST {slot, key, token, mime, size}: the image is uploaded; check it and use it. */

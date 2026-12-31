@@ -1,0 +1,172 @@
+import type { ConsoleTone } from "@/components/console/types";
+import { FREE_MAX, FREE_POINTS } from "../foto-bebas";
+import type { PersonPoints } from "../poin-hitung";
+
+/*
+ * Admin WAM 2026 → Pemantau (owner, 31 Dec 2026: watch all content and points, and each peserta's points in detail, as
+ * tables). Two tables: the points per person, and everything people sent. Read only. Pure: shared by the server, the
+ * page and the tests.
+ *   - Personal points are countPoints' (poin-hitung.ts), the same number as Rincian poin on the phone.
+ *   - What a kelompok earns together (Misi kelompok, BNS, Jatim Park) is marked "tim": it is not in a person's total.
+ *   - Votes, scores and Silent Meeting's answers are secret and are never read here.
+ */
+
+/** Where a person's points come from, in the order of the columns; together they are the total. */
+export const POINT_PARTS = [
+  { key: "misi", label: "Misi mandiri" },
+  { key: "share", label: "Misi kelompok" },
+  { key: "momen", label: "Timeline" },
+  { key: "gratitude", label: "Syukur" },
+  { key: "instan", label: "Instan" },
+  { key: "interaksi", label: "Reaksi, komentar" },
+  { key: "karbon", label: "Jejak karbon" },
+  { key: "manual", label: "Dari panitia" },
+] as const;
+export type PointPart = (typeof POINT_PARTS)[number]["key"];
+export type PartPoints = Record<PointPart, number>;
+
+export function partsOf(sum: PersonPoints | undefined): PartPoints {
+  return Object.fromEntries(POINT_PARTS.map(({ key }) => [key, (key === "share" ? sum?.groupShare : sum?.kinds[key]) ?? 0])) as PartPoints;
+}
+
+export type PersonRow = {
+  id: string; name: string; department: string; groupId: string | null; group: string | null;
+  total: number; parts: PartPoints;
+  /** How many things they sent (rows of the other table). */
+  content: number;
+  /** When they last sent something or got points; null: never. */
+  lastAt: string | null;
+};
+
+export const CONTENT_KINDS = ["timeline", "instan", "komentar", "misi", "bns", "jatim"] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+export const contentKindLabels: Record<ContentKind, string> = { timeline: "Timeline", instan: "Instan", komentar: "Komentar", misi: "Bukti misi", bns: "BNS", jatim: "Jatim Park" };
+
+export const CONTENT_STATES = ["tampil", "menunggu", "ditolak", "disembunyikan"] as const;
+export type ContentState = (typeof CONTENT_STATES)[number];
+export const contentStateLabels: Record<ContentState, string> = { tampil: "Tampil atau sah", menunggu: "Menunggu ditinjau", ditolak: "Ditolak", disembunyikan: "Disembunyikan" };
+
+export type ContentRow = {
+  /** Where it is stored and its id: "foto:<uuid>". Also what its picture is asked for with. */
+  key: string;
+  kind: ContentKind; personId: string; person: string; groupId: string | null; group: string | null;
+  /** The mission, the ride or the square; empty for a post. */
+  title: string;
+  /** What the person wrote. */
+  text: string;
+  at: string; state: ContentState; photo: boolean;
+  /** null: a comment, whose points are counted per day. */
+  points: number | null;
+  /** How much of `points` is the gratitude bonus. */
+  bonus?: number;
+  /** For the kelompok, not in the person's own total. */
+  team?: boolean;
+  /** Sent while the game was in practice: it counts for nothing. */
+  practice?: boolean;
+};
+
+/** Which picture a key stands for. */
+export const PHOTO_SOURCES = ["foto", "misi", "bns", "jatim", "bebas"] as const;
+export type PhotoSource = (typeof PHOTO_SOURCES)[number];
+const KEY = /^(foto|misi|bns|jatim|bebas):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+export function parsePhotoKey(key: string): { source: PhotoSource; id: string } | null {
+  const match = KEY.exec(key);
+  return match ? { source: match[1] as PhotoSource, id: match[2].toLowerCase() } : null;
+}
+
+export type PemantauData = {
+  at: string;
+  people: PersonRow[];
+  content: ContentRow[];
+  groups: { id: string; name: string }[];
+  /** What could not be read just now, in words; the rest is complete. */
+  missing: string[];
+};
+
+/** One line of a person's points. `at` null: worked out, not an entry of its own (the share of Misi kelompok). */
+export type PointLine = { id: string; at: string | null; source: string; detail: string; points: number; photoKey: string | null };
+/** A level of a game in the train: for the kelompok, as the average of its members. */
+export type GameLine = { id: string; at: string; game: string; detail: string; points: number; practice: boolean };
+export type PersonDetail = { lines: PointLine[]; total: number; games: GameLine[] };
+
+/* ── What a piece of content is worth ─────────────────────────────────────────────────────────── */
+
+type TeamItem = { key: string; group: string | null; /** The square, ride or mission. */ of: string; points: number; sah: boolean; at: string };
+/**
+ * Points for a kelompok, per item: once per square, ride or mission, to the best (then the first) of its approved ones, as
+ * the Klasemen counts them. Everything else is 0.
+ */
+export function onceEach(items: readonly TeamItem[]): Map<string, number> {
+  const best = new Map<string, TeamItem>();
+  for (const item of items) {
+    if (!item.sah || !item.group) continue;
+    const slot = `${item.group}|${item.of}`;
+    const kept = best.get(slot);
+    if (!kept || item.points > kept.points || (item.points === kept.points && item.at < kept.at)) best.set(slot, item);
+  }
+  return new Map([...best.values()].map(item => [item.key, item.points]));
+}
+
+/** Rides outside the list: FREE_POINTS each, at most FREE_MAX per kelompok and place (freePoints), the earliest first. */
+export function freeEach(items: readonly { key: string; group: string; venue: string; ride: string; sah: boolean; at: string }[]): Map<string, number> {
+  const seen = new Map<string, Set<string>>();
+  const out = new Map<string, number>();
+  for (const item of [...items].sort((a, b) => a.at.localeCompare(b.at))) {
+    if (!item.sah) continue;
+    const slot = `${item.group}|${item.venue}`;
+    const rides = seen.get(slot) ?? new Set<string>();
+    if (rides.has(item.ride) || rides.size >= FREE_MAX) continue;
+    seen.set(slot, rides.add(item.ride));
+    out.set(item.key, FREE_POINTS);
+  }
+  return out;
+}
+
+/* ── Filtering and sorting ────────────────────────────────────────────────────────────────────── */
+
+/** Every word of the search is somewhere in the texts. */
+export function matches(query: string, ...texts: (string | null)[]): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = texts.join(" ").toLowerCase();
+  return words.every(word => all.includes(word));
+}
+
+/** "semua", "tanpa" (no kelompok), or a kelompok's id. */
+export const inGroup = (choice: string, groupId: string | null) => choice === "semua" || (choice === "tanpa" ? !groupId : groupId === choice);
+
+export type PersonSort = "nama" | "kelompok" | "total" | "konten" | "terakhir" | PointPart;
+export type Direction = "naik" | "turun";
+/** Names start at A, numbers and times at the highest. */
+export const firstDirection = (key: PersonSort): Direction => (key === "nama" || key === "kelompok" ? "naik" : "turun");
+
+export function sortPeople(rows: readonly PersonRow[], key: PersonSort, direction: Direction): PersonRow[] {
+  const sign = direction === "naik" ? 1 : -1;
+  const byName = (a: PersonRow, b: PersonRow) => a.name.localeCompare(b.name, "id");
+  const compare = (a: PersonRow, b: PersonRow): number => {
+    switch (key) {
+      case "nama": return sign * byName(a, b);
+      // Without a kelompok always last.
+      case "kelompok": return a.group && b.group ? sign * a.group.localeCompare(b.group, "id", { numeric: true }) : Number(!a.group) - Number(!b.group);
+      case "terakhir": return sign * (a.lastAt ?? "").localeCompare(b.lastAt ?? "");
+      case "konten": return sign * (a.content - b.content);
+      case "total": return sign * (a.total - b.total);
+      default: return sign * (a.parts[key] - b.parts[key]);
+    }
+  };
+  return [...rows].sort((a, b) => compare(a, b) || byName(a, b));
+}
+
+export type ContentFilter = { kind: ContentKind | "semua"; state: ContentState | "semua"; group: string; query: string };
+export const filterContent = (rows: readonly ContentRow[], filter: ContentFilter): ContentRow[] => rows.filter(row =>
+  (filter.kind === "semua" || row.kind === filter.kind) && (filter.state === "semua" || row.state === filter.state)
+  && inGroup(filter.group, row.groupId) && matches(filter.query, row.person, row.title, row.text));
+
+/** The status in a cell, with the word its own screen uses. */
+export function stateCell(row: Pick<ContentRow, "kind" | "state">): { label: string; tone: ConsoleTone } {
+  if (row.state === "menunggu") return { label: "Menunggu", tone: "warn" };
+  if (row.state === "disembunyikan") return { label: "Disembunyikan", tone: "bad" };
+  if (row.state === "ditolak") return { label: "Ditolak", tone: "bad" };
+  return { label: row.kind === "misi" ? "Disetujui" : row.kind === "bns" || row.kind === "jatim" ? "Sah" : "Tampil", tone: "ok" };
+}
+
+export const pointText = (points: number) => `${points > 0 ? "+" : ""}${points.toLocaleString("id-ID")}`;

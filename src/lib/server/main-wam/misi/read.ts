@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { demoSample } from "@/lib/main-wam/demo-sample";
-import { groupPointsOf, groupShares, missionItems, summarize, withGroupProofs, type MisiView, type MissionSummary } from "@/lib/main-wam/misi/missions";
+import { groupPointsOf, missionItems, summarize, withGroupProofs, type MisiView, type MissionSummary } from "@/lib/main-wam/misi/missions";
+import { countPoints, type LedgerEntry, type PersonPoints } from "@/lib/main-wam/poin-hitung";
 import { myPlace, rankPeople, type RankPerson, type RankRow } from "@/lib/main-wam/misi/rank";
 import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow, MISSION_COLUMNS, MISSION_COLUMNS_BASE, MISSION_COLUMNS_RULES, MISSION_COLUMNS_SCOPE, MISSION_COLUMNS_SCOPE_NO_DETECT, missionFromRow, SETTINGS_COLUMNS, settingsFromRow } from "@/lib/main-wam/misi/rows";
 import { sampleBoard, sampleCompletions, sampleFromPhotos, sampleMissions, sampleTaggedIn } from "@/lib/main-wam/misi/sample";
@@ -87,50 +88,25 @@ export async function groupmateCompletions(groupId: string, viewerId: string, mi
   return ((data ?? []) as unknown as Record<string, unknown>[]).map(row => completionFromRow(row));
 }
 
-/** One person's points: all personal points, missions done, and the points of those Misi mandiri. */
-export type PersonPoints = { points: number; missions: number; misiPoints: number; groupShare: number };
-
-/**
- * Personal points and missions done per person: the ledger's sum, without the Misi kelompok rows,
- * plus the person's even share of their kelompok's Misi kelompok points (groupShares). The groupmate
- * who sent the proof gets the same share as everyone else in the kelompok.
- */
+/** Personal points and missions done per person (countPoints), from the whole ledger. */
 export async function pointTotals(): Promise<Read<Map<string, PersonPoints>>> {
-  const out = new Map<string, PersonPoints>();
-  const early = notConfigured(out);
+  const none = new Map<string, PersonPoints>();
+  const early = notConfigured(none);
   if (early) return early;
   const missions = await allMissions();
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
-  // Read beside the ledger, not after it; it never rejects (a failure is in `error`).
+  // Read beside the ledger, not after it; it never rejects (a failure is in `error`, and leaves the shares out).
   const membersRead = shared.size ? Promise.resolve(db().from("mw_group_members").select("employee_id,group_id").limit(5000)) : null;
-  const sharedEntries: { employeeId: string; points: number; missionId: string | null }[] = [];
+  const entries: LedgerEntry[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db().from("mw_point_entries").select("id,employee_id,points,kind,mission_id").order("id").range(from, from + 999);
-    const failed = settle(error, out);
+    const failed = settle(error, none);
     if (failed) return failed;
-    for (const row of (data ?? []) as { employee_id: string; points: number; kind: string; mission_id: string | null }[]) {
-      if (row.mission_id && shared.has(row.mission_id)) { sharedEntries.push({ employeeId: row.employee_id, points: row.points ?? 0, missionId: row.mission_id }); continue; }
-      const sum = out.get(row.employee_id) ?? { points: 0, missions: 0, misiPoints: 0, groupShare: 0 };
-      sum.points += row.points ?? 0;
-      if (row.kind === "misi") { sum.missions += 1; sum.misiPoints += row.points ?? 0; }
-      out.set(row.employee_id, sum);
-    }
+    for (const row of (data ?? []) as { employee_id: string; points: number | null; kind: string; mission_id: string | null }[]) entries.push({ employeeId: row.employee_id, points: row.points ?? 0, kind: row.kind, missionId: row.mission_id });
     if ((data?.length ?? 0) < 1000) break;
   }
-  // A Misi kelompok reaches the members' personal points as an even share of the kelompok's sum.
-  if (sharedEntries.length && membersRead) {
-    const members = await membersRead;
-    if (!members.error) {
-      const list = ((members.data ?? []) as { employee_id: string; group_id: string }[]).map(row => ({ employeeId: row.employee_id, groupId: row.group_id }));
-      for (const [id, share] of groupShares(sharedEntries, shared, list)) {
-        const sum = out.get(id) ?? { points: 0, missions: 0, misiPoints: 0, groupShare: 0 };
-        sum.points += share;
-        sum.groupShare += share;
-        out.set(id, sum);
-      }
-    }
-  }
-  return { data: out, migrated: true };
+  const members = ((await membersRead)?.data ?? []) as { employee_id: string; group_id: string }[];
+  return { data: countPoints(entries, shared, members.map(row => ({ employeeId: row.employee_id, groupId: row.group_id }))), migrated: true };
 }
 
 /** Everyone of the event, with their points: the Peringkat's people (BOD are not ranked, KONTRAK §3). */
