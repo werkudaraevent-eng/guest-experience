@@ -7,7 +7,7 @@ import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVote
 import type { PracticeGame, Practices } from "@/lib/main-wam/latihan";
 import { MANUAL_REASON, olympicsRows } from "@/lib/main-wam/nilai";
 import { isWorkshop } from "@/lib/main-wam/spill";
-import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { EMPTY_SCORES, OWN_SOURCES, teamAverage, type DetailedStanding, type GroupDetail, type GroupScores, type GroupStanding, type OwnSource } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { readAllPages } from "../postgrest";
 import { sharedRead } from "../shared-read";
@@ -47,10 +47,11 @@ import { voteStandings } from "./vote";
  */
 
 const db = () => createPrivilegedClient();
+type GtsRow = { group_id: string | null; employee_id: string; points: number | null };
 type EntryRow = { employee_id: string; points: number | null; kind: string; mission_id: string | null };
 
 /** `missed` is called when a read failed and counted as 0. A table that waits for its migration is not a failure: it is empty. */
-async function standingsUncached(room: boolean, missed: () => void = () => {}, withPractice = false): Promise<GroupStanding[]> {
+async function standingsUncached(room: boolean, missed: () => void = () => {}, withPractice = false): Promise<DetailedStanding[]> {
   // Asked for before anything else is read: what a game holds during its practice is no kelompok's points.
   const practices = withPractice ? {} : readPractices();
   const or = <T,>(value: T) => () => { missed(); return value; };
@@ -69,7 +70,7 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}, w
   const typed = (list: Adjustment[], key: keyof typeof MANUAL_REASON) => list.some(row => row.reason === MANUAL_REASON[key]);
   const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics, announced, freeSah] = await Promise.all([
     mainWamPeople().catch(or(new Map<string, { name: string; department: string }>())),
-    rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
+    rows<GtsRow>(readAllPages<GtsRow>((from, to) => db().from("mw_gts_attempts").select("group_id,employee_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
     rows<{ group_id: string | null; cell_id: string }>(db().from("mw_bingo_submissions").select("group_id,cell_id").eq("status", "sah").limit(20_000)),
     rows<{ id: string; points: number | null }>(db().from("mw_wahana_rides").select("id,points").limit(500)),
@@ -95,9 +96,17 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}, w
   const practice: Practices = await practices;
   const real = <T,>(game: PracticeGame, list: T[]): T[] => (practice[game] ? [] : list);
 
-  const gtsTotals = new Map<string, number>();
-  for (const row of real("guess-the-spot", gts)) if (row.group_id) gtsTotals.set(row.group_id, (gtsTotals.get(row.group_id) ?? 0) + (row.points ?? 0));
-  for (const group of groups) add(group.id, "gts", teamAverage(gtsTotals.get(group.id) ?? 0, group.members.length));
+  // What the members earn alone, per person and added up: the average below and its explanation (GroupDetail) are the same sums.
+  const details = new Map<string, Required<GroupDetail>>(groups.map(group => [group.id, { members: group.members.length, misiTogether: 0, sums: { gts: 0, misi: 0, momen: 0, karbon: 0 }, people: {} }]));
+  const addOwn = (groupId: string | null | undefined, key: OwnSource, employeeId: string, points: number | null) => {
+    const detail = groupId ? details.get(groupId) : undefined;
+    if (!detail || !points) return;
+    detail.sums[key] += points;
+    const person = (detail.people[employeeId] ??= {});
+    person[key] = (person[key] ?? 0) + points;
+  };
+
+  for (const row of real("guess-the-spot", gts)) addOwn(row.group_id, "gts", row.employee_id, row.points);
   const sahCells = new Set(real("night-bingo", bingo).map(row => `${row.group_id}|${row.cell_id}`));
   for (const group of groups) add(group.id, "bingo", bingoTotal(bingoCells.map(cell => ({
     row: Number(cell.row_idx), col: Number(cell.col_idx), points: Number(cell.points ?? 0), status: sahCells.has(`${group.id}|${cell.id}`) ? "sah" as const : "kosong" as const,
@@ -110,18 +119,20 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}, w
 
   // A Misi kelompok counts once per kelompok, in full (its highest entry); what the members earn alone counts as their average.
   const best = new Map<string, number>();
-  const own = { misi: new Map<string, number>(), momen: new Map<string, number>(), karbon: new Map<string, number>() };
-  const addOwn = (sums: Map<string, number>, group: string, points: number | null) => sums.set(group, (sums.get(group) ?? 0) + (points ?? 0));
   for (const row of entries) {
     const group = groupOf.get(row.employee_id);
     if (!group) continue;
     if (row.mission_id && shared.has(row.mission_id)) { const key = `${group}|${row.mission_id}`; best.set(key, Math.max(best.get(key) ?? 0, row.points ?? 0)); continue; }
-    if (row.kind === "misi") addOwn(own.misi, group, row.points);
-    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi" || row.kind === "instan") addOwn(own.momen, group, row.points);
-    else if (row.kind === "karbon") addOwn(own.karbon, group, row.points);
+    if (row.kind === "misi") addOwn(group, "misi", row.employee_id, row.points);
+    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi" || row.kind === "instan") addOwn(group, "momen", row.employee_id, row.points);
+    else if (row.kind === "karbon") addOwn(group, "karbon", row.employee_id, row.points);
   }
-  for (const [key, points] of best) add(key.split("|")[0], "misi", points);
-  for (const group of groups) for (const key of ["misi", "momen", "karbon"] as const) add(group.id, key, teamAverage(own[key].get(group.id) ?? 0, group.members.length));
+  for (const [key, points] of best) {
+    const [group] = key.split("|"), detail = details.get(group);
+    add(group, "misi", points);
+    if (detail) detail.misiTogether += points;
+  }
+  for (const [group, detail] of details) for (const key of OWN_SOURCES) add(group, key, teamAverage(detail.sums[key], detail.members));
 
   // Karaoke Night: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
   const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: karaokeBodWeight(karaokeState?.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
@@ -140,6 +151,7 @@ async function standingsUncached(room: boolean, missed: () => void = () => {}, w
       return { id: member.employeeId, name: person?.name ?? "Peserta", department: person?.department ?? "" };
     }),
     scores: scores.get(group.id) ?? { ...EMPTY_SCORES },
+    detail: details.get(group.id),
   }));
 }
 
@@ -150,7 +162,7 @@ export const liveStandings = cache(() => standingsUncached(false));
 export const practiceStandings = cache(() => standingsUncached(true, undefined, true));
 
 /** The locked scores with the members as they are now. */
-async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupStanding[]> {
+async function lockedStandings(locked: readonly LockedGroup[]): Promise<DetailedStanding[]> {
   const [groups, people] = await Promise.all([
     listGroupsReal().then(({ data }) => data, () => []),
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
@@ -164,8 +176,12 @@ async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupSta
 /** The count the app shows, the same for everyone: about 20 reads, shared for a few seconds (shared-read.ts). One with a failed read in it is not kept. */
 const sharedStandings = sharedRead(() => standingsUncached(true, () => sharedStandings.clear()));
 
-/** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
-export const groupStandings = cache(async (): Promise<GroupStanding[]> => {
+/** groupStandings with how the points came about, per person: only for the Klasemen's own page, which decides who sees whose (never pass it on whole). */
+export const detailedStandings = cache(async (): Promise<DetailedStanding[]> => {
   const { lock } = await awardState();
   return lock ? lockedStandings(lock.snapshot.groups) : sharedStandings();
 });
+
+/** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
+export const groupStandings = cache(async (): Promise<GroupStanding[]> =>
+  (await detailedStandings()).map(({ id, number, name, members, scores }) => ({ id, number, name, members, scores })));

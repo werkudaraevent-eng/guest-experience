@@ -1,6 +1,6 @@
 import { KlasemenScreen } from "@/components/main-wam/peserta/klasemen/KlasemenScreen";
 import { KeepScreen } from "@/components/main-wam/shell";
-import { groupStandings } from "@/lib/server/main-wam/klasemen";
+import { detailedStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { mainWamPeople } from "@/lib/server/main-wam/people";
@@ -14,9 +14,10 @@ export default async function KlasemenPage() {
   const misiCfg = await missionSettings().catch(() => null);
   const revealed = misiCfg?.leaderboardOpen ?? false;
   // Nothing is read while the Klasemen is closed to this person.
-  const groups = revealed || canPeek ? await groupStandings().catch(() => []) : [];
-  // A kelompok row opens its members (owner, 24 Dec 2026): their profile photos, nothing more. The people
-  // map is the one groupStandings already read this request; a failed read leaves the initials.
+  const groups = revealed || canPeek ? await detailedStandings().catch(() => []) : [];
+  // A kelompok row opens where its points come from and its members (owner, 31 Dec 2026), with their profile photos.
+  // Each person's points go to everyone who may open the Klasemen, as in Misi's Peringkat (the same switch). The people
+  // map is the one detailedStandings already read this request; a failed read leaves the initials.
   const people = groups.length ? await mainWamPeople().catch(() => null) : null;
   const photos: Record<string, string> = {};
   for (const group of groups) for (const member of group.members) {
