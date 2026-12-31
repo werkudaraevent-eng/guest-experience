@@ -22,6 +22,8 @@ export const venuePhotoSchema = z.object({
   credit: text(160).nullish().transform(value => value ?? null),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  /** Not shown before this moment: a photo that would give away a question of Guess the Spot. */
+  from: z.iso.datetime({ offset: true }).nullish().transform(value => value ?? null),
 });
 
 /** One group of a venue's page ("Tempat makan"): its rows, each with where it is (the floor), what to know and its price, only as free or paid. */

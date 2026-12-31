@@ -41,8 +41,9 @@ async function photoUrl(key: string): Promise<string | null> {
   return url;
 }
 
-/** A photo whose address cannot be made is left out. */
-const shownPhotos = async (photos: VenueRow["photos"]): Promise<VenuePhoto[]> => (await Promise.all(photos.map(async ({ key, ...photo }) => {
+/** A photo whose time (`from`) has not come, or whose address cannot be made, is left out. */
+const shownPhotos = async (photos: VenueRow["photos"]): Promise<VenuePhoto[]> => (await Promise.all(photos.map(async ({ key, from, ...photo }) => {
+  if (from && Date.parse(from) > Date.now()) return [];
   const src = await photoUrl(key).catch(() => null);
   return src ? [{ src, ...photo }] : [];
 }))).flat();

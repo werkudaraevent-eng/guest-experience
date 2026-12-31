@@ -38,6 +38,18 @@ describe("loadVenues", () => {
     state.r2 = false; answer({ data: [row("stasiun")], error: null });
     expect((await loadVenues())[0].photos).toEqual([]);
   });
+  it("keeps a photo back until its time, without saying that there is one", async () => {
+    const photos = [{ key: "nanti.jpg", caption: "Nanti", width: 4, height: 3, from: "2027-01-05T18:00:00+07:00" }, { key: "kini.jpg", caption: "Kini", width: 4, height: 3 }];
+    answer({ data: [row("masjid", { photos })], error: null });
+    vi.useFakeTimers({ now: new Date("2027-01-05T10:59:00Z"), toFake: ["Date"] });
+    try {
+      const before = await loadVenues();
+      expect(before[0].photos.map(photo => photo.caption)).toEqual(["Kini"]);
+      expect(JSON.stringify(before)).not.toMatch(/nanti|from/i);
+      vi.setSystemTime(new Date("2027-01-05T11:00:00Z")); clearSharedReads();
+      expect((await loadVenues())[0].photos.map(photo => photo.caption)).toEqual(["Nanti", "Kini"]);
+    } finally { vi.useRealTimers(); }
+  });
   it("is empty before the migration and when the database does not answer", async () => {
     answer({ data: null, error: { code: "PGRST205", message: "Could not find the table 'public.mw_venues'" } });
     expect(await loadVenues()).toEqual([]);
