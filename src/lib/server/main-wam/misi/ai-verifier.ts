@@ -79,6 +79,7 @@ export async function runSuperAdminAiVerifier(taskKey: AiPromptTask, input: Veri
   ].filter(Boolean).join("\n");
 
   const answer = await askAssistant({
+    task: taskKey === "tanya_wam" ? "moxy" : taskKey,
     instructions: config.systemPrompt,
     prompt,
     images: [{ data: new URL(url), mediaType: "image/jpeg" }],

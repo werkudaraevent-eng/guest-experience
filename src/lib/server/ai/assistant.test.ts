@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { APICallError } from "ai";
-import { askAssistant, testProvider, type AssistantRequest } from "./assistant";
+import { askAssistant, testProvider, type AssistantRequest, type ModelRequest } from "./assistant";
 import { failureNote } from "./providers";
 import type { AiCredentials } from "./store";
 
 const credentials = (provider: AiCredentials["provider"], model = `${provider}-model`): AiCredentials => ({ provider, apiKey: `key-of-${provider}`, model, effort: "low", baseUrl: "", label: "" });
 const apiError = (statusCode: number) => new APICallError({ message: "boom key-of-anthropic", url: "https://api.example/v1", requestBodyValues: {}, statusCode, responseBody: "{\"error\":\"key-of-anthropic invalid\"}", isRetryable: false });
-const request: AssistantRequest = { instructions: "Baca angka langkah.", prompt: "Berapa langkahnya?" };
+const request: AssistantRequest = { task: "moxy", instructions: "Baca angka langkah.", prompt: "Berapa langkahnya?" };
 let tick = 0;
 const clock = () => (tick += 100);
 
@@ -37,6 +37,19 @@ describe("askAssistant", () => {
     expect(result.attempts[0].note).toMatch(/kosong/);
     expect(result.attempts[0].tokens).toEqual(spent);
   });
+  it("counts every call once, answered or not, and never what was in it", async () => {
+    const record = vi.fn(async () => undefined);
+    const spent = { input: 900, cacheRead: 0, cacheWrite: 0, output: 40 };
+    const both = async () => [credentials("anthropic"), credentials("google")];
+    await askAssistant({ ...request, personId: "orang-1" }, { providers: both, call: async item => { if (item.provider === "anthropic") throw apiError(429); return { text: "ok", tokens: spent }; }, clock, record });
+    await askAssistant({ ...request, task: "night_bingo" }, { providers: both, call: async () => { throw apiError(500); }, clock, record });
+    await askAssistant({ ...request, task: "nilai_nama" }, { providers: async () => [], call: vi.fn(), clock, record });
+    expect(record.mock.calls).toEqual([
+      [{ task: "moxy", personId: "orang-1", answered: true, model: "google-model", tokens: spent }],
+      [{ task: "night_bingo", personId: undefined, answered: false, model: "google-model", tokens: null }],
+      [{ task: "nilai_nama", personId: undefined, answered: false, model: null, tokens: null }],
+    ]);
+  });
 });
 
 describe("failureNote", () => {
@@ -52,14 +65,14 @@ describe("failureNote", () => {
 describe("testProvider", () => {
   const record = vi.fn(async () => undefined);
   it("reports that the model reads photos when it names the colour, and saves the result", async () => {
-    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { expect(req.images).toHaveLength(1); return { text: "Merah" }; });
+    const call = vi.fn(async (_item: AiCredentials, req: ModelRequest) => { expect(req.images).toHaveLength(1); return { text: "Merah" }; });
     const result = await testProvider("anthropic", { credentials: async () => credentials("anthropic"), call, clock, record });
     expect(result.ok).toBe(true);
     expect(result.note).toMatch(/^Tersambung dan bisa membaca gambar · \d,\d dtk$/);
     expect(record).toHaveBeenCalledWith("anthropic", result);
   });
   it("tries text only when the photo is refused, and says the model cannot read photos", async () => {
-    const call = vi.fn(async (_item: AiCredentials, req: AssistantRequest) => { if (req.images) throw apiError(400); return { text: "OK" }; });
+    const call = vi.fn(async (_item: AiCredentials, req: ModelRequest) => { if (req.images) throw apiError(400); return { text: "OK" }; });
     const result = await testProvider("compatible", { credentials: async () => ({ ...credentials("compatible", "deepseek-chat"), baseUrl: "https://api.deepseek.com" }), call, clock, record });
     expect(call).toHaveBeenCalledTimes(2);
     expect(result).toMatchObject({ ok: true });

@@ -106,6 +106,7 @@ export async function tanyaData(member: Member, input: AskInput, deps: TanyaDeps
   requireBod(member);
   const { tools, used } = toolsFor(member, deps);
   const result = await deps.ask({
+    task: "tanya_data",
     instructions: instructionsFor(today(deps.now())),
     prompt: input.question,
     history: input.history.slice(-ASK_HISTORY_TURNS),

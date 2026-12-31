@@ -23,6 +23,7 @@ export function POST(request: Request) {
     const bytes = new Uint8Array(await photo.arrayBuffer());
     const post = taskKey === "momen_kualitas";
     const answer = await askAssistant({
+      task: "uji_prompt",
       instructions: systemPrompt,
       prompt: post ? postPrompt({ caption: title, cardText: null, gallery: true, previous: [] }) : `Tugas: ${taskKey}\nInstruksi: ${title}`,
       images: [{ data: bytes, mediaType: photo.type || "image/jpeg" }],

@@ -38,7 +38,7 @@ export async function scoreName(typed: string, person: PersonName, others: reado
   const prompt = JSON.stringify({ namaLengkap: person.fullName, panggilan: person.nickname || null, tebakan: typed.trim().toLowerCase() });
   const before = scored.get(prompt);
   if (before !== undefined) return before;
-  const answer = await ask({ instructions: INSTRUCTIONS, prompt, maxOutputTokens: 1_000, timeoutMs: 12_000 }).catch(() => null);
+  const answer = await ask({ task: "nilai_nama", instructions: INSTRUCTIONS, prompt, maxOutputTokens: 1_000, timeoutMs: 12_000 }).catch(() => null);
   const score = answer?.ok ? scoreIn(answer.text) : null;
   if (score === null) return closeName(typed, person);
   if (scored.size >= KEPT) scored.clear();

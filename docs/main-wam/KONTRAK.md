@@ -1288,13 +1288,14 @@ Pemilik: "foto kamera jangan di miror dan mereka bisa zoom dan flash juga". Berl
 
 - Nama asisten berganti dari Ema menjadi **Moxy** di semua layar, di Admin (AI dan prompt), dan dalam jawabannya sendiri, untuk bahasa Indonesia dan Inggris. Sumbernya satu: `MOXY_NAME` di `lib/main-wam/tanya.ts`. Alamat, kunci prompt `tanya_wam`, gambar asisten, dan aturan menjawab tidak berubah.
 
-### Pemakaian Moxy (30 Des 2026, disetujui pemilik)
+### Pemakaian AI (30 dan 31 Des 2026, disetujui pemilik)
 
-- Kartu **Pemakaian Moxy** di Admin → Verifikasi AI: jumlah pertanyaan, orang yang bertanya, yang gagal dijawab, dan perkiraan biaya, 30 hari terakhir dan per hari (WIB).
-- **Isi pertanyaan, jawaban, dan nama penanya tidak disimpan.** Tabel `mw_moxy_usage` hanya memuat waktu, dijawab atau tidak, model, jumlah token, dan kode acak dari server (HMAC) untuk menghitung orang yang berbeda. Jangan menambah kolom yang memuat isi atau identitas.
-- Yang dihitung: pertanyaan yang sampai ke Moxy, dari siapa pun, juga penguji. Yang ditolak pembatas jumlah atau ditanyakan saat Moxy dimatikan tidak dihitung. "Reset hasil uji" tidak menghapusnya, karena biayanya tetap ditagih.
+- Kartu **Pemakaian AI** di Admin → Verifikasi AI (dulu "Pemakaian Moxy"): panggilan, yang gagal dijawab, dan perkiraan biaya, 30 hari terakhir, per tugas dan per hari (WIB); untuk Moxy juga jumlah orang yang bertanya.
+- **Isi pertanyaan, jawaban, foto, caption, dan nama orang tidak disimpan.** Tabel `mw_moxy_usage` (nama lama tetap dipakai) hanya memuat waktu, tugas, dijawab atau tidak, model, jumlah token, dan untuk Moxy kode acak dari server (HMAC) untuk menghitung orang yang berbeda. Jangan menambah kolom yang memuat isi atau identitas.
+- **Satu tempat pencatatan**: `askAssistant` (`lib/server/ai/assistant.ts`) mencatat sendiri lewat `lib/server/ai/usage.ts`. Tugas AI baru cukup menambah kuncinya di `lib/ai/tasks.ts`; `task` wajib, jadi tidak ada panggilan yang lolos. Yang tidak dihitung hanya tombol Tes penyedia di Super admin.
+- Yang ditolak pembatas jumlah atau ditanyakan saat tugasnya dimatikan tidak dihitung. Uji prompt dan data uji ikut dihitung, dan "Reset hasil uji" tidak menghapusnya, karena biayanya tetap ditagih.
 - **Biaya** dihitung saat halaman dibuka dari `lib/ai/prices.ts` (harga resmi Claude, dicek 30 Des 2026). Model tanpa harga disebut di kartu dan tidak ditebak. Ganti model atau harga berubah: perbarui berkas itu.
-- Migrasi `202612300020_main_wam_moxy_usage.sql`. Sebelum dijalankan, Moxy tetap menjawab dan kartunya berkata menunggu.
+- Migrasi `202612300020_main_wam_moxy_usage.sql` lalu `202612310060_main_wam_ai_usage.sql`, yang kedua **sebelum** rilis: kode lama tetap jalan dengannya, kode baru tidak menghitung tanpanya (semua tugas tetap menjawab, kartunya berkata menunggu).
 
 ## Notifikasi berbunyi dan bergetar seperti pesan prioritas (29 Des 2026, permintaan pemilik)
 

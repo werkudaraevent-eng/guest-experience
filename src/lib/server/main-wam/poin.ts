@@ -104,7 +104,7 @@ async function gratitudeScore(caption: string): Promise<{ score: number; thresho
   const config = await loadAiPrompt("momen_gratitude");
   if (!config.enabled) return null;
   // The model's thinking counts toward maxOutputTokens, so a small cap can cut the answer off (it was 120, and no bonus was kept).
-  const answer = await askAssistant({ instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 1_000 });
+  const answer = await askAssistant({ task: "momen_gratitude", instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 1_000 });
   if (!answer.ok) return null;
   const score = gratitudeScoreIn(answer.text);
   // The logs never hold the status itself, only what became of it.
