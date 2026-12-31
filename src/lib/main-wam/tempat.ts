@@ -2,8 +2,8 @@ import { z } from "zod";
 
 /*
  * Cerita tempat (owner, 31 Dec 2026): every venue of the agenda with photos to enlarge, a short description, the facts a
- * guest needs there and why it was chosen. The texts and photos are data (mw_venues), never in the code: they can be
- * corrected without a release, and a venue shows only once `published` is true. Pure: shapes and which venue a session is at.
+ * guest needs there and why it was chosen. The texts and photos are data (mw_venues), never in the code: they are
+ * changed in Admin WAM 2026 → Tempat dan hotel, and a venue shows only once `published` is true. Pure: shapes and which venue a session is at.
  *
  * A venue with `sections` also has a page of its own: the hotel's (owner, 31 Dec 2026), with every room, place to eat,
  * facility and ride, where each one is and whether it is free.
@@ -38,7 +38,7 @@ export const venueSectionSchema = z.object({
     where: text(80).nullish().transform(value => value ?? null),
     detail: text(300).nullish().transform(value => value ?? null),
     cost: z.enum(["gratis", "berbayar"]).nullish().transform(value => value ?? null),
-  })).min(1).max(40),
+  })).max(40),
   photos: z.array(venuePhotoSchema).max(6).default([]),
 });
 

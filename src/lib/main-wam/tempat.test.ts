@@ -49,6 +49,7 @@ describe("a stored venue", () => {
     const section = { id: "makan", title: "Tempat makan", items: [{ name: "Restoran" }] };
     expect(venueRowSchema.parse({ ...row, sections: [section] }).sections).toEqual([{ ...section, note: null, photos: [], items: [{ name: "Restoran", where: null, detail: null, cost: null }] }]);
     expect(venueRowSchema.safeParse({ ...row, sections: [{ ...section, items: [{ name: "Restoran", cost: "Rp10.000" }] }] }).success).toBe(false);
-    expect(venueRowSchema.safeParse({ ...row, sections: [{ ...section, items: [] }] }).success).toBe(false);
+    // A part with only photos: a floor plan.
+    expect(venueRowSchema.safeParse({ ...row, sections: [{ ...section, items: [], photos: row.photos }] }).success).toBe(true);
   });
 });

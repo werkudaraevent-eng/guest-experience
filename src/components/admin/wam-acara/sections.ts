@@ -1,4 +1,4 @@
-import { Armchair, Bot, Camera, FileUp, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Table2, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
+import { Armchair, Bot, Camera, FileUp, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, MapPin, ShieldAlert, SlidersHorizontal, Table2, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -11,7 +11,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pemantau" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
-  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan" | "lab";
+  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan" | "lab" | "tempat";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -35,6 +35,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "perjalanan", label: "Perjalanan", group: "Untuk peserta", href: mainWamAdminPath.travel, icon: ListChecks, summary: "Kumpul, kereta, shuttle, dan kursi tiap orang.", owner: "isi" },
   { key: "panduan", label: "Panduan", group: "Untuk peserta", href: mainWamAdminPath.guides, icon: ListChecks, summary: "Denah, hotel dan fasilitas, dress code, tata tertib.", owner: "isi" },
   { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: `Hotel, alamat, check-in/out, ${CONTACTS_VISIBLE ? "kontak panitia, " : ""}tagihan hotel untuk Jejak karbon.`, owner: "isi" },
+  { key: "tempat", label: "Tempat dan hotel", group: "Untuk peserta", href: mainWamAdminPath.venues, icon: MapPin, summary: "Deskripsi, alasan, info, dan foto tiap tempat di Agenda, serta isi halaman Info hotel." },
   { key: "kiriman", label: "Kiriman spesial", group: "Untuk peserta", href: mainWamAdminPath.specials, icon: Gift, summary: "Kartu selamat datang di kamar, Undangan Awarding Night, dan WAM 2026 Wrapped: notifikasi, jadwal kirim, dan kartu khusus di Beranda." },
   { key: "meja", label: "Meja Awarding Night", group: "Untuk peserta", href: mainWamAdminPath.awardTables, icon: Armchair, summary: "Meja bundar Awarding Night: BOD di depan, kelompok berdekatan, pindah kursi, dan bagikan otomatis." },
   { key: "makan", label: "Menu makan", group: "Untuk peserta", href: mainWamAdminPath.meals, icon: Utensils, summary: "Vote menu makan Day 1, Day 2, dan Day 4: tampilkan, atur batas waktu, dan lihat siapa memilih apa." },

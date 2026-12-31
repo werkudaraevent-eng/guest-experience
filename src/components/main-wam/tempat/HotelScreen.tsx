@@ -39,8 +39,8 @@ export function HotelScreen({ hotel }: { hotel: VenueGuide }) {
       <h2 id={`hotel-${section.id}`} className={css.title}>{section.title}</h2>
       {section.note && <p className={css.note}>{section.note}</p>}
       <VenueGallery name={section.title} photos={shown(section.photos)} onLost={lose} page hint={false} />
-      <ul className={css.items}>
-        {section.items.map(item => <li key={item.name} className={css.item}>
+      {section.items.length > 0 && <ul className={css.items}>
+        {section.items.map((item, index) => <li key={index} className={css.item}>
           <span className={css.itemHead}>
             <b className={css.itemName}>{item.name}</b>
             {item.cost && <Pill tone={item.cost === "gratis" ? "success" : "neutral"}>{t(item.cost === "gratis" ? "hotel.free" : "hotel.paid")}</Pill>}
@@ -48,7 +48,7 @@ export function HotelScreen({ hotel }: { hotel: VenueGuide }) {
           {item.where && <span className={css.where}><MapPin aria-hidden />{item.where}</span>}
           {item.detail && <span className={css.detail}>{item.detail}</span>}
         </li>)}
-      </ul>
+      </ul>}
     </section>)}
   </ScreenContent>;
 }

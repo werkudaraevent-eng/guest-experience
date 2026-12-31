@@ -15,7 +15,11 @@ async function redraw(file: File, cutOf: (width: number, height: number) => Cut)
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    canvas.getContext("2d")!.drawImage(picture, sx, sy, width, height, 0, 0, canvas.width, canvas.height);
+    const pen = canvas.getContext("2d")!;
+    // A JPEG has no transparency: without this, a see-through PNG (a floor plan) turns black.
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, sx, sy, width, height, 0, 0, canvas.width, canvas.height);
     picture.close();
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
     return blob ? new File([blob], "foto.jpg", { type: "image/jpeg" }) : file;
@@ -28,5 +32,5 @@ export const squarePhoto = (file: File): Promise<File> => redraw(file, (width, h
   return { sx, sy, width: side, height: side, scale: Math.min(1, SIDE / side) };
 });
 
-/** The whole photo as a JPEG of at most 1600 px: a phone photo is larger than one request may be. */
-export const shrinkPhoto = (file: File): Promise<File> => redraw(file, (width, height) => ({ sx: 0, sy: 0, width, height, scale: Math.min(1, 1600 / Math.max(width, height)) }));
+/** The whole photo as a JPEG of at most `side` px: a phone photo is larger than one request may be. */
+export const shrinkPhoto = (file: File, side = 1600): Promise<File> => redraw(file, (width, height) => ({ sx: 0, sy: 0, width, height, scale: Math.min(1, side / Math.max(width, height)) }));
