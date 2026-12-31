@@ -36,6 +36,7 @@ export async function judgePost(ownerId: string, post: JudgedPost): Promise<Post
     if (!picture) return null;
     const shown = (await Promise.all(earlier.map(async row => ({ row, address: await viewAddress(row.thumb_key ?? row.file_key, "kecil") })))).flatMap(({ row, address }) => (address ? [{ row, address }] : []));
     const answer = await askAssistant({
+      task: "momen_kualitas",
       instructions: config.systemPrompt,
       prompt: postPrompt({ caption: post.caption, cardText: post.cardText ?? null, gallery: post.gallery ?? false, previous: shown.map(({ row }) => ({ minutesAgo: Math.round((at - Date.parse(row.created_at)) / 60_000), caption: row.caption })) }),
       images: [picture, ...shown.map(({ address }) => address)].map(address => ({ data: new URL(address), mediaType: "image/jpeg" })),

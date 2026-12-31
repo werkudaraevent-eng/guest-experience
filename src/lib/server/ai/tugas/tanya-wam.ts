@@ -28,7 +28,6 @@ import { viewerRoom } from "../../main-wam/viewer";
 import { loadAiPrompt } from "../../main-wam/misi/ai-verifier";
 import { loadAdminParticipants } from "../../main-wam/admin-participants";
 import { loadAwardAdmin } from "../../main-wam/meja-award";
-import { recordMoxyQuestion, type MoxyQuestion } from "../../main-wam/moxy-usage";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { bodSearchAnswers, requireBod } from "../../pra-wam/bod-survey";
 import { mcpTools } from "../../pra-wam/mcp-tools";
@@ -43,7 +42,7 @@ import { toolsFor as bodToolsFor } from "./tanya-data";
  * Panitia tab), so every rule of the app holds: what a screen does not show this person, no tool returns. About other
  * people everyone gets `teman`: only what lib/main-wam/teman.ts publishes (MBTI and the listed answers). BOD also get
  * Pra WAM's Tanya data tools (tanya-data.ts), as the BOD themself. No web, no tool that writes. Only that a question was asked, and its tokens, is
- * counted (moxy-usage.ts); its text and the answer are not saved.
+ * counted (ai/usage.ts); its text and the answer are not saved.
  */
 
 export type TanyaWamResult = { ok: true; answer: string; tools: string[] } | { ok: false; reason: string };
@@ -412,10 +411,8 @@ export type TanyaWamDeps = {
   prompt: () => Promise<AiPromptConfig>;
   sources: TanyaSources;
   now: () => Date;
-  /** Counts the question for "Pemakaian Moxy" in Admin: never its text, never the answer. */
-  record?: (question: MoxyQuestion) => Promise<void>;
 };
-const realDeps: TanyaWamDeps = { ask: askAssistant, prompt: () => loadAiPrompt("tanya_wam"), sources: realSources, now: () => new Date(), record: recordMoxyQuestion };
+const realDeps: TanyaWamDeps = { ask: askAssistant, prompt: () => loadAiPrompt("tanya_wam"), sources: realSources, now: () => new Date() };
 
 /** One question (with at most the last 2 turns) from the person in `context`. */
 export async function tanyaWam(context: MainWamContext, input: TanyaInput, deps: TanyaWamDeps = realDeps): Promise<TanyaWamResult> {
@@ -424,14 +421,12 @@ export async function tanyaWam(context: MainWamContext, input: TanyaInput, deps:
   const now = deps.now();
   const { role, tools, used } = await tanyaTools(context, now, deps.sources);
   const result = await deps.ask({
+    task: "moxy", personId: context.viewer.id,
     instructions: instructionsFor(role, today(now), context.viewer.name, prompt.systemPrompt, profileLine(context.viewer, role)),
     prompt: input.question,
     history: input.history,
     tools, maxSteps: 5, maxOutputTokens: 1200, timeoutMs: 45_000,
   });
-  // With a fallback provider: the last attempt that used tokens is the one the count and its price go by.
-  const spent = result.attempts.findLast(attempt => attempt.tokens) ?? result.attempts.at(-1);
-  await deps.record?.({ personId: context.viewer.id, answered: result.ok, model: spent?.model ?? null, tokens: spent?.tokens ?? null });
   if (!result.ok) return { ok: false, reason: result.attempts.length ? "Moxy belum bisa menjawab sekarang. Coba lagi sebentar lagi." : NOT_READY_MESSAGE };
   return { ok: true, answer: plainAnswer(result.text), tools: [...used] };
 }

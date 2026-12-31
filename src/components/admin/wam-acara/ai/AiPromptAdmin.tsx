@@ -31,7 +31,7 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
   initial?: AiPromptConfig[];
   status: AiStatusSummary;
   preview?: boolean;
-  /** Shown under the connection card: Pemakaian Moxy. */
+  /** Shown under the connection card: Pemakaian AI. */
   children?: ReactNode;
 }) {
   const [configs, setConfigs] = useState<AiPromptConfig[]>(initial);
