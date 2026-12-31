@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callsOf, fake, newRequest, spyWarn, type Query } from "./fake-db.test-helper";
 
 /*
@@ -15,7 +15,8 @@ vi.mock("../pra-wam/push", () => ({
   schedulePush: vi.fn(async () => undefined),
   sendPush: vi.fn(async (ids: string[]) => ({ sent: 2, failed: 1, removed: 1, phones: 3, people: 2, withoutPhone: ids.slice(2), skipped: 0, ready: true })),
 }));
-vi.mock("../pra-wam/appraisal", () => ({ listPeople: async () => [] }));
+let named: { id: string; name: string; fullName: string; department: string; active: boolean }[] = [];
+vi.mock("../pra-wam/appraisal", () => ({ listPeople: async () => named }));
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "x");
 
@@ -328,6 +329,40 @@ describe("a note's link and the database's check (KONTRAK 45, audit jadwal berub
       : q.table === "pw_notification_receipts" ? { data: [], count: 0 } : answer(q));
     const inbox = await notes.myMainWamNotifications(ME);
     expect(inbox.items.map(item => item.link)).toEqual(["/wam2026/agenda/s1", "/wam2026/agenda/s2", null]);
+  });
+});
+
+describe("Sebut nama: {nama} is each recipient's own name (31 Dec 2026)", () => {
+  // The names are shared for a few seconds between requests (shared-read.ts): a clock past that reads them again.
+  beforeEach(() => {
+    named = [{ id: ME, name: "Rani", fullName: "Rani Contoh", department: "CoE", active: true }];
+    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ["Date"] });
+  });
+  afterEach(() => { named = []; vi.setSystemTime(Date.now() + 60_000); vi.useRealTimers(); });
+
+  it("goes to each phone with that person's name, and is stored with the slot", async () => {
+    const stored: unknown[] = [];
+    vi.mocked(push.schedulePush).mockClear();
+    fake.answer = q => {
+      const insert = callsOf(q, "insert")[0];
+      if (q.table === "pw_announcements") { if (insert) stored.push(insert[0]); return { data: [{ id: id(74) }] }; }
+      return answer(q);
+    };
+    await notes.sendMainWamNote({ kind: "pengumuman", title: "{nama}, kumpul di lobi", body: "Halo {nama}!", to: { audience: { type: "semua" } }, by: id(2) });
+    expect(stored).toEqual([expect.objectContaining({ title: "{nama}, kumpul di lobi" })]);
+    const { textFor } = vi.mocked(push.schedulePush).mock.calls[0][3]!;
+    expect(textFor?.(ME)).toEqual({ title: "Rani, kumpul di lobi", body: "Halo Rani!" });
+    // Nobody ever reads the slot itself.
+    expect(textFor?.(id(5))).toEqual({ title: "Kumpul di lobi", body: "Halo!" });
+  });
+
+  it("reads with the person's name in the bell and on Beranda", async () => {
+    fake.answer = q => (q.table === "pw_announcements"
+      ? isCount(q) ? { data: [], count: 1 } : { data: [announcement({ id: id(75), title: "{nama}, kumpul di lobi", created_at: "2027-01-05T03:20:00Z", note: { kind: "pengumuman", pinned_until: "2027-01-06T03:20:00Z" } })] }
+      : answer(q));
+    expect((await notes.myMainWamNotifications(ME)).items[0].title).toBe("Rani, kumpul di lobi");
+    expect((await notes.pinnedForMe(ME, new Date("2027-01-05T04:00:00Z")))[0].title).toBe("Rani, kumpul di lobi");
+    expect((await notes.myMainWamNotifications(id(5))).items[0].title).toBe("Kumpul di lobi");
   });
 });
 

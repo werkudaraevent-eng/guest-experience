@@ -1,4 +1,5 @@
 import "server-only";
+import { namedNote, noteHasName } from "@/lib/name-slot";
 import { demoSample } from "@/lib/main-wam/demo-sample";
 import { sampleNotifications } from "@/lib/main-wam/sample";
 import { announcementKind, notePushDelivery, notePushTopic, noteTone } from "@/lib/main-wam/notify";
@@ -20,7 +21,7 @@ import { mainWamHidden } from "../main-wam-visibility";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing } from "./errors";
 import { readPractices } from "./latihan";
-import { mainWamEventPeople } from "./people";
+import { mainWamEventPeople, mainWamPeople } from "./people";
 import { readMainWamSettingsNow, testerIds } from "./settings";
 
 /*
@@ -110,11 +111,18 @@ export type NoteInput = {
   special?: boolean;
   /** Seconds the push service keeps trying; none = the kind's own (notePushDelivery). */
   pushTtl?: number;
-  /** The phone's text for one person (their name in it); `title` and `body` stay what the bell shows everyone. */
+  /** The phone's text for one person (their name in it). A "{nama}" in `title` or `body` needs none: it is filled per phone here, and in the bell when that person reads it. */
   pushTextFor?: (employeeId: string) => { title: string; body: string };
   /** Beranda's banner: warning for a change to act on; none = the app decides (noteTone). */
   tone?: NoteTone;
 };
+
+/** The phones' text of a note with "{nama}" in it; none without (one text for all). The names unread: the text without a name, never the slot. */
+async function textPerPerson({ title, body }: NoteInput): Promise<NoteInput["pushTextFor"]> {
+  if (!noteHasName({ title, body })) return undefined;
+  const people = await mainWamPeople().catch(() => null);
+  return id => namedNote({ title, body }, people?.get(id)?.name);
+}
 
 /** Writes the note to every recipient's bell and pushes it; how many got it. Throws (503 before the migration). */
 export async function sendMainWamNote(input: NoteInput): Promise<number> {
@@ -164,7 +172,8 @@ export async function sendMainWamNoteDetailed(sent: NoteInput): Promise<{ id: st
   const pushUrl = toActiveMainWamHref(link || `${mainWamPath.notifications}#${noteHash(data.id)}`, takeover);
   const payload = { title: input.title, body: input.body, url: pushUrl, tag: input.tag ?? data.id, kind: input.kind };
   const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden, special: input.special });
-  const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}), ...(input.pushTextFor ? { textFor: input.pushTextFor } : {}) };
+  const textFor = input.pushTextFor ?? await textPerPerson(input);
+  const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}), ...(textFor ? { textFor } : {}) };
   if (!input.awaitPush) {
     await schedulePush(ids, payload, topic, how).catch(() => undefined);
     return { id: data.id, audience: resolved.label, count: ids.length, delivery: null };
@@ -201,6 +210,13 @@ function itemOf(row: NoteRow): MwNotification {
     id: row.id, kind, title: row.title, body: row.body, createdAt: row.created_at, readAt: one(row.pw_notification_receipts)?.read_at ?? null,
     link: linkFromStore(note?.link ?? "") || null, pinnedUntil: note?.pinned_until ?? null, tone: noteTone({ kind, title: row.title, tone: note?.tone }),
   };
+}
+
+/** What one person reads: "{nama}" is their nama panggilan (people are read only when a note has it; unread, the name is left out). */
+export async function forReader<T extends { title: string; body: string }>(employeeId: string, items: T[]): Promise<T[]> {
+  if (!items.some(noteHasName)) return items;
+  const name = await mainWamPeople().then(people => people.get(employeeId)?.name, () => null);
+  return items.map(item => namedNote(item, name));
 }
 
 /**
@@ -242,7 +258,7 @@ async function realNotifications(employeeId: string): Promise<{ items: MwNotific
     if (mwMissing(failed)) return { items: [], unread: 0, migrated: false };
     databaseError(failed);
   }
-  return { items: ((list.data ?? []) as unknown as NoteRow[]).map(itemOf), unread: unread.count ?? 0, migrated: true };
+  return { items: await forReader(employeeId, ((list.data ?? []) as unknown as NoteRow[]).map(itemOf)), unread: unread.count ?? 0, migrated: true };
 }
 
 /**
@@ -263,7 +279,7 @@ async function realPinned(employeeId: string, now: Date): Promise<PinnedNote[]> 
       .eq("pw_notification_receipts.employee_id", employeeId).eq("mw_notes.kind", "pengumuman").gt("mw_notes.pinned_until", now.toISOString())
       .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(20);
     if (error) return [];
-    return ((data ?? []) as unknown as NoteRow[]).map(itemOf)
+    return (await forReader(employeeId, ((data ?? []) as unknown as NoteRow[]).map(itemOf)))
       .filter((item): item is PinnedNote => item.kind === "pengumuman" && !!item.pinnedUntil && Date.parse(item.pinnedUntil) > now.getTime());
   } catch { return []; }
 }

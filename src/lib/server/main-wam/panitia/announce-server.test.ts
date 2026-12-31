@@ -115,6 +115,12 @@ describe("sendAnnouncementTest: Kirim tes ke saya", () => {
     expect(sendDetailed).not.toHaveBeenCalled();
   });
 
+  it("reads with the panitia's own name where recipients will read theirs", async () => {
+    sendPush.mockResolvedValue({ sent: 1, failed: 0, removed: 0, phones: 1, people: 1, withoutPhone: [], skipped: 0, ready: true });
+    await sendAnnouncementTest(context, { title: "{nama}, kumpul di pos", body: "" });
+    expect(sendPush.mock.calls[0][1]).toMatchObject({ title: "Dimas, kumpul di pos", body: "" });
+  });
+
   it("says plainly when the panitia has no phone on yet, or the server has no keys", async () => {
     sendPush.mockResolvedValue({ sent: 0, failed: 0, removed: 0, phones: 0, people: 0, withoutPhone: ["p1"], skipped: 0, ready: true });
     await expect(sendAnnouncementTest(context, { title: "Kumpul", body: "" })).rejects.toMatchObject({ status: 404 });

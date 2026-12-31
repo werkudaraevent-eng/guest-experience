@@ -27,15 +27,8 @@ export const SPECIAL_LABEL: Record<SpecialKind, string> = {
 export const TITLE_MAX = 80;
 export const BODY_MAX = 200;
 
-/** In a notification's text: each person's nama panggilan stands here on their own phone. */
-export const NAME_SLOT = "{nama}";
-export const hasNameSlot = (text: string) => text.includes(NAME_SLOT);
-export const fillName = (text: string, name: string) => text.replaceAll(NAME_SLOT, name);
-/** The same text for the one row everybody shares (the bell): "{nama}, selamat datang" reads "Selamat datang". */
-export function withoutName(text: string): string {
-  const plain = text.replace(/[,\s]*\{nama\}(?=\s*[.!?]|\s*$)/g, "").replace(/\{nama\}[,\s]*/g, "").trim();
-  return plain.charAt(0).toUpperCase() + plain.slice(1);
-}
+/** "{nama}" in a notification's text (src/lib/name-slot.ts). */
+export { NAME_SLOT, fillName, hasNameSlot, withoutName } from "../name-slot";
 
 /** What the welcome card says, in the owner's order: after the name, the snacks, the closing wish. No signature (owner, 28 Dec 2026). */
 export type WelcomeText = { hello: string; snack: string; wish: string };

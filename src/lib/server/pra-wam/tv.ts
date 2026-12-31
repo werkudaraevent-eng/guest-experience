@@ -8,6 +8,7 @@ import {
   type TvAudioStart, type TvBirthdayCard, type TvBirthdayToday, type TvDay, type TvFeed, type TvItemKind, type TvItemSchedule, type TvLayout, type TvTitleShow, type TvNote, type TvPlayItem, type TvRoom, type TvSettings, type TvSlideStart, type TvTakeover, type TvTimelineEntry, type TvUpload, type TvVideoStart, type TvWelcome, type TvWelcomeDesign,
 } from "@/lib/pra-wam/tv";
 import { hashTvKey, looksLikeTvKey } from "@/lib/pra-wam/tv-key";
+import { namelessNote } from "@/lib/name-slot";
 import { abbreviateDepartment } from "@/lib/main-wam/misi/missions";
 import { buildRank, type TvRank } from "@/lib/pra-wam/tv-rank";
 import { callName } from "@/lib/pra-wam/call-name";
@@ -935,7 +936,7 @@ async function boardNotes(now: Date): Promise<TvNote[]> {
     const { data, error } = await createPrivilegedClient().from("pw_announcements").select("id,title,body,created_at")
       .eq("kind", "pengumuman").eq("audience_label", "Semua peserta").gte("created_at", since).order("created_at", { ascending: false }).limit(4);
     if (error) return [];
-    return (data ?? []).map(row => ({ id: row.id as string, title: row.title as string, body: row.body as string, at: row.created_at as string }));
+    return (data ?? []).map(row => ({ ...namelessNote({ id: row.id as string, title: row.title as string, body: row.body as string }), at: row.created_at as string }));
   } catch { return []; }
 }
 

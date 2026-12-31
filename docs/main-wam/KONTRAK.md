@@ -1157,7 +1157,7 @@ Kiriman spesial ketiga, di samping Undangan Award Night dan Wrapped: kartu ucapa
 
 - **Alur**: notifikasi HP, lalu `/selamat-datang`. Selama belum dibuka kartunya paling atas di Beranda (`SPECIAL_KINDS` menentukan urutan). Kartu dihitung dibuka saat layarnya tampil di HP, bukan saat tautannya diambil lebih dulu.
 - **Admin WAM 2026 → Kiriman spesial**: kalimat notifikasi dan kartu (dengan pratinjau langsung), penerima, jadwal atau kirim manual, batas kartu Beranda, uji ke penguji, dan pengingat. Bagian kartu yang kosong di database memakai `WELCOME_TEXT`.
-- **Nama**: `{nama}` di notifikasi diisi nama panggilan tiap orang di HP-nya (`textFor` di `sendPush`). Lonceng memakai satu baris bersama, jadi teksnya tanpa nama (`withoutName`).
+- **Nama**: `{nama}` di notifikasi diisi nama panggilan tiap orang di HP-nya (`textFor` di `sendPush`). Kiriman ini menyimpan teks tanpa nama (`withoutName`), jadi loncengnya tanpa nama.
 - **Intern**: hanya kiriman ini yang bisa sampai ke Navigator WAM, lewat centang di Admin. Bawaannya mati.
 - **Bunyi**: jenis notifikasinya `kamar` (topik "Sesi dari panitia"), jadi tidak berbunyi antara 21.00 dan 06.00 WIB. Undangan dan Wrapped tetap berjenis `lain`, tetapi sejak 29 Des 2026 ikut berbunyi di HP dengan aturan jam yang sama (`special`).
 - **Uji coba**: penguji yang sudah membuka kartu uji menerima kartu yang terlipat lagi pada uji berikutnya dan kiriman aslinya.
@@ -1294,6 +1294,14 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Jam tenang 21.00–06.00 tidak berubah.**
 - **Batas web**: aplikasi tidak bisa memilih nada, menembus mode senyap atau Jangan Ganggu, atau memaksa HP. Sejak Android 8 kuat getar dan bunyi ditentukan kategori notifikasi di setelan HP; Chrome hanya meminta. iPhone mengabaikan pola getar. Karena itu Pengaturan → Notifikasi menampilkan **Supaya bunyi dan getar**, tiga langkah sesuai perangkatnya (`peserta.loud.*`), hanya saat notifikasi aktif.
 - **Belum diuji di HP asli**: bunyi dan getar nyata; tes otomatis memakai service worker tiruan.
+
+## Sebut nama penerima di pengumuman (31 Des 2026, permintaan pemilik)
+
+Pemilik: "bisakah kita kirim notif dengan ada pilihan bisa menyebut nama nya masing2".
+
+- **Kirim pengumuman** (K06): tombol **Nama di judul** dan **Nama di isi** menaruh `{nama}, ` dan `Halo {nama}. ` di depan; boleh dipindah ke tengah kalimat. Di bawahnya contoh yang dibaca satu penerima. "Kirim tes ke saya" memakai nama pengirim.
+- **Data**: `pw_announcements` menyimpan teks dengan `{nama}`. Tanpa migrasi. Pembaca untuk satu orang mengisinya (`forReader`: lonceng, sematan Beranda, Pilihan peserta; `textPerPerson`: HP; juga Notifikasi Pra WAM). Pembaca untuk banyak orang membuangnya (`namelessNote`: daftar terkirim, hasil Pilihan, TV kantor, ringkasan BOD).
+- **Kode baru yang membaca judul atau isi `pw_announcements` wajib memakai salah satunya** (`src/lib/name-slot.ts`), supaya `{nama}` mentah tidak pernah tampil.
 
 ## Pembacaan bersama dan prefetch (29 Des 2026, aplikasi lemot)
 - Penyebab: 29 Des sore, sekitar 2.900 permintaan per menit ke API Supabase dan jawabannya mengantre. Lebih dari setengahnya
