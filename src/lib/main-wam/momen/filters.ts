@@ -136,8 +136,10 @@ export type PhotoConfirm = z.input<typeof photoConfirmSchema>;
 export const photoDeleteSchema = z.object({ clientId: z.string().regex(UUID).optional() });
 /** PUT reaction: the emoji, only from the app's list (reactions.ts). */
 export const reactionSchema = z.object({ emoji: z.string().refine(isReactionEmoji, "Reaksi ini belum tersedia.") });
-/** Rate limit for adding comments per person per 10 minutes. */
-export const COMMENTS_PER_10_MINUTES = 40;
+/** Rate limit for adding comments per person per 10 minutes (owner, 31 Dec 2026: against spam; 40 before). */
+export const COMMENTS_PER_10_MINUTES = 10;
+/** What the person reads past it; the same words are srv.momen.commentsTooOften, so an English screen translates them. */
+export const COMMENTS_TOO_OFTEN = "Komentarmu sudah banyak dalam 10 menit ini. Tunggu beberapa menit, lalu kirim lagi.";
 /** POST comment: body required, optional reply parentId. */
 export const commentBodySchema = z.object({
   body: z.string().trim().min(1, "Tulis komentar dulu.").max(500, "Komentar terlalu panjang (maks. 500 karakter)."),

@@ -30,7 +30,7 @@ it("shows the numbers with their defaults as hints", () => {
   expect(field("Batas poin Instan per hari").value).toBe("30");
   const hintOf = (label: string) => document.getElementById(field(label).getAttribute("aria-describedby")!)!.textContent;
   expect(hintOf("Poin tiap posting Momen")).toBe("Bawaan 20.");
-  expect(hintOf("Jeda antar posting yang dapat poin (menit)")).toMatch(/^Bawaan 60\./);
+  expect(hintOf("Jeda antar posting yang dapat poin (menit)")).toMatch(/^Bawaan 60\..*bonus gratitude/);
   expect(hintOf("Bonus gratitude minimum")).toBe("Bawaan 10.");
   expect(hintOf("Bonus gratitude maksimum")).toBe("Bawaan 50.");
   expect(hintOf("Poin Jejak karbon")).toMatch(/^Bawaan 30\./);

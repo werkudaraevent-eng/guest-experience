@@ -113,6 +113,14 @@ describe("the points notes", () => {
     expect(text()).toBe("Poin posting berikutnya mulai pukul 10.30 · bonus sampai +50 kalau statusmu berisi rasa syukur");
   });
 
+  it("Momen while the gratitude bonus is paused: no bonus is promised, until it is back", () => {
+    const { unmount } = render(<MomenPointHint rules={RULES} nextAt={null} bonusNextAt="2027-01-05T03:30:00.000Z" now={NOW} />);
+    expect(text()).toBe("+20 poin tiap posting");
+    unmount();
+    render(<MomenPointHint rules={RULES} nextAt={null} bonusNextAt="2027-01-05T02:30:00.000Z" now={NOW} />);
+    expect(text()).toBe("+20 poin tiap posting · bonus sampai +50 kalau statusmu berisi rasa syukur");
+  });
+
   it("Momen: a pause that has passed counts as none; a part worth 0 is left out; nothing to earn: no line", () => {
     const { unmount } = render(<MomenPointHint rules={{ ...RULES, momenPoints: 15 }} nextAt="2027-01-05T02:00:00.000Z" now={NOW} />);
     expect(text()).toMatch(/^\+15 poin tiap posting/);

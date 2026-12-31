@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { translateKnown } from "@/lib/main-wam/i18n";
 import { ServiceError } from "@/lib/server/config";
 
 /*
@@ -23,7 +24,8 @@ vi.mock("@/lib/server/main-wam/momen/feed", () => ({
   markSeen: async (_viewer: unknown, ids: string[]) => { calls.push(`seen:${ids.length}`); return ids.length; },
   photoReactors: async () => { calls.push("reactors"); return { reactors: [{ person: { id: "sari", name: "Sari", photo: null }, emoji: "🔥", mine: false, at: "2027-01-05T03:00:00Z" }] }; },
   setReaction: async (_viewer: unknown, _id: string, emoji: string | null) => { calls.push(`react:${emoji}`); return { reactions: emoji ? [{ emoji, count: 1, mine: true }] : [] }; },
-  personLimit: async (scope: string, _person: string, limit: number) => { calls.push(`limit:${scope}:${limit}`); if (limited) throw new ServiceError(429, "Terlalu sering dalam waktu singkat. Coba lagi beberapa menit lagi."); },
+  addPhotoComment: async () => { calls.push("comment"); return { comment: { id: "c1" }, count: 1 }; },
+  personLimit: async (scope: string, _person: string, limit: number, _seconds?: number, message = "Terlalu sering dalam waktu singkat. Coba lagi beberapa menit lagi.") => { calls.push(`limit:${scope}:${limit}`); if (limited) throw new ServiceError(429, message); },
   reportPhoto: async () => ({ hiddenForMe: true }),
   unhideReported: async () => undefined,
   photoDetail: async (_viewer: unknown, id: string) => { calls.push("detail"); if (id !== ID) throw new ServiceError(404, "Foto tidak ditemukan."); return { id, owner: { name: "Sari" }, mine: false, sessionTitle: null, takenAt: "2027-01-05T03:00:00Z" }; },
@@ -52,6 +54,7 @@ const startRoute = await import("./unggah/route");
 const seenRoute = await import("./dilihat/route");
 const photoRoute = await import("./[id]/route");
 const reactionRoute = await import("./[id]/reaksi/route");
+const commentRoute = await import("./[id]/komentar/route");
 const reportRoute = await import("./[id]/laporan/route");
 const fileRoute = await import("./[id]/berkas/route");
 const mosaicRoute = await import("../mozaik/route");
@@ -91,6 +94,22 @@ describe("Momen APIs refuse who they are not for", () => {
     const answer = await mosaicRoute.GET(new Request(`${site}/api/wam/acara/mozaik`));
     expect(answer.status).toBe(404);
     expect(await answer.text()).not.toContain("mozaik");
+  });
+});
+
+describe("the comment API", () => {
+  const send = () => commentRoute.POST(json("/x", { body: "Keren" }), params());
+
+  it("takes ten comments per person per ten minutes; past it nothing is kept and the person reads what to do, in both languages", async () => {
+    expect((await send()).status).toBe(200);
+    expect(calls).toEqual(["limit:mw-foto-komentar:10", "comment"]);
+    limited = true; calls.length = 0;
+    const answer = await send();
+    expect(answer.status).toBe(429);
+    const { message } = (await answer.json()) as { message: string };
+    expect(message).toBe("Komentarmu sudah banyak dalam 10 menit ini. Tunggu beberapa menit, lalu kirim lagi.");
+    expect(translateKnown("en", message)).not.toBe(message);
+    expect(calls).toEqual(["limit:mw-foto-komentar:10"]);
   });
 });
 

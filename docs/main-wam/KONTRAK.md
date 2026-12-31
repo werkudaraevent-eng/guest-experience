@@ -1437,7 +1437,9 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 ## Bonus rasa syukur: jawaban AI dan posting beruntun (30 Des 2026, permintaan pemilik)
 
 - **Jawaban AI**: jatahnya 1.000 token (dulu 120, termasuk "berpikir" model), dan skornya tetap terbaca walau alasannya terpotong. Jawaban tanpa skor dan skor di bawah batas dicatat di log server (`[poin] rasa syukur`), tanpa isi statusnya.
-- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 1 menit tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
+- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 10 menit (sejak 31 Des 2026; sebelumnya 1 menit) tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
+- **Jeda bonus** (31 Des 2026, pemilik minta penahan "medium"): sesudah mendapat bonus, orang yang sama baru bisa mendapat bonus lagi setelah jeda posting (`momenCooldownMin`, bawaan 60 menit; `gratitudeEarns`). Dihitung sendiri dari bonus terakhir, jadi posting yang poinnya masih dalam jeda tetap bisa mendapat bonus. Diperiksa sebelum dan sesudah AI menjawab. Selama jeda, keterangan di kamera tidak menjanjikan bonus. Bonus yang sudah diberikan tidak diubah.
+- **Komentar**: paling banyak 10 per orang per 10 menit (dulu 40), dihitung per blok 10 menit jam server; yang ditolak tetap ada di kolom tulisnya.
 
 ## Pemantau: semua konten dan poin dalam tabel (31 Des 2026, permintaan pemilik)
 

@@ -115,8 +115,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   candidates?: readonly TagCandidate[];
   /** Some mission takes detection from Momen photos: the editor offers "Tandai lokasi" and the camera follows what detection found. */
   detect?: boolean;
-  /** The point rules and when the next post earns points again (null: now), for the editor's one-line note. None: no note. */
-  points?: { rules: PointRules; nextAt: string | null } | null;
+  /** The point rules, when the next post earns points again and when it may get the gratitude bonus again (null: now), for the editor's one-line note. None: no note. */
+  points?: { rules: PointRules; nextAt: string | null; bonusNextAt?: string | null } | null;
   /** Navigator WAM (23 Des 2026): their photos earn no points; the editor says so instead of the points note. */
   asNavigator?: boolean;
   /** Opened from Instan: what is taken here is an Instan. `nextAt`: when this person may send the next one (null: now). */
@@ -717,7 +717,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}
       demo={demo?.editor ? { tags: demo.editor.tags, query: demo.editor.query, cur: demo.editor.cur, all: demo.editor.all, looks: demo.editor.looks, panel: demo.editor.panel } : undefined}
-      pointHint={asNavigator ? <NavigatorPhotoHint /> : points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} now={now} /> : undefined}
+      pointHint={asNavigator ? <NavigatorPhotoHint /> : points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} bonusNextAt={points.bonusNextAt} now={now} /> : undefined}
       onSend={sendEdit} onRetake={() => dismiss("kamera")} />}
     <Sheet open={sheet === "galeri"} onClose={() => setSheet(null)} title={t("momen.gallery")} history={live !== "menyala"}>
       <EmptyState size="s" icon={ImageIcon} title={t("momen.cam.noAccess")} headingLevel={3}

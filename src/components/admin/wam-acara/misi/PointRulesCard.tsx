@@ -21,7 +21,7 @@ type Draft = Record<Key, string>;
 /* The ranges of pointRulesSchema (src/lib/main-wam/poin.ts), checked here first to say it in Indonesian. */
 const FIELDS: { key: Key; label: string; hint: string; max: number }[] = [
   { key: "momenPoints", label: "Poin tiap posting Momen", hint: `Bawaan ${DEFAULT_POINT_RULES.momenPoints}.`, max: 1000 },
-  { key: "momenCooldownMin", label: "Jeda antar posting yang dapat poin (menit)", hint: `Bawaan ${DEFAULT_POINT_RULES.momenCooldownMin}. Posting di dalam jeda tetap tampil, tanpa poin.`, max: 1440 },
+  { key: "momenCooldownMin", label: "Jeda antar posting yang dapat poin (menit)", hint: `Bawaan ${DEFAULT_POINT_RULES.momenCooldownMin}. Posting di dalam jeda tetap tampil, tanpa poin. Jeda yang sama berlaku untuk bonus gratitude.`, max: 1440 },
   { key: "instanPoints", label: "Poin tiap Instan", hint: `Bawaan ${DEFAULT_POINT_RULES.instanPoints}. Instan bisa dikirim lebih sering, jadi biasanya lebih kecil dari posting.`, max: 100 },
   { key: "instanDailyMax", label: "Batas poin Instan per hari", hint: `Bawaan ${DEFAULT_POINT_RULES.instanDailyMax} per orang. Isi 0 untuk mematikan.`, max: 1000 },
   { key: "gratitudeMin", label: "Bonus gratitude minimum", hint: `Bawaan ${DEFAULT_POINT_RULES.gratitudeMin}.`, max: 1000 },

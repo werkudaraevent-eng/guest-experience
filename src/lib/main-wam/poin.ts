@@ -5,8 +5,10 @@ import { z } from "zod";
  *   Momen      20 points per post; after a post that earned points the next one earns again only after
  *              the pause (60 minutes). No daily cap.
  *   Gratitude  the AI reads the post's status: when it holds gratitude, a bonus between min and max (10 to 50)
- *              on top of the post's own points. A post without gratitude keeps its post points. The third post of one
- *              person within a minute, and each one after it, gets no bonus and the AI is not asked (owner, 30 Dec 2026).
+ *              on top of the post's own points. A post without gratitude keeps its post points. After a bonus the
+ *              next one comes only after the same pause as Momen, counted on its own (owner, 31 Dec 2026). The third
+ *              post of one person within ten minutes, and each one after it, gets no bonus and the AI is not asked
+ *              (owner, 30 Dec 2026: a minute; 31 Dec 2026: ten).
  *   Karbon     30 points once, when anything in the Jejak karbon calculator is filled (it need not be complete).
  *   Interaksi  small points for a reaction (2) and for the first comment on each photo (5), someone else's photos only,
  *              together at most 30 a day in WIB (owner, 27 Dec 2026; migration 202612270020, which works them out).
@@ -89,7 +91,14 @@ export function momenEarns(lastEarnedAt: string | null, now: Date, rules: PointR
   return !Number.isFinite(last) || now.getTime() - last >= rules.momenCooldownMin * 60_000;
 }
 
-/** When the next post earns points again (null: now). */
+/** May this person get a gratitude bonus now? Only when the pause (the posts' own) since their last bonus has passed. */
+export function gratitudeEarns(lastBonusAt: string | null, now: Date, rules: PointRules): boolean {
+  if (rules.gratitudeMax <= 0) return false;
+  const next = momenNextAt(lastBonusAt, rules);
+  return !next || now.getTime() >= next.getTime();
+}
+
+/** When the pause since `lastEarnedAt` ends: the next post earns points again, or may get a bonus again (null: now). */
 export function momenNextAt(lastEarnedAt: string | null, rules: PointRules): Date | null {
   if (!lastEarnedAt || rules.momenCooldownMin <= 0) return null;
   const last = Date.parse(lastEarnedAt);
@@ -107,9 +116,9 @@ export function gratitudePoints(score: number, rules: PointRules, threshold = 50
 }
 
 export const GRATITUDE_BURST_POSTS = 3;
-export const GRATITUDE_BURST_MS = 60_000;
+export const GRATITUDE_BURST_MS = 10 * 60_000;
 
-/** Whether this post is the person's third or later within a minute, by when each was kept (its own time is among `times`). */
+/** Whether this post is the person's third or later within ten minutes, by when each was kept (its own time is among `times`). */
 export function gratitudeBurst(own: string, times: readonly string[]): boolean {
   const at = Date.parse(own);
   if (!Number.isFinite(at)) return false;

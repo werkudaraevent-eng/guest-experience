@@ -3,7 +3,7 @@ import { cache } from "react";
 import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
-  carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
+  carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudeEarns, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
   isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, WITHDRAWAL_NOTES, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
@@ -74,20 +74,20 @@ async function addEntry(employeeId: string, kind: PointKind, ref: string, points
   } catch { return false; }
 }
 
-/** When this person's last Momen post earned points (null: never, or before the migration). */
-async function lastMomenEarnedAt(employeeId: string): Promise<string | null> {
+/** When this person last got points of this kind (null: never, or before the migration). */
+async function lastEarnedAt(employeeId: string, kind: "momen" | "gratitude"): Promise<string | null> {
   try {
-    const { data, error } = await db().from("mw_point_entries").select("created_at").eq("employee_id", employeeId).eq("kind", "momen").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data, error } = await db().from("mw_point_entries").select("created_at").eq("employee_id", employeeId).eq("kind", kind).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error || !data) return null;
     return String((data as { created_at: string }).created_at);
   } catch { return null; }
 }
 
-/** What the camera shows before a post: the points it would earn now, or when they come back. */
-export async function momenPointsNow(employeeId: string, now = new Date()): Promise<{ points: number; nextAt: string | null; gratitudeMax: number }> {
-  const [{ rules }, last] = await Promise.all([readPointRules(), lastMomenEarnedAt(employeeId)]);
+/** What the camera shows before a post: the points it would earn now, or when they and the gratitude bonus come back. */
+export async function momenPointsNow(employeeId: string, now = new Date()): Promise<{ points: number; nextAt: string | null; bonusNextAt: string | null; gratitudeMax: number }> {
+  const [{ rules }, last, lastBonus] = await Promise.all([readPointRules(), lastEarnedAt(employeeId, "momen"), lastEarnedAt(employeeId, "gratitude")]);
   const earns = momenEarns(last, now, rules);
-  return { points: earns ? rules.momenPoints : 0, nextAt: earns ? null : momenNextAt(last, rules)?.toISOString() ?? null, gratitudeMax: rules.gratitudeMax };
+  return { points: earns ? rules.momenPoints : 0, nextAt: earns ? null : momenNextAt(last, rules)?.toISOString() ?? null, bonusNextAt: gratitudeEarns(lastBonus, now, rules) ? null : momenNextAt(lastBonus, rules)?.toISOString() ?? null, gratitudeMax: rules.gratitudeMax };
 }
 
 /** The score in the AI's answer, also when its reason is cut off; null when there is none. */
@@ -126,19 +126,22 @@ export type MomenPointPost = { id: string; caption: string | null; cardText?: st
 
 /**
  * A Momen post was kept: its points when the pause has passed, then the gratitude bonus when its status shows
- * gratitude. Runs after the answer is sent (never slows the post).
+ * gratitude and the bonus is not in its pause. Runs after the answer is sent (never slows the post).
  */
 export async function awardMomenPost(employeeId: string, photo: MomenPointPost, now = new Date()): Promise<void> {
   const { rules, migrated } = await readPointRules();
   if (!migrated) return;
-  const last = await lastMomenEarnedAt(employeeId);
+  const last = await lastEarnedAt(employeeId, "momen");
   if (momenEarns(last, now, rules)) await addEntry(employeeId, "momen", photo.id, rules.momenPoints, "Posting Momen");
   // A text card's words (drawn into the picture) are read with the status (owner, 24 Dec 2026).
   const caption = [photo.cardText, photo.caption].map(text => text?.trim() ?? "").filter(Boolean).join("\n");
   if (caption.length < 3 || rules.gratitudeMax <= 0) return;
+  const mayGetBonus = async () => gratitudeEarns(await lastEarnedAt(employeeId, "gratitude"), now, rules);
+  if (!(await mayGetBonus())) { console.info("[poin] rasa syukur: masih dalam jeda, tanpa bonus"); return; }
   if (await inGratitudeBurst(employeeId, photo.id)) { console.info("[poin] rasa syukur: posting beruntun, tanpa bonus"); return; }
   const judged = await gratitudeScore(caption).catch(() => null);
-  if (!judged) return;
+  // Asked again: posts sent together are read by the AI at the same time, and only one of them gets the bonus.
+  if (!judged || !(await mayGetBonus())) return;
   await addEntry(employeeId, "gratitude", photo.id, gratitudePoints(judged.score, rules, judged.threshold), "Gratitude di status Momen");
 }
 
