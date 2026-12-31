@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memberShares, scoreParts, standingTotal } from "@/lib/main-wam/klasemen";
 import { callsOf, fake, newRequest } from "./fake-db.test-helper";
 
@@ -17,7 +17,7 @@ vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: GROUPS, migrated
 vi.mock("./misi/read", () => ({ allMissions: async () => ({ data: [{ id: "bersama", scope: "kelompok" }, { id: "sendiri", scope: "mandiri" }] }) }));
 vi.mock("./people", () => ({ mainWamPeople: async () => new Map() }));
 
-const { detailedStandings, groupStandings } = await import("./klasemen");
+const { cardStandings, detailedStandings, groupStandings } = await import("./klasemen");
 type Entry = { employee_id: string; points: number; kind: string; mission_id: string | null };
 /** Everyone does the same: `posts` Momen of 20, one gratitude bonus of 30, 12 for reactions and comments, 5 for an Instan, Jejak karbon 30 and a Misi mandiri of 50. */
 const everyone = (posts: number): Entry[] => GROUPS.flatMap(item => item.members.flatMap(({ employeeId: employee_id }) => [
@@ -121,5 +121,45 @@ describe("why a total is what it is", () => {
     const plain = (await detailedStandings()).find(item => item.id === "sembilan")!;
     expect(plain.detail).toBeUndefined();
     expect(standingTotal(plain)).toBe(standingTotal(nine));
+  });
+});
+
+describe("the count on Beranda and Misi (cardStandings)", () => {
+  const momenOf = (list: { id: string; scores: { momen: number } }[]) => list.find(item => item.id === "sembilan")!.scores.momen;
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("may be 30 seconds old and takes the Klasemen page's count; that page still asks again after 5", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); // the made-up database answers on a real timer
+    entries = everyone(0);
+    const before = momenOf(await groupStandings());
+    entries = everyone(3);
+    vi.advanceTimersByTime(29_000); newRequest(undefined, { soon: true });
+    expect(momenOf(await cardStandings())).toBe(before);
+    // Only the lock is read again.
+    expect(fake.queries.map(q => q.table)).toEqual(["mw_award_night_state"]);
+    expect(JSON.stringify(await cardStandings())).not.toMatch(/detail|people|sums/);
+    expect(momenOf(await groupStandings())).toBe(before + 60);
+    newRequest(undefined, { soon: true });
+    expect(momenOf(await cardStandings())).toBe(before + 60);
+  });
+
+  it("counts again once the count is 30 seconds old", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); // the made-up database answers on a real timer
+    entries = everyone(0);
+    const before = momenOf(await cardStandings());
+    entries = everyone(3);
+    vi.advanceTimersByTime(30_000); newRequest(undefined, { soon: true });
+    expect(momenOf(await cardStandings())).toBe(before + 60);
+  });
+
+  it("shows locked scores at once, however fresh the count is", async () => {
+    const { snapshotOf } = await import("@/lib/main-wam/award-night");
+    entries = everyone(0);
+    const locked = await detailedStandings();
+    entries = everyone(3); newRequest();
+    const open = momenOf(await cardStandings());
+    award = { scores_locked_at: "2027-01-07T12:00:00Z", scores_locked_by: "Admin", screen: "kosong", scores_snapshot: JSON.parse(JSON.stringify(snapshotOf(locked, []))) };
+    newRequest(undefined, { soon: true });
+    expect(momenOf(await cardStandings())).toBe(open - 60);
   });
 });

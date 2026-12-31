@@ -17,6 +17,21 @@ describe("sharedRead", () => {
     expect(await read()).toBe(2);
   });
 
+  it("within() takes the same answer up to its own age, and what it read serves the others too", async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const read = sharedRead(async () => ++n, 5_000);
+    expect(await read()).toBe(1);
+    vi.advanceTimersByTime(29_999);
+    expect(await read.within(30_000)).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(await read.within(30_000)).toBe(2);
+    expect(await read()).toBe(2);
+    vi.advanceTimersByTime(5_000);
+    expect(await read()).toBe(3);
+    expect(await read.within(30_000)).toBe(3);
+  });
+
   it("does not keep a failure: the next one asks again", async () => {
     let down = true;
     const read = sharedRead(async () => { if (down) throw new Error("down"); return "ok"; });
