@@ -13,7 +13,7 @@ export async function GET() {
   });
 }
 
-/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints, reactionPoints, commentPoints, interactionDailyMax, instanPoints, instanDailyMax}: keep the rules. */
+/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints, reactionPoints, commentPoints, interactionDailyMax, instanPoints, instanDailyMax, momenPeoplePoints, momenDoubtPoints, interactionHalfUntil}: keep the rules. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();

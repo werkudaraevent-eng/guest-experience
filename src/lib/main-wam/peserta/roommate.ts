@@ -16,7 +16,7 @@ export type RoommateView = {
   /** The tokoh card: its words (name, kind, tier) and the front to draw; null without a card. */
   card: CardSummary | null;
   answers: RoommateAnswer[];
-  /** Berbagi kamar: only for a roommate; always empty when opened from Tokoh teman. */
+  /** Berbagi kamar: only for a roommate; always empty when opened from Kartu tokoh. */
   habits: RoommateHabit[];
   /** False: they have not filled the questionnaire (or it is not there yet): the sheet says so. */
   filled: boolean;

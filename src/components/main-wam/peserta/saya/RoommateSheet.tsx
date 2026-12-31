@@ -11,13 +11,13 @@ import { FigureCardPicture } from "./FigureCard";
 import css from "./roommate.module.css";
 
 /**
- * A roommate's profile (Kamar, L01), and anyone's in Tokoh teman: opens at once with the head (name, department, photo) from the room
+ * A roommate's profile (Kamar, L01), and anyone's in Kartu tokoh: opens at once with the head (name, department, photo) from the room
  * list, a Skeleton where the rest will be, then their MBTI type, their character card, for a roommate how they share a room, and the answers they marked "Rekan bisa lihat ini". A failed
  * load says so with "Coba lagi"; what was loaded stays in `views` (the screen's) for the next opening.
  */
 export function RoommateSheet({ person, role, title, view, onLoaded, load, onClose }: {
   person: RoomPerson;
-  /** Tokoh teman: the role in the team, beside the MBTI type. */
+  /** Kartu tokoh: the role in the team, beside the MBTI type. */
   role?: string | null;
   /** What the sheet is called for a screen reader; "Profil teman sekamar" by default. */
   title?: string;

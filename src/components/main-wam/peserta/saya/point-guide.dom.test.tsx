@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { LangProvider } from "@/components/main-wam/i18n";
-import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
+import { DEFAULT_POINT_RULES, plainRules } from "@/lib/main-wam/poin";
 import { mainWamScreen } from "@/lib/main-wam/screen";
 import { mainWamPath } from "@/lib/routes";
 import { PointGuideScreen } from "./PointGuideScreen";
@@ -18,7 +18,7 @@ const row = (name: string) => [...screen.getByRole("rowheader", { name: new RegE
 
 describe("Panduan misi", () => {
   it("is one guide: the steps of a mission, then how points count, with the numbers Admin set", async () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, momenPoints: 25, momenCooldownMin: 45, karbonPoints: 30 }} />);
+    render(<PointGuideScreen rules={{ ...plainRules(DEFAULT_POINT_RULES), momenPeoplePoints: 0, momenPoints: 25, momenCooldownMin: 45, karbonPoints: 30 }} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Cara mengerjakan", "Cara poin dihitung"]);
     expect(screen.getAllByRole("listitem").map(item => item.querySelector("b")?.textContent)).toEqual(["Pilih misi", "Ambil foto dari aplikasi", "Tandai teman, lalu kirim", "Tunggu diperiksa"]);
     expect(row("Misi kelompok")).toEqual(["Misi kelompok", "Dibagi rata", "Utuh"]);
@@ -39,13 +39,31 @@ describe("Panduan misi", () => {
     expect(result.violations.map(violation => violation.id)).toEqual([]);
   });
 
+  it("says what makes the points fair: a face earns more, a doubt little, and a day's reactions shrink", async () => {
+    render(<PointGuideScreen rules={DEFAULT_POINT_RULES} fair />);
+    expect(row("Posting Momen")).toEqual(["Posting MomenJeda 60 menit", "+20", "Rata-rata anggota"]);
+    expect(row("Posting dengan wajah orang")).toEqual(["Posting dengan wajah orangPengganti poin posting, bukan tambahan", "+30", "Rata-rata anggota"]);
+    expect(row("Reaksi di Momen")[0]).toBe("Reaksi di MomenUtuh sampai 30 sehari, digabung dengan komentar");
+    const part = screen.getByRole("region", { name: "Supaya adil" }).textContent;
+    expect(part).toContain("Yang masih diragukan dapat +5");
+    expect(part).toContain("di atas 30 sehari dihitung setengah, dan di atas 90 sepersepuluh");
+    expect(part).toContain("lebih dari 10 reaksi dalam satu menit");
+    const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
+    expect(result.violations.map(violation => violation.id)).toEqual([]);
+    cleanup();
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, momenDoubtPoints: 0, interactionHalfUntil: 0 }} fair />);
+    expect(screen.getByRole("region", { name: "Supaya adil" }).textContent).toMatch(/Yang masih diragukan, spam, dan gambar buatan AI tidak dapat poin/);
+    expect(document.body.textContent).not.toContain("sepersepuluh");
+    expect(row("Reaksi di Momen")[0]).toBe("Reaksi di MomenPaling banyak 30 sehari, digabung dengan komentar");
+  });
+
   it("hides a rule Admin set to 0", () => {
     render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0, interactionDailyMax: 0, instanDailyMax: 0 }} />);
     expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Games on Board", "Game lain"]);
   });
 
   it("keeps the daily cap in view when only comments earn", () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, reactionPoints: 0 }} />);
+    render(<PointGuideScreen rules={{ ...plainRules(DEFAULT_POINT_RULES), reactionPoints: 0 }} />);
     expect(screen.queryByRole("rowheader", { name: /^Reaksi/ })).toBeNull();
     expect(row("Komentar di Momen")[0]).toBe("Komentar di MomenSekali tiap foto rekan. Paling banyak 30 sehari");
   });

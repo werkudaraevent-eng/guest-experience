@@ -3,7 +3,7 @@
  * yang moxy kasi tahu"). What only a ROOMMATE sees, beside what every colleague may know (./teman.ts): bed and wake time, sleep
  * habits, AC and smoking. The owner approved this list ("Buka langsung") knowing these answers were given under the label
  * "HR, manajemen, dan admin WAM"; health, allergies and anything sensitive stay out ("alergi dan kesehatan atau yang sensitf
- * tidak usah"). Moxy and Tokoh teman never read it. Adding a key is the owner's decision. Pure.
+ * tidak usah"). Moxy and Kartu tokoh never read it. Adding a key is the owner's decision. Pure.
  */
 
 /** Question keys of the kuesioner, in the order they are shown. */

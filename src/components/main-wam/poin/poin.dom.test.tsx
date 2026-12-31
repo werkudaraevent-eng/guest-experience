@@ -5,7 +5,7 @@ import { LangProvider } from "@/components/main-wam/i18n";
 import { PointHistoryScreen } from "@/components/main-wam/peserta/saya/PointHistoryScreen";
 import { SayaScreen } from "@/components/main-wam/peserta/saya/SayaScreen";
 import { setActiveLang } from "@/lib/main-wam/i18n";
-import { DEFAULT_POINT_RULES, NO_POINT_PARTS, type PointHistoryRow, type PointParts, type PointRules } from "@/lib/main-wam/poin";
+import { DEFAULT_POINT_RULES, NO_POINT_PARTS, plainRules, type PointHistoryRow, type PointParts, type PointRules } from "@/lib/main-wam/poin";
 import { mainWamScreen, showsBottomBar } from "@/lib/main-wam/screen";
 import { mainWamPath } from "@/lib/routes";
 import { KarbonPointHint, MomenPointHint } from "./PointHint";
@@ -24,7 +24,7 @@ const ROWS: PointHistoryRow[] = [
   { id: "d", kind: "karbon", points: 30, label: "Mengisi Jejak karbon", at: "2027-01-05T09:05:00+07:00" },
   { id: "e", kind: "manual", points: 10, label: "Bantu registrasi", at: "2027-01-05T07:45:00+07:00" },
 ];
-const RULES: PointRules = { ...DEFAULT_POINT_RULES };
+const RULES: PointRules = plainRules(DEFAULT_POINT_RULES);
 const text = () => document.body.textContent ?? "";
 
 const PARTS: PointParts = { mandiri: 1200, share: 18, momen: 55, karbon: 30, manual: 10 };
@@ -116,6 +116,14 @@ describe("the points notes", () => {
   it("Momen: +20 per post and the gratitude bonus, from the rules", () => {
     render(<MomenPointHint rules={RULES} nextAt={null} now={NOW} />);
     expect(text()).toBe("+20 poin tiap posting · bonus sampai +50 kalau statusmu berisi rasa syukur");
+  });
+
+  it("Momen: a face in the picture earns more, and the line says so before the photo is sent", () => {
+    const { unmount } = render(<MomenPointHint rules={DEFAULT_POINT_RULES} nextAt={null} now={NOW} />);
+    expect(text()).toBe("+20 poin tiap posting, +30 kalau ada wajah orang · bonus sampai +50 kalau statusmu berisi rasa syukur");
+    unmount();
+    render(<MomenPointHint rules={{ ...DEFAULT_POINT_RULES, gratitudeMax: 0, gratitudeMin: 0 }} nextAt={null} now={NOW} />);
+    expect(text()).toBe("+20 poin tiap posting, +30 kalau ada wajah orang");
   });
 
   it("Momen during the pause: when the post's points come back (WIB), the bonus stays", () => {

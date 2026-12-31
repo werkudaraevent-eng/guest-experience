@@ -14,6 +14,6 @@ export default async function PreviewPointGuide({ searchParams }: { searchParams
   if (process.env.NODE_ENV === "production") notFound();
   const lang = previewLang(await searchParams);
   return <Frame path={mainWamPath.pointGuide} now={previewTime({ waktu: "pemaparan" })} lang={lang}>
-    <PointGuideScreen rules={DEFAULT_POINT_RULES} />
+    <PointGuideScreen rules={DEFAULT_POINT_RULES} fair />
   </Frame>;
 }

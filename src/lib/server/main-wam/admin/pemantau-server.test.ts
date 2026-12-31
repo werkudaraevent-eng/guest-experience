@@ -13,6 +13,7 @@ function chain(table: string) {
   let range: [number, number] = [0, 999];
   const query: Record<string, unknown> = {};
   for (const name of ["select", "order", "limit"]) query[name] = () => query;
+  query.maybeSingle = async () => ({ data: (state.rows[table] ?? []).find(row => tests.every(test => test(row))) ?? null, error: state.errors[table] ?? null });
   query.eq = (column: string, value: unknown) => { tests.push(row => row[column] === value); return query; };
   query.in = (column: string, values: unknown[]) => { tests.push(row => values.includes(row[column])); return query; };
   query.range = (from: number, to: number) => { range = [from, Math.min(to, from + 999)]; return query; };
@@ -47,6 +48,7 @@ vi.mock("../momen/storage", () => ({ viewAddress: async (key: string, size: stri
 const { decidePemantau, judgePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
 const { pointTotals } = await import("../misi/read");
 const { pointHistory, withdrawPhotoPoints } = await import("../poin");
+const { DOUBT_NOTE } = await import("@/lib/main-wam/poin");
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const mission = (id: string, title: string, scope: string) => ({ id, title, scope, description: "", kind: "foto", points: 100, place_name: "", latitude: null, longitude: null, radius_m: null, session_id: null, credit: "panitia", review: false, opens_at: null, closes_at: null, sort: 1, active: true });
@@ -270,6 +272,41 @@ describe("what a post is: the AI's verdict and the panitia's word", () => {
     await decidePemantau({ key, action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
     state.rows.mw_photos[0].status = "tampil";
     expect(await post()).toMatchObject({ points: 0, held: 55 });
+  });
+
+  describe("a post the AI had doubts about", () => {
+    const at = "2027-01-06T10:00:00+07:00";
+    beforeEach(() => {
+      state.rows.mw_point_rules = [{ id: true, momen_points: 20, momen_cooldown_min: 60, gratitude_min: 10, gratitude_max: 50, karbon_points: 30, momen_people_points: 30, momen_doubt_points: 5 }];
+      state.rows.mw_post_checks = [check({ verdict: "ragu", spam_score: 60, has_face: true, bonus_points: 40 })];
+      state.rows.mw_point_entries = [entry("p1", "momen", 5, { ref: uuid(1), note: DOUBT_NOTE, created_at: at })];
+    });
+    const kinds = () => state.rows.mw_point_entries.filter(row => row.employee_id === "p1").map(row => [row.kind, row.points, row.created_at]);
+
+    it("shows the face and the bonus that waits, and says so in Rincian poin", async () => {
+      expect(await post()).toMatchObject({ points: 5, check: { verdict: "ragu", face: true, bonus: 40 } });
+      expect((await pointHistory("p1")).rows).toMatchObject([{ points: 5, doubt: true }]);
+    });
+    it("earns what a good post earns, with its bonus, when the panitia call it fine; twice changes nothing", async () => {
+      await judgePemantau({ key, as: "wajar" });
+      await judgePemantau({ key, as: "wajar" });
+      expect(kinds()).toEqual([["momen", 30, at], ["gratitude", 40, "2027-01-06T03:00:00.000Z"]]);
+      expect((await pointHistory("p1")).rows.some(row => row.doubt)).toBe(false);
+    });
+    it("earns nothing as spam, and its full points when that is taken back", async () => {
+      await judgePemantau({ key, as: "spam" });
+      expect(await post()).toMatchObject({ points: 0, held: 5 });
+      await judgePemantau({ key, as: "wajar" });
+      expect((await post()).points).toBe(70);
+    });
+    it("is paid too when a doubt is worth nothing, but not next to another post of that hour", async () => {
+      state.rows.mw_point_entries = [];
+      await judgePemantau({ key, as: "wajar" });
+      expect((await post()).points).toBe(70);
+      state.rows.mw_point_entries = [entry("p1", "momen", 20, { ref: uuid(50), note: "Posting Momen", created_at: "2027-01-06T10:30:00+07:00" })];
+      await judgePemantau({ key, as: "wajar" });
+      expect((await post()).points).toBe(40);
+    });
   });
 
   it("changes no points before the migration, or for a photo that is gone", async () => {

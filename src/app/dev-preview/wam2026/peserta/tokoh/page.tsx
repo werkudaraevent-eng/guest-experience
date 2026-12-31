@@ -9,11 +9,11 @@ import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** Tokoh teman with sample data (dev-preview): ?status=memuat|kosong. */
+/** Kartu tokoh with sample data (dev-preview): ?status=memuat|kosong|tanpa-kartuku (the viewer has no card yet). */
 export default async function PreviewTokoh({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   return <Frame path={mainWamPath.characters} now={previewTime({ waktu: "pemaparan" })} lang={previewLang(params)}>
-    {params.status === "memuat" ? <TokohSkeleton /> : <TokohScreen entries={params.status === "kosong" ? [] : sampleTokoh()} sample />}
+    {params.status === "memuat" ? <TokohSkeleton /> : <TokohScreen entries={params.status === "kosong" ? [] : sampleTokoh().filter(entry => params.status !== "tanpa-kartuku" || !entry.me)} sample />}
   </Frame>;
 }

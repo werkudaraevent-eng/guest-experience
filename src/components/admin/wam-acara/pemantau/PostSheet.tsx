@@ -7,7 +7,7 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { ConsoleButton, Pill } from "@/components/console";
 import { Notice } from "@/components/ui";
 import { contentKindLabels, decisionsFor, hideReasonsOf, judgementsFor, stateCell, type ContentRow, type DecisionRequest, type HideReason, type Judgement } from "@/lib/main-wam/admin/pemantau";
-import type { PostDecision } from "@/lib/main-wam/kualitas";
+import { effectiveVerdict, type PostDecision } from "@/lib/main-wam/kualitas";
 import { adminWhen } from "@/lib/main-wam/modul/admin";
 import { moderationReasonLabels } from "@/lib/main-wam/panitia/moderation";
 import { MODERATION_NOTE_MAX } from "@/lib/main-wam/panitia/schemas";
@@ -71,6 +71,7 @@ function Quality({ row, onJudge }: { row: ContentRow; onJudge: (judgement: Judge
   const [error, setError] = useState("");
   const { check, held = 0 } = row;
   const choices = judgementsFor(row);
+  const doubted = effectiveVerdict(check) === "ragu";
   async function mark(as: PostDecision) {
     if (busy) return;
     setBusy(as); setError("");
@@ -80,9 +81,10 @@ function Quality({ row, onJudge }: { row: ContentRow; onJudge: (judgement: Judge
   }
   return <section className={css.section} aria-label="Penilaian">
     <div className={css.byline}><h3>Penilaian</h3><VerdictPill row={row} /></div>
-    {check?.verdict && <p className={css.note}>AI: {check.reason || "Tanpa alasan."} Skor spam {check.spam ?? 0}, skor buatan AI {check.ai ?? 0}.</p>}
+    {check?.verdict && <p className={css.note}>AI: {check.reason || "Tanpa alasan."} Skor spam {check.spam ?? 0}, skor buatan AI {check.ai ?? 0}.{typeof check.face === "boolean" && (check.face ? " Ada wajah orang." : " Tanpa wajah orang.")}</p>}
     {check?.decision && <p className={css.note}>{judgeWords[check.decision.as].said} oleh {check.decision.by ?? "super admin"}, {adminWhen(check.decision.at)}.</p>}
     {held > 0 && <p className={css.note}>{held.toLocaleString("id-ID")} poin ditahan. Postingannya tetap tampil.</p>}
+    {doubted && <p className={css.note}>Selama ragu poinnya kecil. Tandai wajar untuk memberi poin penuh{check?.bonus ? ` dan bonus syukur ${check.bonus.toLocaleString("id-ID")}` : ""}.</p>}
     {error && <Notice tone="error">{error}</Notice>}
     {choices.length > 0 && <div className={css.buttons}>{choices.map(as => <ConsoleButton key={as} disabled={busy !== null} onClick={() => void mark(as)}>{busy === as ? "Menyimpan" : `${judgeWords[as].verb}${as === "wajar" && held > 0 ? ", kembalikan poin" : ""}`}</ConsoleButton>)}</div>}
   </section>;

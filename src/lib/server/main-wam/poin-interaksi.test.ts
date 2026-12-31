@@ -8,7 +8,7 @@ import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
  */
 
 vi.mock("server-only", () => ({}));
-const state = vi.hoisted(() => ({ ready: true, instan: true, today: [] as { points: number }[], since: "", entries: [] as Record<string, unknown>[], refreshFails: false, saved: [] as Record<string, unknown>[], refreshed: [] as unknown[] }));
+const state = vi.hoisted(() => ({ ready: true, instan: true, fair: true, today: [] as { points: number }[], since: "", entries: [] as Record<string, unknown>[], refreshFails: false, saved: [] as Record<string, unknown>[], refreshed: [] as unknown[] }));
 const missing = { code: "42703", message: "column mw_point_rules.reaction_points does not exist" };
 const OLD = { momen_points: 25, momen_cooldown_min: 60, gratitude_min: 10, gratitude_max: 50, karbon_points: 30 };
 vi.mock("react", async original => ({ ...(await original<typeof import("react")>()), cache: <T,>(read: T) => read }));
@@ -19,13 +19,14 @@ vi.mock("../supabase/admin", () => ({
       insert: async (row: Record<string, unknown>) => { state.entries.push(row); return { error: null }; },
     } : ({
       select: (columns: string) => ({ eq: () => ({ maybeSingle: async () => {
+        if (columns.includes("momen_people_points")) return state.ready && state.instan && state.fair ? { data: { ...OLD, reaction_points: 3, comment_points: 6, interaction_daily_max: 24, instan_points: 4, instan_daily_max: 10, momen_people_points: 40, momen_doubt_points: 7, interaction_half_until: 50 }, error: null } : { data: null, error: missing };
         if (columns.includes("instan_points") && !(state.ready && state.instan)) return { data: null, error: missing };
         if (columns.includes("instan_points")) return { data: { ...OLD, reaction_points: 3, comment_points: 6, interaction_daily_max: 24, instan_points: 4, instan_daily_max: 10 }, error: null };
         if (!columns.includes("reaction_points")) return { data: OLD, error: null };
         return state.ready ? { data: { ...OLD, reaction_points: 3, comment_points: 6, interaction_daily_max: 24 }, error: null } : { data: null, error: missing };
       } }) }),
       upsert: async (row: Record<string, unknown>) => {
-        if ((!state.ready && "reaction_points" in row) || (!state.instan && "instan_points" in row)) return { error: missing };
+        if ((!state.ready && "reaction_points" in row) || (!state.instan && "instan_points" in row) || (!state.fair && "momen_people_points" in row)) return { error: missing };
         state.saved.push(row);
         return { error: null };
       },
@@ -40,7 +41,7 @@ vi.mock("../supabase/admin", () => ({
 const { awardInstan, readPointRules, savePointRules } = await import("./poin");
 const rules = { ...DEFAULT_POINT_RULES, reactionPoints: 1 };
 
-beforeEach(() => { state.ready = true; state.instan = true; state.today = []; state.entries = []; state.refreshFails = false; state.saved = []; state.refreshed = []; });
+beforeEach(() => { state.ready = true; state.instan = true; state.fair = true; state.today = []; state.entries = []; state.refreshFails = false; state.saved = []; state.refreshed = []; });
 
 describe("after the migration", () => {
   it("reads the numbers Admin set", async () => {
@@ -48,8 +49,8 @@ describe("after the migration", () => {
   });
 
   it("works everyone's points out again when the numbers change", async () => {
-    expect(await savePointRules(rules)).toEqual({ rules, migrated: true, interaction: true, instan: true });
-    expect(state.saved[0]).toMatchObject({ reaction_points: 1, comment_points: 5, interaction_daily_max: 30 });
+    expect(await savePointRules(rules)).toEqual({ rules, migrated: true, interaction: true, instan: true, fair: true });
+    expect(state.saved[0]).toMatchObject({ reaction_points: 1, comment_points: 5, interaction_daily_max: 30, momen_people_points: 30, momen_doubt_points: 5, interaction_half_until: 90 });
     expect(state.refreshed).toEqual([null]);
   });
 
@@ -83,6 +84,16 @@ describe("points for an Instan (migration 202612280030)", () => {
     expect(await readPointRules()).toMatchObject({ interaction: true, instan: false, rules: { reactionPoints: 3, instanPoints: 0, instanDailyMax: 0 } });
     expect(await savePointRules(rules)).toMatchObject({ interaction: true, instan: false, rules: { reactionPoints: 1, instanPoints: 0 } });
     expect(state.saved[0]).not.toHaveProperty("instan_points");
+  });
+});
+
+describe("before migration 202612310030", () => {
+  it("keeps the other numbers and promises no more for a face, no less for a doubt, and the old cap of a day", async () => {
+    expect(await readPointRules()).toMatchObject({ fair: true, rules: { momenPeoplePoints: 40, momenDoubtPoints: 7, interactionHalfUntil: 50 } });
+    state.fair = false;
+    expect(await readPointRules()).toMatchObject({ fair: false, instan: true, rules: { momenPoints: 25, momenPeoplePoints: 25, momenDoubtPoints: 25, interactionHalfUntil: 0, instanPoints: 4 } });
+    expect(await savePointRules(rules)).toMatchObject({ fair: false, instan: true, rules: { momenPeoplePoints: 20 } });
+    expect(state.saved[0]).not.toHaveProperty("momen_people_points");
   });
 });
 

@@ -28,7 +28,7 @@ type Ask = (request: AssistantRequest) => Promise<AssistantResult>;
 
 export async function readProofWithAi(photos: ProofPhoto[], context: ProofContext, options: { effort?: AiEffort; only?: AiProviderId } = {}, ask: Ask = askAssistant, prepare = photoForAi): Promise<ProofReadResult> {
   const images = await Promise.all(photos.slice(0, 3).map(prepare));
-  const base: AssistantRequest = { instructions: proofInstructions(context), prompt: proofPrompt(images.length), images, maxOutputTokens: 8000, timeoutMs: 40_000, only: options.only, effort: options.effort };
+  const base: AssistantRequest = { task: "baca_bukti", instructions: proofInstructions(context), prompt: proofPrompt(images.length), images, maxOutputTokens: 8000, timeoutMs: 40_000, only: options.only, effort: options.effort };
   const first = await ask(base);
   if (!first.ok) return first;
   let reading = readingFromAnswer(first.text, context);

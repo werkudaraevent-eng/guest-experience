@@ -6,7 +6,7 @@ import { sampleTokoh } from "@/lib/main-wam/sample-tokoh";
 import { mainWamApi } from "@/lib/routes";
 import { TokohScreen } from "./TokohScreen";
 
-/* Tokoh teman: the cards with MBTI and team role, the search and the filter, and a profile opened from a card. */
+/* Kartu tokoh: one's own card first, the cards with MBTI and team role, the search and the filter, and a profile opened from a card. */
 
 const request = vi.hoisted(() => ({ mwRequest: vi.fn() }));
 vi.mock("../request", async () => ({ ...(await vi.importActual<typeof import("../request")>("../request")), mwRequest: request.mwRequest }));
@@ -24,19 +24,43 @@ afterEach(() => { cleanup(); setActiveLang("id"); });
 const entries = sampleTokoh();
 const tiles = () => screen.getAllByRole("listitem").map(item => item.textContent);
 
-it("shows everyone's card with MBTI and team role, mine marked, and leaves out what someone does not have", () => {
+it("shows my card first, on its own, then everyone else's with MBTI and team role, and leaves out what someone does not have", () => {
   render(<TokohScreen entries={entries} />);
-  expect(screen.getByRole("status").textContent).toBe("6 kartu");
-  expect(tiles()).toHaveLength(6);
-  expect(tiles()[0]).toBe("Rani (kamu)Marie Curie · RareENFP · Penyusun strategi");
-  expect(tiles()[3]).toBe("FajarFreddie Mercury · LegendaryTeliti soal detail");
-  expect(tiles()[4]).toBe("BimaAda Lovelace · CommonESTP");
+  const mine = within(screen.getByRole("region", { name: "Kartumu" })).getByRole("button");
+  expect(mine.textContent).toBe("RaniMarie Curie · RareENFP · Penyusun strategi");
+  expect(screen.getByRole("status").textContent).toBe("5 kartu");
+  expect(tiles()).toHaveLength(5);
+  expect(mine.compareDocumentPosition(screen.getByRole("list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(tiles()[2]).toBe("FajarFreddie Mercury · LegendaryTeliti soal detail");
+  expect(tiles()[3]).toBe("BimaAda Lovelace · CommonESTP");
 });
 
-it("searches, filters by type, and says when nothing matches", () => {
+it("opens my own profile from my card, as colleagues see it", async () => {
+  const me = entries[0];
+  request.mwRequest.mockResolvedValue({ data: { view: { ...sampleRoommate(me), habits: [], mbti: me.mbti, card: me.card } }, message: "" });
+  render(<TokohScreen entries={entries} />);
+  fireEvent.click(within(screen.getByRole("region", { name: "Kartumu" })).getByRole("button"));
+  expect(await within(screen.getByRole("dialog", { name: "Profilmu" })).findByRole("img", { name: /Marie Curie/ })).toBeTruthy();
+  expect(request.mwRequest).toHaveBeenCalledWith(mainWamApi.colleague(me.id));
+});
+
+it("without a card of my own there is no Kartumu, and with only mine no empty list of others", () => {
+  const { unmount } = render(<TokohScreen entries={entries.slice(1)} />);
+  expect(screen.queryByRole("region", { name: "Kartumu" })).toBeNull();
+  expect(tiles()).toHaveLength(5);
+  unmount();
+  render(<TokohScreen entries={entries.slice(0, 1)} />);
+  expect(screen.getByRole("region", { name: "Kartumu" })).toBeTruthy();
+  expect(screen.queryByText("Kartu teman")).toBeNull();
+  expect(screen.queryByText("Tidak ada kartu yang cocok")).toBeNull();
+});
+
+it("searches and filters all cards in one list, mine marked, and says when nothing matches", () => {
   render(<TokohScreen entries={entries} />);
   fireEvent.click(screen.getByRole("button", { name: "Ahli Siasat (2)" }));
   expect(screen.getByRole("status").textContent).toBe("2 dari 6 kartu");
+  expect(screen.queryByRole("region", { name: "Kartumu" })).toBeNull();
+  expect(tiles()[0]).toBe("Rani (kamu)Marie Curie · RareENFP · Penyusun strategi");
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "bima" } });
   expect(tiles()).toHaveLength(1);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "tidak ada" } });

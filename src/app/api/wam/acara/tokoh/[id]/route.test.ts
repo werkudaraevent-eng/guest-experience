@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-/* Tokoh teman → one profile: signed in only, 404 for whoever has no card, and the view as loadColleague gives it. */
+/* Kartu tokoh → one profile: signed in only, 404 for whoever has no card, and the view as loadColleague gives it. */
 
 const state = vi.hoisted(() => ({ signedIn: true, view: null as object | null, limits: [] as string[] }));
 vi.mock("server-only", () => ({}));

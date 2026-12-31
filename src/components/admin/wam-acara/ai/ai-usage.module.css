@@ -1,0 +1,25 @@
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.figures div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.figures dt { font-size: 13px; color: #6A5B53; }
+.figures dd { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: #2B2220; font-variant-numeric: tabular-nums; }
+
+.counts { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; color: #2B2220; font-variant-numeric: tabular-nums; }
+.counts th, .counts td { padding: 10px 0 10px 16px; text-align: right; }
+.counts th:first-child { padding-left: 0; text-align: left; }
+.counts thead th:first-child { width: 40%; }
+.counts thead th { font-size: 12px; font-weight: 600; color: #6A5B53; }
+.counts tbody th { font-weight: 600; }
+.counts tbody tr { border-top: 1px solid #EADFD3; }
+
+/* On a phone the table is a list (docs/standar-admin.md §3): the task or day and its cost, then the counts with their names. */
+@media (max-width: 640px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counts, .counts tbody { display: block; }
+  .counts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .counts tbody tr { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; padding: 10px 0; }
+  .counts tbody th, .counts tbody td { padding: 0; }
+  .counts tbody th { flex: 1 1 50%; }
+  .counts td:last-child { order: 1; font-weight: 600; }
+  .counts td[data-label] { order: 2; font-size: 13px; color: #6A5B53; }
+  .counts td[data-label]::after { content: " " attr(data-label); }
+}

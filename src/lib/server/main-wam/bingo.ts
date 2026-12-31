@@ -237,6 +237,7 @@ export const verifyBingoPhoto: BingoVerify = async (cell, key, settings) => {
     const url = await presignDownload(key, { seconds: 600 }).catch(() => null);
     if (!url) return doubt("Alamat foto belum tersedia. Menunggu tinjauan panitia.");
     const answer = await askAssistant({
+      task: "night_bingo",
       instructions: config.systemPrompt,
       prompt: [`Tugas: ${config.label}`, `Kategori: ${cell.category}`, `Judul kotak: ${cell.title}`, cell.description ? `Instruksi: ${cell.description}` : ""].filter(Boolean).join("\n"),
       images: [{ data: new URL(url), mediaType: "image/jpeg" }],

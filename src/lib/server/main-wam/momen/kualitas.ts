@@ -1,14 +1,15 @@
 import "server-only";
-import { isHeldVerdict, parsePostScores, postPrompt, postVerdict, type HeldVerdict } from "@/lib/main-wam/kualitas";
+import { parsePostScores, postPrompt, postVerdict, type PostLook } from "@/lib/main-wam/kualitas";
 import { askAssistant } from "../../ai/assistant";
 import { createPrivilegedClient } from "../../supabase/admin";
+import { mwMissing } from "../errors";
 import { loadAiPrompt } from "../misi/ai-verifier";
 import { viewAddress } from "./storage";
 
 /*
  * The AI's look at one new Timeline post (src/lib/main-wam/kualitas.ts), after the answer to the phone is sent. Anything
- * that goes wrong (switched off, no provider, no scores, the verdict not kept) means "nothing held": only a verdict the
- * panitia can see, and undo, in Pemantau costs someone their points.
+ * that goes wrong (switched off, no provider, no scores, the verdict not kept) means "not judged", the ordinary points: only
+ * a verdict the panitia can see, and undo, in Pemantau costs someone points.
  */
 
 const db = () => createPrivilegedClient();
@@ -18,8 +19,8 @@ const PREVIOUS_MS = 24 * 60 * 60_000;
 export type JudgedPost = { id: string; caption: string | null; cardText?: string | null; gallery?: boolean };
 type PhotoRow = { id: string; caption: string | null; created_at: string; file_key: string | null; thumb_key: string | null };
 
-/** Why this post earns nothing; null: it keeps its points. Never throws. */
-export async function judgePost(ownerId: string, post: JudgedPost): Promise<HeldVerdict | null> {
+/** What the AI makes of this post; null: not judged. Never throws. */
+export async function judgePost(ownerId: string, post: JudgedPost): Promise<PostLook | null> {
   try {
     const config = await loadAiPrompt("momen_kualitas");
     if (!config.enabled) return null;
@@ -35,6 +36,7 @@ export async function judgePost(ownerId: string, post: JudgedPost): Promise<Held
     if (!picture) return null;
     const shown = (await Promise.all(earlier.map(async row => ({ row, address: await viewAddress(row.thumb_key ?? row.file_key, "kecil") })))).flatMap(({ row, address }) => (address ? [{ row, address }] : []));
     const answer = await askAssistant({
+      task: "momen_kualitas",
       instructions: config.systemPrompt,
       prompt: postPrompt({ caption: post.caption, cardText: post.cardText ?? null, gallery: post.gallery ?? false, previous: shown.map(({ row }) => ({ minutesAgo: Math.round((at - Date.parse(row.created_at)) / 60_000), caption: row.caption })) }),
       images: [picture, ...shown.map(({ address }) => address)].map(address => ({ data: new URL(address), mediaType: "image/jpeg" })),
@@ -46,10 +48,13 @@ export async function judgePost(ownerId: string, post: JudgedPost): Promise<Held
     const scores = parsePostScores(answer.text);
     if (!scores) { console.warn(`[momen] penilaian posting: jawaban AI tanpa skor (${answer.model}, ${answer.text.length} huruf)`); return null; }
     const verdict = postVerdict(scores, config.autoPassPct, config.reviewPct);
-    const { error: unsaved } = await db().from("mw_post_checks").upsert({ id: post.id, verdict, spam_score: scores.spam, ai_score: scores.ai, reason: scores.reason, model: answer.model.slice(0, 200), checked_at: new Date().toISOString() }, { onConflict: "id" });
+    const row = { id: post.id, verdict, spam_score: scores.spam, ai_score: scores.ai, reason: scores.reason, model: answer.model.slice(0, 200), checked_at: new Date().toISOString() };
+    const keep = (values: typeof row & { has_face?: boolean | null }) => db().from("mw_post_checks").upsert(values, { onConflict: "id" });
+    let { error: unsaved } = await keep({ ...row, has_face: scores.face });
+    if (unsaved && mwMissing(unsaved)) ({ error: unsaved } = await keep(row)); // before migration 202612310030
     // 23503: the person deleted the photo meanwhile.
     if (unsaved) { if (unsaved.code !== "23503") console.warn("[momen] penilaian posting tidak tersimpan", unsaved.code); return null; }
-    return isHeldVerdict(verdict) ? verdict : null;
+    return { verdict, face: scores.face };
   } catch (problem) {
     console.warn("[momen] penilaian posting gagal", problem instanceof Error ? problem.name : "");
     return null;

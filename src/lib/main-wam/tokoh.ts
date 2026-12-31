@@ -1,7 +1,7 @@
 import type { CardSummary } from "@/lib/pra-wam/card-face";
 
 /*
- * Tokoh teman (owner, 30 Dec 2026: "buatkan menu list nya seperti di prawam mereka bisa liat tokoh teman nya semua",
+ * Kartu tokoh (owner, 30 Dec 2026: "buatkan menu list nya seperti di prawam mereka bisa liat tokoh teman nya semua",
  * "di ikuti dengan mbti dan peran nya di team"): Pra WAM's card gallery inside WAM 2026. Pure.
  */
 

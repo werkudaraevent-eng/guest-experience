@@ -12,7 +12,7 @@ const { MissionsAdmin } = await import("./MissionsAdmin");
 afterEach(() => { cleanup(); request.mockReset(); });
 
 const data: AdminMisi = { migrated: true, settings: DEFAULT_MISSION_SETTINGS, missions: [], completions: [], reviewQueue: [], leaderboard: [], manual: [], sessions: [], people: [] };
-const open = (instanGap?: number) => render(<MissionsAdmin initial={data} initialTab="pengaturan" instanGap={instanGap} pointRules={{ rules: DEFAULT_POINT_RULES, migrated: true, interaction: true, instan: true }} />);
+const open = (instanGap?: number) => render(<MissionsAdmin initial={data} initialTab="pengaturan" instanGap={instanGap} pointRules={{ rules: DEFAULT_POINT_RULES, migrated: true, interaction: true, instan: true, fair: true }} />);
 const field = () => screen.getByLabelText<HTMLInputElement>("Jeda antar unggahan Instan (menit)");
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Simpan jeda" }));
 

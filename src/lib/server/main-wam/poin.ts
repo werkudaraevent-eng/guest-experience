@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { after } from "next/server";
+import { isHeldVerdict } from "@/lib/main-wam/kualitas";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
-  carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudeEarns, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  HELD_NOTES, isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, photoOfRef, POINT_KINDS, WITHDRAWAL_NOTES, withdrawalOf, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
+  carbonFilled, DEFAULT_POINT_RULES, fairRulesToRow, gratitudeBurst, gratitudeEarns, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, plainRules, pointRulesFromRow, pointRulesSchema, pointRulesToRow, postPoints,
+  BONUS_NOTE, DOUBT_NOTE, HELD_NOTES, isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, photoOfRef, POINT_KINDS, POST_NOTE, WITHDRAWAL_NOTES, withdrawalOf, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
 import { wibDate } from "@/lib/main-wam/rundown";
@@ -26,19 +27,22 @@ const RULE_COLUMNS = "momen_points,momen_cooldown_min,gratitude_min,gratitude_ma
 const RULE_COLUMNS_INTERACTION = `${RULE_COLUMNS},reaction_points,comment_points,interaction_daily_max`;
 
 const RULE_COLUMNS_INSTAN = `${RULE_COLUMNS_INTERACTION},instan_points,instan_daily_max`;
+const RULE_COLUMNS_FAIR = `${RULE_COLUMNS_INSTAN},momen_people_points,momen_doubt_points,interaction_half_until`;
+/** What each migration added, newest first: [columns, interaction, instan, fair]. */
+const RULE_SETS = [[RULE_COLUMNS_FAIR, true, true, true], [RULE_COLUMNS_INSTAN, true, true, false], [RULE_COLUMNS_INTERACTION, true, false, false], [RULE_COLUMNS, false, false, false]] as const;
 
-/** `interaction`: migration 202612270020 is in, so reactions and comments earn points too; `instan`: 202612280030, an Instan as well. */
-export type PointRulesRead = { rules: PointRules; migrated: boolean; interaction: boolean; instan: boolean };
-/** The rules as far as the migrations go: what has no column yet earns nothing. */
-const known = (rules: PointRules, interaction: boolean, instan: boolean): PointRules => ({ ...rules, ...(interaction ? {} : NO_INTERACTION_POINTS), ...(instan ? {} : NO_INSTAN_POINTS) });
+/** `interaction`: migration 202612270020 is in, so reactions and comments earn points too; `instan`: 202612280030, an Instan as well; `fair`: 202612310030, a post earns by its quality. */
+export type PointRulesRead = { rules: PointRules; migrated: boolean; interaction: boolean; instan: boolean; fair: boolean };
+/** The rules as far as the migrations go: what has no column yet earns nothing, or as before. */
+const known = (rules: PointRules, interaction: boolean, instan: boolean, fair: boolean): PointRules => ({ ...(fair ? rules : plainRules(rules)), ...(interaction ? {} : NO_INTERACTION_POINTS), ...(instan ? {} : NO_INSTAN_POINTS) });
 
 async function readRulesUncached(): Promise<PointRulesRead> {
-  const none = (migrated: boolean): PointRulesRead => ({ rules: known(DEFAULT_POINT_RULES, false, false), migrated, interaction: false, instan: false });
+  const none = (migrated: boolean): PointRulesRead => ({ rules: known(DEFAULT_POINT_RULES, false, false, false), migrated, interaction: false, instan: false, fair: false });
   try {
     // Newest columns first; each older set only when the newer ones are not there yet.
-    for (const [columns, interaction, instan] of [[RULE_COLUMNS_INSTAN, true, true], [RULE_COLUMNS_INTERACTION, true, false], [RULE_COLUMNS, false, false]] as const) {
+    for (const [columns, interaction, instan, fair] of RULE_SETS) {
       const { data, error } = await db().from("mw_point_rules").select(columns).eq("id", true).maybeSingle();
-      if (!error) return { rules: known(pointRulesFromRow(data as Record<string, unknown> | null), interaction, instan), migrated: true, interaction, instan };
+      if (!error) return { rules: known(pointRulesFromRow(data as Record<string, unknown> | null), interaction, instan, fair), migrated: true, interaction, instan, fair };
       if (!mwMissing(error as DbError)) return none(true);
     }
     return none(false);
@@ -55,40 +59,52 @@ export async function savePointRules(input: unknown): Promise<PointRulesRead> {
   const parsed = pointRulesSchema.safeParse(input);
   if (!parsed.success) throw new ServiceError(400, parsed.error.issues[0]?.message ?? "Angka poin belum benar.");
   const rules = parsed.data;
-  for (const [interaction, instan] of [[true, true], [true, false], [false, false]] as const) {
-    const row = { ...pointRulesToRow(rules), ...(interaction ? interactionRulesToRow(rules) : {}), ...(instan ? instanRulesToRow(rules) : {}) };
+  for (const [, interaction, instan, fair] of RULE_SETS) {
+    const row = { ...pointRulesToRow(rules), ...(interaction ? interactionRulesToRow(rules) : {}), ...(instan ? instanRulesToRow(rules) : {}), ...(fair ? fairRulesToRow(rules) : {}) };
     const { error } = await db().from("mw_point_rules").upsert({ id: true, ...row, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error && mwMissing(error as DbError)) continue;
     if (error) throw new ServiceError(500, "Aturan poin gagal disimpan.");
     if (interaction && !(await refreshInteractionPoints(null))) throw new ServiceError(500, "Aturan tersimpan, tetapi poin reaksi dan komentar belum dihitung ulang. Simpan sekali lagi.");
-    return { rules: known(rules, interaction, instan), migrated: true, interaction, instan };
+    return { rules: known(rules, interaction, instan, fair), migrated: true, interaction, instan, fair };
   }
   throw new ServiceError(503, "Aturan poin menunggu pembaruan sistem (migrasi 202612230002).");
 }
 
 /** One ledger row; a repeat (the same kind and ref) is quietly kept once. Never throws. */
-async function addEntry(employeeId: string, kind: PointKind, ref: string, points: number, note: string): Promise<boolean> {
+async function addEntry(employeeId: string, kind: PointKind, ref: string, points: number, note: string, at?: string): Promise<boolean> {
   if (points <= 0) return false;
   try {
-    const { error } = await db().from("mw_point_entries").insert({ employee_id: employeeId, kind, ref, points, note: note.slice(0, 200) });
+    const { error } = await db().from("mw_point_entries").insert({ employee_id: employeeId, kind, ref, points, note: note.slice(0, 200), ...(at ? { created_at: at } : {}) });
     return !error;
   } catch { return false; }
 }
 
-/** When this person last got points of this kind and kept them (null: never, or before the migration). A post held as spam or AI-made does not count: the next real one earns. */
-async function lastEarnedAt(employeeId: string, kind: "momen" | "gratitude"): Promise<string | null> {
+type LedgerRow = { ref: string | null; note: string | null; created_at: string };
+/** The posts among these entries that are held as spam or AI-made, and those the AI had doubts about. */
+function marked(rows: readonly LedgerRow[]): { held: Set<string>; doubted: Set<string> } {
+  const posts = (test: (row: LedgerRow & { ref: string }) => boolean) => new Set(rows.flatMap(row => (row.ref && test({ ...row, ref: row.ref }) ? [photoOfRef(row.ref)] : [])));
+  return { held: posts(row => isWithdrawn(row.ref) && HELD_NOTES.includes(row.note ?? "")), doubted: posts(row => row.note === DOUBT_NOTE) };
+}
+
+/**
+ * When this person last got points of this kind and kept them (null: never, or before the migration). A post held as spam
+ * or AI-made does not count: the next real one earns. A doubted one does not either, except in `any`.
+ */
+async function lastEarned(employeeId: string, kind: "momen" | "gratitude"): Promise<{ good: string | null; any: string | null }> {
+  const none = { good: null, any: null };
   try {
     const { data, error } = await db().from("mw_point_entries").select("ref,note,created_at").eq("employee_id", employeeId).eq("kind", kind).order("created_at", { ascending: false }).limit(200);
-    if (error) return null;
-    const rows = (data ?? []) as { ref: string | null; note: string | null; created_at: string }[];
-    const held = new Set(rows.flatMap(row => (row.ref && isWithdrawn(row.ref) && HELD_NOTES.includes(row.note ?? "") ? [photoOfRef(row.ref)] : [])));
-    return rows.find(row => !row.ref || !held.has(photoOfRef(row.ref)))?.created_at ?? null;
-  } catch { return null; }
+    if (error) return none;
+    const rows = (data ?? []) as LedgerRow[];
+    const { held, doubted } = marked(rows);
+    const kept = rows.filter(row => !row.ref || !held.has(photoOfRef(row.ref)));
+    return { good: kept.find(row => !row.ref || !doubted.has(photoOfRef(row.ref)))?.created_at ?? null, any: kept[0]?.created_at ?? null };
+  } catch { return none; }
 }
 
 /** What the camera shows before a post: the points it would earn now, or when they and the gratitude bonus come back. */
 export async function momenPointsNow(employeeId: string, now = new Date()): Promise<{ points: number; nextAt: string | null; bonusNextAt: string | null; gratitudeMax: number }> {
-  const [{ rules }, last, lastBonus] = await Promise.all([readPointRules(), lastEarnedAt(employeeId, "momen"), lastEarnedAt(employeeId, "gratitude")]);
+  const [{ rules }, { good: last }, { good: lastBonus }] = await Promise.all([readPointRules(), lastEarned(employeeId, "momen"), lastEarned(employeeId, "gratitude")]);
   const earns = momenEarns(last, now, rules);
   return { points: earns ? rules.momenPoints : 0, nextAt: earns ? null : momenNextAt(last, rules)?.toISOString() ?? null, bonusNextAt: gratitudeEarns(lastBonus, now, rules) ? null : momenNextAt(lastBonus, rules)?.toISOString() ?? null, gratitudeMax: rules.gratitudeMax };
 }
@@ -104,7 +120,7 @@ async function gratitudeScore(caption: string): Promise<{ score: number; thresho
   const config = await loadAiPrompt("momen_gratitude");
   if (!config.enabled) return null;
   // The model's thinking counts toward maxOutputTokens, so a small cap can cut the answer off (it was 120, and no bonus was kept).
-  const answer = await askAssistant({ instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 1_000 });
+  const answer = await askAssistant({ task: "momen_gratitude", instructions: config.systemPrompt, prompt: `Status: ${caption}`, maxOutputTokens: 1_000 });
   if (!answer.ok) return null;
   const score = gratitudeScoreIn(answer.text);
   // The logs never hold the status itself, only what became of it.
@@ -128,30 +144,35 @@ async function inGratitudeBurst(employeeId: string, photoId: string): Promise<bo
 export type MomenPointPost = { id: string; caption: string | null; cardText?: string | null; /** Picked from the phone's gallery, not taken in the app. */ gallery?: boolean };
 
 /**
- * A Momen post was kept: its points when the pause has passed, then the gratitude bonus when its status shows gratitude
- * and the bonus is not in its pause. Meanwhile the AI looks at the post itself: spam or AI-made, and all of it is taken
- * back (it returns when panitia call the post fine). Runs after the answer is sent (never slows the post).
+ * A Momen post was kept. The AI looks at the post itself and at the gratitude in its status, then it earns by its quality
+ * (postPoints) when the pause has passed, and its bonus when that is not in its pause. Both pauses are asked after the AI
+ * answered, so of posts sent together one earns, and a doubted one does not take a good one's place. Spam or AI-made: all of
+ * it is taken back (it returns when panitia call the post fine). Doubted: the bonus waits for the panitia. Runs after the
+ * answer is sent (never slows the post).
  */
 export async function awardMomenPost(employeeId: string, photo: MomenPointPost, now = new Date()): Promise<void> {
-  const { rules, migrated } = await readPointRules();
+  const { rules, migrated, fair } = await readPointRules();
   if (!migrated) return;
-  const last = await lastEarnedAt(employeeId, "momen");
-  if (momenEarns(last, now, rules)) await addEntry(employeeId, "momen", photo.id, rules.momenPoints, "Posting Momen");
-  const [held] = await Promise.all([judgePost(employeeId, photo), awardGratitude(employeeId, photo, rules, now)]);
-  if (held) await withdrawPhotoPoints(photo.id, held);
+  const [look, bonus] = await Promise.all([judgePost(employeeId, photo), gratitudeBonus(employeeId, photo, rules, now)]);
+  const [last, lastBonus] = await Promise.all([lastEarned(employeeId, "momen"), lastEarned(employeeId, "gratitude")]);
+  const doubt = fair && look?.verdict === "ragu", at = now.toISOString();
+  if (momenEarns(doubt ? last.any : last.good, now, rules)) await addEntry(employeeId, "momen", photo.id, postPoints(look, rules), doubt ? DOUBT_NOTE : POST_NOTE, at);
+  if (bonus > 0 && gratitudeEarns(lastBonus.good, now, rules)) {
+    if (doubt) await db().from("mw_post_checks").update({ bonus_points: bonus }).eq("id", photo.id);
+    else await addEntry(employeeId, "gratitude", photo.id, bonus, BONUS_NOTE, at);
+  }
+  if (look && isHeldVerdict(look.verdict)) await withdrawPhotoPoints(photo.id, look.verdict);
 }
 
-async function awardGratitude(employeeId: string, photo: MomenPointPost, rules: PointRules, now: Date): Promise<void> {
+/** The bonus this post's words are worth (0: none). The AI is not asked during the pause or in a burst. */
+async function gratitudeBonus(employeeId: string, photo: MomenPointPost, rules: PointRules, now: Date): Promise<number> {
   // A text card's words (drawn into the picture) are read with the status (owner, 24 Dec 2026).
   const caption = [photo.cardText, photo.caption].map(text => text?.trim() ?? "").filter(Boolean).join("\n");
-  if (caption.length < 3 || rules.gratitudeMax <= 0) return;
-  const mayGetBonus = async () => gratitudeEarns(await lastEarnedAt(employeeId, "gratitude"), now, rules);
-  if (!(await mayGetBonus())) { console.info("[poin] rasa syukur: masih dalam jeda, tanpa bonus"); return; }
-  if (await inGratitudeBurst(employeeId, photo.id)) { console.info("[poin] rasa syukur: posting beruntun, tanpa bonus"); return; }
+  if (caption.length < 3 || rules.gratitudeMax <= 0) return 0;
+  if (!gratitudeEarns((await lastEarned(employeeId, "gratitude")).good, now, rules)) { console.info("[poin] rasa syukur: masih dalam jeda, tanpa bonus"); return 0; }
+  if (await inGratitudeBurst(employeeId, photo.id)) { console.info("[poin] rasa syukur: posting beruntun, tanpa bonus"); return 0; }
   const judged = await gratitudeScore(caption).catch(() => null);
-  // Asked again: posts sent together are read by the AI at the same time, and only one of them gets the bonus.
-  if (!judged || !(await mayGetBonus())) return;
-  await addEntry(employeeId, "gratitude", photo.id, gratitudePoints(judged.score, rules, judged.threshold), "Gratitude di status Momen");
+  return judged ? gratitudePoints(judged.score, rules, judged.threshold) : 0;
 }
 
 export function scheduleMomenPoints(employeeId: string, photo: MomenPointPost): void {
@@ -206,12 +227,44 @@ export async function withdrawPhotoPoints(photoId: string, why: Withdrawal): Pro
 
 /**
  * The photo's points return: panitia show it again ("tampil"), or call it fine after all ("wajar"). Each undoes only its
- * own reason, so showing a hidden post that is spam does not pay for it.
+ * own reason, so showing a hidden post that is spam does not pay for it. Fine, a doubted post also gets the rest.
  */
 export async function returnPhotoPoints(photoId: string, because: "tampil" | "wajar"): Promise<boolean> {
   const notes = because === "wajar" ? HELD_NOTES : Object.values(WITHDRAWAL_NOTES).filter(note => !HELD_NOTES.includes(note));
-  try { return !(await db().from("mw_point_entries").delete().in("note", notes).eq("ref", withdrawnRef(photoId))).error; }
-  catch { return false; }
+  try {
+    if ((await db().from("mw_point_entries").delete().in("note", notes).eq("ref", withdrawnRef(photoId))).error) return false;
+    return because === "tampil" || await settleDoubt(photoId);
+  } catch { return false; }
+}
+
+/** The panitia call a doubted post fine: what a good one earns, and the bonus that waited. Repeating it changes nothing. */
+async function settleDoubt(photoId: string): Promise<boolean> {
+  const { data: check, error } = await db().from("mw_post_checks").select("verdict,has_face,bonus_points").eq("id", photoId).maybeSingle();
+  if (error) return mwMissing(error as DbError); // before migration 202612310030 a doubted post had its full points
+  const { verdict, has_face: face, bonus_points: bonus } = (check ?? {}) as { verdict?: string; has_face?: boolean | null; bonus_points?: number | null };
+  if (verdict !== "ragu") return true;
+  const [{ rules }, { data: photo, error: unread }, { data: entry, error: unknown }] = await Promise.all([
+    readPointRules(),
+    db().from("mw_photos").select("owner_id,created_at").eq("id", photoId).maybeSingle(),
+    db().from("mw_point_entries").select("note").eq("kind", "momen").eq("ref", photoId).maybeSingle(),
+  ]);
+  if (unread || unknown || !photo) return false;
+  const { owner_id: owner, created_at: kept } = photo as { owner_id: string; created_at: string };
+  const points = postPoints({ verdict: "berkualitas", face: face ?? null }, rules), at = new Date(kept).toISOString();
+  if ((entry as { note: string | null } | null)?.note === DOUBT_NOTE) {
+    if ((await db().from("mw_point_entries").update({ points, note: POST_NOTE }).eq("kind", "momen").eq("ref", photoId)).error) return false;
+  } else if (!entry && await pauseFree(owner, Date.parse(kept), rules)) await addEntry(owner, "momen", photoId, points, POST_NOTE, at);
+  await addEntry(owner, "gratitude", photoId, bonus ?? 0, BONUS_NOTE, at);
+  return true;
+}
+
+/** No good post of this person earned within the pause before or after this time. */
+async function pauseFree(employeeId: string, at: number, rules: PointRules): Promise<boolean> {
+  const { data, error } = await db().from("mw_point_entries").select("ref,note,created_at").eq("employee_id", employeeId).eq("kind", "momen").order("created_at", { ascending: false }).limit(1000);
+  if (error) return false;
+  const rows = (data ?? []) as LedgerRow[];
+  const { held, doubted } = marked(rows);
+  return !rows.some(row => Math.abs(Date.parse(row.created_at) - at) < rules.momenCooldownMin * 60_000 && !(row.ref && (held.has(photoOfRef(row.ref)) || doubted.has(photoOfRef(row.ref)))));
 }
 
 /**
@@ -259,7 +312,7 @@ export async function pointHistory(employeeId: string): Promise<{ rows: PointHis
   const rows = list.map(row => {
     const kind = row.kind as PointKind;
     const label = kind === "misi" ? (row.mission_id && byId.get(row.mission_id)?.title) || "Misi" : kind === "manual" ? row.note?.trim() || LABELS.manual : LABELS[kind];
-    return { id: row.id, kind, points: row.points, label, at: row.created_at, ...(isWithdrawn(row.ref) ? { withdrawn: withdrawalOf(row.note) } : {}) };
+    return { id: row.id, kind, points: row.points, label, at: row.created_at, ...(isWithdrawn(row.ref) ? { withdrawn: withdrawalOf(row.note) } : row.note === DOUBT_NOTE ? { doubt: true as const } : {}) };
   });
   const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
   const mine = totals.data.get(employeeId);

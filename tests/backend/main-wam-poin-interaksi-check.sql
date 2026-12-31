@@ -1,6 +1,7 @@
 -- Execute ONLY against the disposable PostgreSQL migration-check container.
 -- Main WAM, points for reactions and comments (migration 202612270020): once per photo, never on one's own photo, a
--- daily cap in WIB, taken back with the reaction or the comment, nothing for an intern.
+-- daily cap in WIB, taken back with the reaction or the comment, nothing for an intern. These hold for the days before
+-- migration 202612310030 too, so fair_since is put after them; what comes from then on: main-wam-poin-adil-check.sql.
 begin;
 set local role service_role;
 do $$
@@ -10,7 +11,7 @@ begin
   insert into public.employees (full_name, nickname) values ('Rani Contoh Interaksi', 'Rani') returning id into rani;
   insert into public.employees (full_name, nickname) values ('Sari Contoh Interaksi', 'Sari') returning id into sari;
   insert into public.employees (full_name, nickname, position) values ('Gita Contoh Interaksi', 'Gita', 'Intern Event') returning id into magang;
-  update public.mw_point_rules set reaction_points = 2, comment_points = 5, interaction_daily_max = 30;
+  update public.mw_point_rules set reaction_points = 2, comment_points = 5, interaction_daily_max = 30, fair_since = 'infinity';
   for i in 1..20 loop
     insert into public.mw_photos (owner_id, client_id, file_key, size, width, height)
       values (rani, gen_random_uuid(), 'main-wam/momen/' || gen_random_uuid() || '.jpg', 1000, 800, 1000) returning id into satu;

@@ -217,18 +217,9 @@ describe("Tanya Moxy: the task", () => {
     expect(result).toMatchObject({ ok: false, reason: expect.stringContaining("belum disiapkan") });
   });
 
-  it("counts the question with its tokens, answered or not, and never its text", async () => {
-    const tokens = { input: 900, cacheRead: 0, cacheWrite: 0, output: 40 };
-    const attempt = { provider: "anthropic" as const, model: "claude-sonnet-5-5", ms: 1, note: "" };
-    const record = vi.fn(async () => undefined);
-    const run = (result: AssistantResult) => tanyaWam({ viewer: PEOPLE.peserta, settings }, { question: "Rahasia contoh?", history: [] }, { ask: async () => result, prompt, sources: sources(), now: () => now, record });
-    await run({ ok: true, text: "Jawaban contoh", provider: "anthropic", model: "claude-sonnet-5-5", ms: 1, attempts: [{ ...attempt, ok: true, tokens }] });
-    await run({ ok: false, reason: "x", attempts: [{ ...attempt, ok: false }] });
-    await run({ ok: false, reason: "x", attempts: [] });
-    expect(record.mock.calls).toEqual([
-      [{ personId: PEOPLE.peserta.id, answered: true, model: "claude-sonnet-5-5", tokens }],
-      [{ personId: PEOPLE.peserta.id, answered: false, model: "claude-sonnet-5-5", tokens: null }],
-      [{ personId: PEOPLE.peserta.id, answered: false, model: null, tokens: null }],
-    ]);
+  it("is counted as Moxy's, for the person who asked", async () => {
+    const asked: AssistantRequest[] = [];
+    await tanyaWam({ viewer: PEOPLE.peserta, settings }, { question: "Contoh?", history: [] }, { ask: async request => { asked.push(request); return { ok: false, reason: "x", attempts: [] }; }, prompt, sources: sources(), now: () => now });
+    expect(asked[0]).toMatchObject({ task: "moxy", personId: PEOPLE.peserta.id });
   });
 });

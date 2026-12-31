@@ -28,7 +28,6 @@ import { viewerRoom } from "../../main-wam/viewer";
 import { loadAiPrompt } from "../../main-wam/misi/ai-verifier";
 import { loadAdminParticipants } from "../../main-wam/admin-participants";
 import { loadAwardAdmin } from "../../main-wam/meja-award";
-import { recordMoxyQuestion, type MoxyQuestion } from "../../main-wam/moxy-usage";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { bodSearchAnswers, requireBod } from "../../pra-wam/bod-survey";
 import { mcpTools } from "../../pra-wam/mcp-tools";
@@ -43,7 +42,7 @@ import { toolsFor as bodToolsFor } from "./tanya-data";
  * Panitia tab), so every rule of the app holds: what a screen does not show this person, no tool returns. About other
  * people everyone gets `teman`: only what lib/main-wam/teman.ts publishes (MBTI and the listed answers). BOD also get
  * Pra WAM's Tanya data tools (tanya-data.ts), as the BOD themself. No web, no tool that writes. Only that a question was asked, and its tokens, is
- * counted (moxy-usage.ts); its text and the answer are not saved.
+ * counted (ai/usage.ts); its text and the answer are not saved.
  */
 
 export type TanyaWamResult = { ok: true; answer: string; tools: string[] } | { ok: false; reason: string };
@@ -128,8 +127,8 @@ export function appHelp(role: TanyaRole): { menu: string; cara: string }[] {
     { menu: "Poin", cara: `${t("id", "poin.how.momen")}, ${t("id", "poin.how.gratitude").toLowerCase()}, ${t("id", "poin.how.karbon").toLowerCase()}, dan ${t("id", "poin.how.misi").toLowerCase()} memberi poin. ${t("id", "poin.team")}`, navigator: false },
     { menu: "Klasemen", cara: "Urutan poin keenam kelompok, dibuka panitia. Ketuk satu kelompok untuk melihat anggotanya.", navigator: false },
     { menu: "Kelompokku", cara: "Di Saya, Kelompokku: nama kelompok, tagline, motto, dan anggotanya beserta perannya.", navigator: false },
-    { menu: "Saya", cara: "Profil, kartu tokohmu (ketuk untuk melihatnya utuh), Kamar, Perjalanan, Dresscode, Panduan dan bantuan, dan Pengaturan." },
-    { menu: "Tokoh teman", cara: "Di Saya, Tokoh teman: kartu tokoh semua teman dengan MBTI dan peran di timnya. Cari nama atau saring menurut tipe tokoh, lalu ketuk kartu untuk membuka profilnya." },
+    { menu: "Saya", cara: "Profil, Kamar, Kartu tokoh, Perjalanan, Dresscode, Panduan dan bantuan, dan Pengaturan." },
+    { menu: "Kartu tokoh", cara: "Di Saya, Kartu tokoh: kartu tokohmu paling atas, lalu kartu semua teman dengan MBTI dan peran di timnya. Cari nama atau saring menurut tipe tokoh, lalu ketuk kartu untuk membuka profilnya." },
     { menu: "Kamar", cara: `Di Saya, Kamar: teman sekamarmu, dan nomor kamar yang dibagikan saat check-in. Ketuk nama teman sekamar untuk melihat MBTI, kartu tokoh, dan jawaban kuesioner yang dibagikannya ke rekan. Ada ${CONTACTS_VISIBLE ? "jam check-in, check-out, dan kontak bantuan kamar" : "jam check-in dan check-out"}.` },
     { menu: "Perjalanan", cara: `Di Saya, Perjalanan: langkah berangkat dan pulang, jam kumpul, tiket kereta, dan kursimu lewat Detail kursi${CONTACTS_VISIBLE ? ", serta koordinatornya" : ""}.` },
     { menu: "Dresscode", cara: "Menu Dresscode: pakaian untuk setiap kegiatan beserta contoh foto, dan daftar barang yang perlu dibawa." },
@@ -412,10 +411,8 @@ export type TanyaWamDeps = {
   prompt: () => Promise<AiPromptConfig>;
   sources: TanyaSources;
   now: () => Date;
-  /** Counts the question for "Pemakaian Moxy" in Admin: never its text, never the answer. */
-  record?: (question: MoxyQuestion) => Promise<void>;
 };
-const realDeps: TanyaWamDeps = { ask: askAssistant, prompt: () => loadAiPrompt("tanya_wam"), sources: realSources, now: () => new Date(), record: recordMoxyQuestion };
+const realDeps: TanyaWamDeps = { ask: askAssistant, prompt: () => loadAiPrompt("tanya_wam"), sources: realSources, now: () => new Date() };
 
 /** One question (with at most the last 2 turns) from the person in `context`. */
 export async function tanyaWam(context: MainWamContext, input: TanyaInput, deps: TanyaWamDeps = realDeps): Promise<TanyaWamResult> {
@@ -424,14 +421,12 @@ export async function tanyaWam(context: MainWamContext, input: TanyaInput, deps:
   const now = deps.now();
   const { role, tools, used } = await tanyaTools(context, now, deps.sources);
   const result = await deps.ask({
+    task: "moxy", personId: context.viewer.id,
     instructions: instructionsFor(role, today(now), context.viewer.name, prompt.systemPrompt, profileLine(context.viewer, role)),
     prompt: input.question,
     history: input.history,
     tools, maxSteps: 5, maxOutputTokens: 1200, timeoutMs: 45_000,
   });
-  // With a fallback provider: the last attempt that used tokens is the one the count and its price go by.
-  const spent = result.attempts.findLast(attempt => attempt.tokens) ?? result.attempts.at(-1);
-  await deps.record?.({ personId: context.viewer.id, answered: result.ok, model: spent?.model ?? null, tokens: spent?.tokens ?? null });
   if (!result.ok) return { ok: false, reason: result.attempts.length ? "Moxy belum bisa menjawab sekarang. Coba lagi sebentar lagi." : NOT_READY_MESSAGE };
   return { ok: true, answer: plainAnswer(result.text), tools: [...used] };
 }

@@ -4,8 +4,11 @@ import { effectiveVerdict, parsePostScores, postPrompt, postVerdict } from "./ku
 
 describe("the AI's answer about a post", () => {
   it("reads the two scores and the reason, also inside a code block and when the reason is cut off", () => {
-    expect(parsePostScores('{"spam":12,"ai":3,"alasan":"Foto bersama."}')).toEqual({ spam: 12, ai: 3, reason: "Foto bersama." });
-    expect(parsePostScores('```json\n{"spam": 91.6, "ai": "140", "alasan": "Foto yang sama dik')).toEqual({ spam: 92, ai: 100, reason: "Foto yang sama dik" });
+    expect(parsePostScores('{"spam":12,"ai":3,"alasan":"Foto bersama."}')).toEqual({ spam: 12, ai: 3, face: null, reason: "Foto bersama." });
+    expect(parsePostScores('```json\n{"spam": 91.6, "ai": "140", "alasan": "Foto yang sama dik')).toEqual({ spam: 92, ai: 100, face: null, reason: "Foto yang sama dik" });
+  });
+  it("reads whether there is a face; anything else than yes or no is not known", () => {
+    expect(["true", "false", '"ya"', '"tidak"', '"mungkin"', "null"].map(said => parsePostScores(`{"spam":0,"ai":0,"wajah":${said},"alasan":""}`)?.face)).toEqual([true, false, true, false, null, null]);
   });
   it("is no answer when a score is missing: the post then keeps its points", () => {
     for (const text of ["Maaf, tidak bisa.", '{"spam":90}', '{"ai":90,"alasan":"x"}', ""]) expect(parsePostScores(text)).toBeNull();
@@ -44,7 +47,9 @@ describe("what the AI is told", () => {
     const task = DEFAULT_AI_PROMPTS.momen_kualitas;
     expect(task).toMatchObject({ enabled: true, autoPassPct: 85, reviewPct: 50 });
     expect(task.systemPrompt).toMatch(/tanpa caption/i);
-    expect(task.systemPrompt).toMatch(/"spam":0-100,"ai":0-100/);
+    expect(task.systemPrompt).toMatch(/"spam":0-100,"ai":0-100,"wajah":true\|false/);
+    // A face counts, never whose it is; a post without one is worth as much as before.
+    expect(task.systemPrompt).toMatch(/jangan mengenali siapa/i);
     expect(task.systemPrompt.length).toBeLessThanOrEqual(4_000);
   });
 });

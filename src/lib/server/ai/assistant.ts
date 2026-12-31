@@ -2,9 +2,11 @@ import "server-only";
 import { generateText, isStepCount, type LanguageModelUsage, type ToolSet, type UserContent } from "ai";
 import type { AiTokens } from "@/lib/ai/prices";
 import type { AiEffort, AiProviderId } from "@/lib/ai/settings";
+import type { AiTask } from "@/lib/ai/tasks";
 import { ServiceError } from "../config";
 import { assertPublicBaseUrl, failureNote, languageModelFor } from "./providers";
 import { credentialsOf, recordAiTest, usableProviders, type AiCredentials } from "./store";
+import { recordAiUsage, type AiCallUsage } from "./usage";
 
 /*
  * Asisten AI (9 Des 2026, docs/rancangan-asisten-ai.md): the one door every task goes through. A task
@@ -15,6 +17,10 @@ import { credentialsOf, recordAiTest, usableProviders, type AiCredentials } from
 
 export type AssistantImage = { data: Uint8Array | string | URL; mediaType?: string };
 export type AssistantRequest = {
+  /** What the call is for: "Pemakaian AI" in Admin counts it under this name. */
+  task: AiTask;
+  /** Who asks, only to count different people (as a keyed hash); never sent to the provider. */
+  personId?: string;
   /** The system prompt the task embeds. */
   instructions: string;
   prompt: string;
@@ -38,8 +44,10 @@ export type AssistantResult =
   | { ok: false; reason: string; attempts: AssistantAttempt[] };
 
 export type ModelReply = { text: string; tokens?: AiTokens };
-type Call = (credentials: AiCredentials, request: AssistantRequest) => Promise<ModelReply>;
-type Deps = { providers: () => Promise<AiCredentials[]>; call: Call; clock: () => number };
+/** What a provider is sent: the request without what only the count needs. */
+export type ModelRequest = Omit<AssistantRequest, "task" | "personId">;
+type Call = (credentials: AiCredentials, request: ModelRequest) => Promise<ModelReply>;
+type Deps = { providers: () => Promise<AiCredentials[]>; call: Call; clock: () => number; /** Counts the call, never what is in it. */ record?: (usage: AiCallUsage) => Promise<void> };
 
 /** The provider's own count over every round of the call, cached input apart because it has its own price. */
 export function tokensOf(usage: LanguageModelUsage): AiTokens {
@@ -49,7 +57,7 @@ export function tokensOf(usage: LanguageModelUsage): AiTokens {
 
 /** One call to one provider through the AI SDK; the effort is the AI SDK's portable `reasoning`. */
 /** `fetcher` is only for tests, to read what would be sent. */
-export async function callModel(credentials: AiCredentials, request: AssistantRequest, fetcher?: typeof fetch): Promise<ModelReply> {
+export async function callModel(credentials: AiCredentials, request: ModelRequest, fetcher?: typeof fetch): Promise<ModelReply> {
   if (credentials.provider === "compatible") await assertPublicBaseUrl(credentials.baseUrl);
   const content: UserContent = [
     { type: "text", text: request.prompt },
@@ -68,9 +76,17 @@ export async function callModel(credentials: AiCredentials, request: AssistantRe
   return { text, tokens: tokensOf(usage) };
 }
 
-const realDeps: Deps = { providers: () => usableProviders(), call: callModel, clock: () => Date.now() };
+const realDeps: Deps = { providers: () => usableProviders(), call: callModel, clock: () => Date.now(), record: recordAiUsage };
 
 export async function askAssistant(request: AssistantRequest, deps: Deps = realDeps): Promise<AssistantResult> {
+  const result = await askInTurn(request, deps);
+  // With a fallback provider: the last attempt that used tokens is the one the count and its price go by.
+  const spent = result.attempts.findLast(attempt => attempt.tokens) ?? result.attempts.at(-1);
+  await deps.record?.({ task: request.task, personId: request.personId, answered: result.ok, model: spent?.model ?? null, tokens: spent?.tokens ?? null });
+  return result;
+}
+
+async function askInTurn(request: AssistantRequest, deps: Deps): Promise<AssistantResult> {
   const attempts: AssistantAttempt[] = [];
   const providers = (await deps.providers().catch(() => [] as AiCredentials[])).filter(item => !request.only || item.provider === request.only);
   for (const credentials of providers) {

@@ -1,6 +1,5 @@
 import "server-only";
 import { createPrivilegedClient } from "../../supabase/admin";
-import { cardSummary, type CardSummary } from "@/lib/pra-wam/card-face";
 import { catalogOf, columnsFor, viewOf, withFigures, type CardView, type PersonCardRow } from "../../pra-wam/cards";
 import { currentForm } from "../../pra-wam/questionnaire";
 
@@ -38,9 +37,3 @@ function aliasOf(view: CardView | null): FigureAlias | null {
 }
 
 export const figureAlias = async (employeeId: string): Promise<FigureAlias | null> => aliasOf(await cardViewOf(employeeId));
-
-/** Saya: the person's own card to show, with the same tokoh as the quiz; one read for both. */
-export async function ownCard(employeeId: string): Promise<{ alias: FigureAlias | null; card: CardSummary | null }> {
-  const view = await cardViewOf(employeeId);
-  return { alias: aliasOf(view), card: view ? cardSummary(view) : null };
-}

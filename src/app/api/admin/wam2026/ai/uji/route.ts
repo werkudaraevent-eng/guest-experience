@@ -23,6 +23,7 @@ export function POST(request: Request) {
     const bytes = new Uint8Array(await photo.arrayBuffer());
     const post = taskKey === "momen_kualitas";
     const answer = await askAssistant({
+      task: "uji_prompt",
       instructions: systemPrompt,
       prompt: post ? postPrompt({ caption: title, cardText: null, gallery: true, previous: [] }) : `Tugas: ${taskKey}\nInstruksi: ${title}`,
       images: [{ data: bytes, mediaType: photo.type || "image/jpeg" }],
@@ -33,8 +34,8 @@ export function POST(request: Request) {
     }
     if (post) {
       const scores = parsePostScores(answer.text);
-      if (!scores) return success({ putusan: "Belum dinilai", skor: 0, alasan: ["Jawaban AI tidak berisi skor. Posting seperti ini tetap mendapat poin."] });
-      return success({ putusan: postVerdictLabels[postVerdict(scores, autoPassPct, reviewPct)], skor: Math.max(scores.spam, scores.ai), alasan: [scores.reason, `Skor spam ${scores.spam}, skor buatan AI ${scores.ai}.`].filter(Boolean) });
+      if (!scores) return success({ putusan: "Belum dinilai", skor: 0, alasan: ["Jawaban AI tidak berisi skor. Posting seperti ini mendapat poin biasa."] });
+      return success({ putusan: postVerdictLabels[postVerdict(scores, autoPassPct, reviewPct)], skor: Math.max(scores.spam, scores.ai), alasan: [scores.reason, `Skor spam ${scores.spam}, skor buatan AI ${scores.ai}.`, scores.face === null ? "" : scores.face ? "Ada wajah orang." : "Tanpa wajah orang."].filter(Boolean) });
     }
     return success(parseVerdictJson(answer.text, autoPassPct, reviewPct));
   });
