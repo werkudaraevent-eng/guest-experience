@@ -1,6 +1,6 @@
 import "server-only";
 import { revokePhotoPoints, scheduleInstanPoints, scheduleMomenPoints } from "../poin";
-import { canDelete, canSee } from "@/lib/main-wam/momen/access";
+import { canDelete, canSee, NOMINATED_PHOTO } from "@/lib/main-wam/momen/access";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { keptTakenAt, MOMEN_AREA_MIGRATION, PHOTOS_PER_10_MINUTES, PHOTOS_PER_DAY, type PhotoConfirm, type PhotoStart } from "@/lib/main-wam/momen/filters";
 import type { UploadDone, UploadStart } from "@/lib/main-wam/momen/types";
@@ -122,8 +122,7 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   return { id: data.id as string, visibleAt: data.visible_at as string };
 }
 
-/** Audit M3: a photo nominated for Awarding cannot be deleted (its votes and the BOD's approval would go). */
-export const NOMINATED_PHOTO = "Foto ini masuk nominasi Awarding, jadi tidak bisa dihapus.";
+export { NOMINATED_PHOTO };
 
 /**
  * Batalkan (within the 5 seconds) or Hapus foto, by the photo's owner only: the row and its three

@@ -1,6 +1,7 @@
 import "server-only";
 import { freeEach, onceEach, parsePhotoKey, partsOf, type ContentRow, type ContentState, type Decision, type GameLine, type PemantauData, type PersonDetail, type PhotoSource, type PointLine } from "@/lib/main-wam/admin/pemantau";
 import { gtsGameName } from "@/lib/main-wam/gts";
+import { isWithdrawn, photoOfRef } from "@/lib/main-wam/poin";
 import { countPoints } from "@/lib/main-wam/poin-hitung";
 import { wibDate } from "@/lib/main-wam/rundown";
 import { ServiceError } from "../../config";
@@ -84,8 +85,9 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     const points = given ?? 0;
     if (completion) ofProof.set(completion, points);
     if (!ref || !["momen", "gratitude", "instan"].includes(kind)) continue;
-    const sum = ofPhoto.get(ref) ?? { points: 0, bonus: 0 };
-    ofPhoto.set(ref, { points: sum.points + points, bonus: sum.bonus + (kind === "gratitude" ? points : 0) });
+    const photo = photoOfRef(ref);
+    const sum = ofPhoto.get(photo) ?? { points: 0, bonus: 0 };
+    ofPhoto.set(photo, { points: sum.points + points, bonus: sum.bonus + (kind === "gratitude" ? points : 0) });
   }
 
   /** Who sent it. What a kelompok sent for a game stays that kelompok's, also after its sender moved. */
@@ -155,7 +157,7 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
   const mission = new Map(missions.data.map(item => [item.id, item]));
   const shared = missions.data.filter(item => item.scope === "kelompok").map(item => item.id);
   const members = groups.data.find(group => group.members.some(member => member.employeeId === id))?.members.map(member => member.employeeId) ?? [];
-  const refs = [...new Set(own.flatMap(row => (row.ref && UUID.test(row.ref) && ["momen", "gratitude", "instan"].includes(row.kind) ? [row.ref] : [])))];
+  const refs = [...new Set(own.flatMap(row => (row.ref && UUID.test(photoOfRef(row.ref)) && ["momen", "gratitude", "instan"].includes(row.kind) ? [photoOfRef(row.ref)] : [])))];
   const [teamEntries, captions, attempts, sessions, slots, colleagues, practices] = await Promise.all([
     shared.length && members.length ? must<Entry>(pagesOf("mw_point_entries", ENTRY, query => query.in("mission_id", shared).in("employee_id", members))) : [],
     inChunks(refs, chunk => must<{ id: string; caption: string | null }>(pagesOf("mw_photos", "id,caption", query => query.in("id", chunk)))),
@@ -170,7 +172,11 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
   const sum = countPoints([...ownRows, ...teamEntries].map(asLedger), new Set(shared), members.map(employeeId => ({ employeeId, groupId: "tim" }))).get(id);
 
   const caption = new Map(captions.map(row => [row.id, row.caption?.trim()]));
-  const post = (row: Entry) => (row.ref && caption.has(row.ref) ? { detail: caption.get(row.ref) || "Tanpa caption", photoKey: `foto:${row.ref}` } : { detail: "Fotonya sudah dihapus", photoKey: null });
+  const post = (row: Entry) => {
+    const photo = row.ref ? photoOfRef(row.ref) : "";
+    if (!caption.has(photo)) return { detail: "Fotonya sudah dihapus", photoKey: null };
+    return { detail: `${isWithdrawn(row.ref) ? "Ditarik karena disembunyikan: " : ""}${caption.get(photo) || "Tanpa caption"}`, photoKey: `foto:${photo}` };
+  };
   const lineOf = (row: (typeof own)[number]): Pick<PointLine, "source" | "detail" | "photoKey"> => {
     switch (row.kind) {
       case "misi": return { source: "Misi mandiri", detail: (row.mission_id && mission.get(row.mission_id)?.title) || "Misi", photoKey: row.completion_id ? `misi:${row.completion_id}` : null };
@@ -195,20 +201,38 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
   return { lines, total: sum?.points ?? 0, games };
 }
 
-/* ── Hiding ───────────────────────────────────────────────────────────────────────────────────── */
+/* ── Hiding and deleting ──────────────────────────────────────────────────────────────────────── */
 
-/** Hides a post or comment, or shows it again: the panitia's own decision (Moderasi), logged, and the uploader of a photo is told. */
+/**
+ * Hides a post or comment, shows it again, or deletes it: the panitia's own decisions (Moderasi), logged, and the uploader
+ * of a photo is told. Those delete only what is hidden, so Hapus on something still shown hides it first: whatever goes
+ * wrong after that, nobody sees it any more.
+ */
 export async function decidePemantau(input: Decision): Promise<void> {
-  const [source, id] = input.key.split(":");
   const { employeeId } = await adminActor();
-  const why = { note: input.note, reason: input.action === "sembunyikan" ? input.reason : null };
-  if (source === "komentar") {
-    if (input.from === "menunggu" || why.reason === "keberatan") throw new ServiceError(422, "Tindakan ini tidak bisa untuk komentar ini.");
-    return moderateCommentBy(employeeId, id, { action: input.action, from: input.from, note: why.note, reason: why.reason });
+  const decide = deciderOf(input, employeeId);
+  if (input.action !== "hapus" || input.from === "disembunyikan") return decide(input.action, input.from);
+  await decide("sembunyikan", input.from, true);
+  try { await decide("hapus", "disembunyikan"); }
+  catch (problem) {
+    throw new ServiceError(problem instanceof ServiceError ? problem.status : 500, `Sudah disembunyikan, tetapi belum terhapus. ${problem instanceof ServiceError ? problem.message : "Coba Hapus sekali lagi."}`);
   }
-  if (why.reason === "spam") throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
-  const decision = { action: input.action, from: input.from === "menunggu" ? "ditinjau" as const : input.from, note: why.note, reason: why.reason };
-  return employeeId ? moderatePhotoBy(employeeId, id, decision) : moderatePhotoAsSuper(id, decision);
+}
+
+type Decide = (action: Decision["action"], from: Decision["from"], quiet?: boolean) => Promise<void>;
+/** The panitia's step for this kind of content, with the reason and note given; 422 when the reason is not one of its own. */
+function deciderOf({ key, action: asked, from: seen, note, reason: given }: Decision, by: string | null): Decide {
+  const [source, id] = key.split(":");
+  const reason = asked === "tampilkan" ? null : given;
+  if (source === "komentar") {
+    if (reason === "keberatan" || seen === "menunggu") throw new ServiceError(422, "Tindakan ini tidak bisa untuk komentar ini.");
+    return (action, from) => moderateCommentBy(by, id, { action, from: from === "disembunyikan" ? from : "tampil", note, reason });
+  }
+  if (reason === "spam") throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
+  return (action, from, quiet) => {
+    const decision = { action, from: from === "menunggu" ? "ditinjau" as const : from, note, reason };
+    return by ? moderatePhotoBy(by, id, decision, quiet) : moderatePhotoAsSuper(id, decision, quiet);
+  };
 }
 
 /* ── Pictures ─────────────────────────────────────────────────────────────────────────────────── */

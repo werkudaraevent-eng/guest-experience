@@ -67,6 +67,7 @@
 .form input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 16px; font-weight: 400; }
 .form input:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.buttons > .link { padding: 8px 10px 8px 0; }
 .comments { display: grid; margin: 0; padding: 0; list-style: none; }
 .comments li { display: grid; gap: 6px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--cs-line); font-size: 14px; }
 .comments p { margin: 0; overflow-wrap: anywhere; }

@@ -72,7 +72,7 @@ export type ContentRow = {
   hidden?: { by: string | null; at: string | null; reason: string };
 };
 
-/* ── Hiding ───────────────────────────────────────────────────────────────────────────────────── */
+/* ── Hiding and deleting ──────────────────────────────────────────────────────────────────────── */
 
 export const HIDE_REASONS = ["tidak_pantas", "data_pribadi", "keberatan", "spam"] as const;
 export type HideReason = (typeof HIDE_REASONS)[number];
@@ -80,20 +80,27 @@ export type HideReason = (typeof HIDE_REASONS)[number];
 export const hideReasonsOf = (kind: ContentKind): HideReason[] => (kind === "komentar" ? ["tidak_pantas", "data_pribadi", "spam"] : ["tidak_pantas", "data_pribadi", "keberatan"]);
 
 /**
- * What can be done with a row here: a post or comment is hidden or shown again. A proof (Misi, BNS, Jatim Park) is not:
+ * What can be done with a row here: a post or comment is hidden, shown again or deleted. A proof (Misi, BNS, Jatim Park) is not:
  * its status decides its points, so it is judged on its own page.
  */
-export function decisionFor(row: Pick<ContentRow, "kind" | "state">): "sembunyikan" | "tampilkan" | null {
-  if (row.kind !== "timeline" && row.kind !== "instan" && row.kind !== "komentar") return null;
-  if (row.state === "disembunyikan") return "tampilkan";
-  return row.state === "tampil" || (row.state === "menunggu" && row.kind !== "komentar") ? "sembunyikan" : null;
+export function decisionsFor(row: Pick<ContentRow, "kind" | "state">): Decision["action"][] {
+  if (row.kind !== "timeline" && row.kind !== "instan" && row.kind !== "komentar") return [];
+  if (row.state === "disembunyikan") return ["tampilkan", "hapus"];
+  return row.state === "tampil" || (row.state === "menunggu" && row.kind !== "komentar") ? ["sembunyikan", "hapus"] : [];
+}
+
+/** The content after a decision: a deleted photo is gone with its comments, a deleted comment stays as a record. */
+export function applyDecision(content: readonly ContentRow[], { key, action }: Pick<DecisionRequest, "key" | "action">): ContentRow[] {
+  if (action === "hapus" && key.startsWith("foto:")) return content.filter(row => row.key !== key && row.on !== key);
+  const state = action === "sembunyikan" ? "disembunyikan" : action === "hapus" ? "dihapus" : "tampil";
+  return content.map(row => (row.key === key ? { ...row, state, hidden: undefined } : row));
 }
 
 const DECIDABLE = /^(foto|komentar):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** POST mainWamAdminApi.monitor: `from` is the state the admin saw, so a decision someone else made first is not undone. */
 export const decisionSchema = z.object({
-  key: z.string().regex(DECIDABLE, "Konten ini tidak bisa disembunyikan dari sini."),
-  action: z.enum(["sembunyikan", "tampilkan"]),
+  key: z.string().regex(DECIDABLE, "Konten ini tidak bisa diubah dari sini."),
+  action: z.enum(["sembunyikan", "tampilkan", "hapus"]),
   from: z.enum(["tampil", "menunggu", "disembunyikan"]),
   reason: z.enum(HIDE_REASONS).nullable().default(null),
   note: z.string().trim().max(MODERATION_NOTE_MAX, `Catatan paling panjang ${MODERATION_NOTE_MAX} karakter.`).default(""),

@@ -7,7 +7,7 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { ConsoleButton, FilterChips, Pill, SearchField, SegmentedControl } from "@/components/console";
 import { Notice } from "@/components/ui";
 import {
-  CONTENT_KINDS, CONTENT_STATES, contentKindLabels, contentStateLabels, filterContent, firstDirection, inGroup, matches, POINT_PARTS, pointText, sortPeople, stateCell,
+  applyDecision, CONTENT_KINDS, CONTENT_STATES, contentKindLabels, contentStateLabels, filterContent, firstDirection, inGroup, matches, POINT_PARTS, pointText, sortPeople, stateCell,
   type ContentFilter, type ContentKind, type ContentRow, type ContentState, type DecisionRequest, type Direction, type PemantauData, type PersonDetail, type PersonRow, type PersonSort,
 } from "@/lib/main-wam/admin/pemantau";
 import { adminWhen } from "@/lib/main-wam/modul/admin";
@@ -38,6 +38,7 @@ export function PemantauAdmin({ initial, sample }: { initial: PemantauData | nul
   const [postKey, setPostKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initial ? "" : "Data belum bisa dibaca. Tekan Muat ulang.");
+  const [done, setDone] = useState("");
   const reading = useRef(false);
 
   const reload = useCallback(async () => {
@@ -56,14 +57,16 @@ export function PemantauAdmin({ initial, sample }: { initial: PemantauData | nul
 
   const decide = useCallback(async (request: DecisionRequest) => {
     if (!sample) await adminRequest(mainWamAdminApi.monitor, { method: "POST", body: JSON.stringify(request) });
-    // Shown at once; the read after it brings who did it and the points of a comment.
-    setData(now => now && { ...now, content: now.content.map(row => (row.key === request.key ? { ...row, state: request.action === "sembunyikan" ? "disembunyikan" : "tampil", hidden: undefined } : row)) });
+    // Shown at once; the read after it brings who did it and the points.
+    setData(now => now && { ...now, content: applyDecision(now.content, request) });
+    if (request.action === "hapus" && request.key.startsWith("foto:")) { setPostKey(null); setDone("Postingan sudah dihapus."); }
     void reload();
   }, [sample, reload]);
 
   const open = openId ? data?.people.find(person => person.id === openId) ?? null : null;
   const post = postKey ? data?.content.find(row => row.key === postKey) ?? null : null;
-  const openPerson = useCallback((id: string) => { setPostKey(null); setPart("poin"); setOpenId(id); }, []);
+  const openPost = useCallback((key: string) => { setDone(""); setPostKey(key); }, []);
+  const openPerson = useCallback((id: string) => { setDone(""); setPostKey(null); setPart("poin"); setOpenId(id); }, []);
   const close = useCallback(() => setOpenId(null), []);
   // Back to the person whose list it was opened from, if any.
   const closePost = useCallback(() => setPostKey(null), []);
@@ -79,10 +82,11 @@ export function PemantauAdmin({ initial, sample }: { initial: PemantauData | nul
     </div>
     <div aria-live="polite">
       {error && <Notice tone="error">{error}</Notice>}
+      {done && <Notice tone="success">{done}</Notice>}
       {!!data?.missing.length && <Notice tone="warning">Belum terbaca: {data.missing.join(", ")}. Jumlah konten di bawah belum lengkap. Tekan Muat ulang.</Notice>}
     </div>
     {data && tab === "peserta" && <PeopleTable data={data} onOpen={openPerson} />}
-    {data && tab === "konten" && <AllContent data={data} onOpen={openPerson} onPost={setPostKey} live={!sample} />}
+    {data && tab === "konten" && <AllContent data={data} onOpen={openPerson} onPost={openPost} live={!sample} />}
     {data && open && !post && <PersonSheet key={open.id} person={open} content={data.content} version={data.at} part={part} onPart={setPart} onPost={setPostKey} onClose={close} sample={sample} />}
     {data && post && <PostSheet key={post.key} row={post} content={data.content} live={!sample} onPerson={openPerson} onPost={setPostKey} onDecide={decide} onReload={reload} onClose={closePost} />}
   </div>;
@@ -168,7 +172,7 @@ function AllContent({ data, onOpen, onPost, live }: { data: PemantauData; onOpen
     </div>
     <ContentTable key={`${filter.kind}|${filter.state}|${filter.group}|${filter.query}`} rows={rows} onOpen={onOpen} onPost={onPost} live={live}
       empty={data.content.length ? "Tidak ada konten yang cocok. Ubah saringannya." : "Belum ada peserta yang mengirim konten."} />
-    <p className={css.note}>Ketuk satu baris untuk melihat postingannya, menyembunyikannya, atau menampilkannya lagi. Poin bertanda tim masuk ke kelompok, bukan ke total pribadi. Poin komentar dan reaksi dihitung sekali per hari, lihat rincian orangnya. Isi vote, nilai Karaoke, dan jawaban Silent Meeting rahasia, jadi tidak ada di sini.</p>
+    <p className={css.note}>Ketuk satu baris untuk melihat postingannya, menyembunyikannya, atau menghapusnya. Postingan yang disembunyikan tidak memberi poin. Poin bertanda tim masuk ke kelompok, bukan ke total pribadi. Poin komentar dan reaksi dihitung sekali per hari, lihat rincian orangnya. Isi vote, nilai Karaoke, dan jawaban Silent Meeting rahasia, jadi tidak ada di sini.</p>
   </>;
 }
 

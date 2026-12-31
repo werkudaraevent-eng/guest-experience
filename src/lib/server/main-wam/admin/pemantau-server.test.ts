@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * parts and the lines add up to the total of the Misi page, a long ledger is read whole, and a table that fails is named.
  */
 const state = vi.hoisted(() => ({ rows: {} as Record<string, Record<string, unknown>[]>, errors: {} as Record<string, { code: string; message: string }> }));
-const seen = vi.hoisted(() => ({ actor: null as string | null, writes: [] as { table: string; op: string; values: Record<string, unknown> }[], rpc: [] as Record<string, unknown>[], notes: [] as Record<string, unknown>[] }));
+const seen = vi.hoisted(() => ({ actor: null as string | null, writes: [] as { table: string; op: string; values: Record<string, unknown> }[], rpc: [] as Record<string, unknown>[], notes: [] as Record<string, unknown>[], removed: [] as string[] }));
 const people = vi.hoisted(() => new Map<string, { fullName: string; department: string }>());
 
 function chain(table: string) {
@@ -16,21 +16,29 @@ function chain(table: string) {
   query.eq = (column: string, value: unknown) => { tests.push(row => row[column] === value); return query; };
   query.in = (column: string, values: unknown[]) => { tests.push(row => values.includes(row[column])); return query; };
   query.range = (from: number, to: number) => { range = [from, Math.min(to, from + 999)]; return query; };
-  for (const op of ["update", "insert"]) query[op] = (values: Record<string, unknown>) => { seen.writes.push({ table, op, values }); return query; };
+  let write: { op: string; values: Record<string, unknown> } | null = null;
+  for (const op of ["update", "insert", "delete"]) query[op] = (values: Record<string, unknown> = {}) => { write = { op, values }; seen.writes.push({ table, op, values }); return query; };
   query.then = (resolve: (value: unknown) => void) => {
     const error = state.errors[table] ?? null;
+    if (write && !error) {
+      const all = state.rows[table] ??= [], hit = write.op === "insert" ? [write.values] : all.filter(row => tests.every(test => test(row)));
+      if (write.op === "insert") all.push({ id: `baru${all.length}`, ...write.values });
+      else if (write.op === "delete") state.rows[table] = all.filter(row => !hit.includes(row));
+      else for (const row of hit) Object.assign(row, write.values);
+      return Promise.resolve({ data: hit, error: null }).then(resolve);
+    }
     return Promise.resolve({ data: error ? null : (state.rows[table] ?? []).filter(row => tests.every(test => test(row))).slice(range[0], range[1] + 1), error }).then(resolve);
   };
   return query;
 }
-vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: chain, rpc: async (_name: string, values: Record<string, unknown>) => { seen.rpc.push(values); return { data: [{ out_owner: "p1", out_row: null }], error: null }; } }) }));
+vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: chain, rpc: async (_name: string, values: Record<string, unknown>) => { seen.rpc.push(values); return { data: [{ out_owner: "p1", out_row: null }], error: values.p_action === "hapus" ? state.errors.hapus ?? null : null }; } }) }));
 vi.mock("../../config", async () => ({ ...(await vi.importActual<typeof import("../../config")>("../../config")), isSupabaseConfigured: () => true }));
 vi.mock("../people", () => ({ mainWamAttendees: async () => ["p1", "p2", "p3", "p4"], mainWamPeople: async () => people }));
 vi.mock("../read", () => ({ listGroupsReal: async () => ({ data: [{ id: "g1", name: "OPUS", members: ["p1", "p2", "p3"].map(employeeId => ({ employeeId })) }], migrated: true }) }));
 vi.mock("../latihan", () => ({ readPractices: async () => ({}) }));
 vi.mock("../../admin-session", () => ({ currentAdmin: async () => (seen.actor ? { kind: "person", employeeId: seen.actor, name: "Contoh" } : { kind: "super", name: "Super admin" }) }));
 vi.mock("../notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { seen.notes.push(note); return 1; } }));
-vi.mock("../poin", () => ({ scheduleInteractionPoints: () => {} }));
+vi.mock("../../r2", async importOriginal => ({ ...(await importOriginal<typeof import("../../r2")>()), isR2Configured: () => true, removeObjects: async (keys: string[]) => { seen.removed.push(...keys); } }));
 vi.mock("../momen/storage", () => ({ viewAddress: async (key: string, size: string) => `signed:${size}:${key}` }));
 
 const { decidePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
@@ -43,7 +51,7 @@ const entry = (employee_id: string, kind: string, points: number, extra: Record<
 
 beforeEach(() => {
   next = 0;
-  Object.assign(seen, { actor: null, writes: [], rpc: [], notes: [] });
+  Object.assign(seen, { actor: null, writes: [], rpc: [], notes: [], removed: [] });
   state.errors = {};
   people.clear();
   for (const [id, fullName] of [["p1", "Contoh Satu"], ["p2", "Contoh Dua"], ["p3", "Contoh Tiga"], ["p4", "Contoh Empat"]]) people.set(id, { fullName, department: "Contoh Dept" });
@@ -134,18 +142,62 @@ describe("decidePemantau", () => {
     seen.actor = "p4";
     await decidePemantau(photo);
     expect(seen.rpc).toEqual([{ p_photo: uuid(1), p_action: "sembunyikan", p_from: "tampil", p_by: "p4", p_reason: "Tidak pantas · Contoh" }]);
-    expect(seen.writes).toEqual([]);
+    expect(seen.writes.filter(write => write.table !== "mw_point_entries")).toEqual([]);
     expect(seen.notes).toHaveLength(1);
   });
 
   it("lets the super admin hide a photo, logged as such", async () => {
     await decidePemantau(photo);
     expect(seen.rpc).toEqual([]);
-    expect(seen.writes).toMatchObject([
+    expect(seen.writes.filter(write => write.table !== "mw_point_entries")).toMatchObject([
       { table: "mw_photos", op: "update", values: { status: "disembunyikan", hidden_by: null, hidden_reason: "Super admin · Tidak pantas · Contoh" } },
       { table: "mw_moderation_log", op: "insert", values: { photo_id: uuid(1), owner_id: "p1", action: "sembunyikan", from_status: "tampil", acted_by: null } },
     ]);
     expect(seen.notes).toMatchObject([{ to: { people: ["p1"] }, by: null }]);
+  });
+
+  const pointsOf = async () => {
+    const { people: rows, content } = await loadPemantau();
+    const person = rows.find(row => row.id === "p1")!;
+    const detail = await pemantauPerson("p1");
+    expect(detail.total).toBe(person.total);
+    expect(detail.lines.reduce((sum, line) => sum + line.points, 0)).toBe(person.total);
+    return { total: person.total, timeline: person.parts.momen, bonus: person.parts.gratitude, post: content.find(row => row.key === photo.key)?.points };
+  };
+
+  it.each([["the super admin", null], ["an admin with an account", "p4"]])("takes the post's points back while it is hidden, and gives them back after (%s)", async (_who, actor) => {
+    seen.actor = actor;
+    const before = await pointsOf();
+    expect(before).toMatchObject({ timeline: 20, bonus: 35, post: 55 });
+    await decidePemantau(photo);
+    expect(await pointsOf()).toEqual({ total: before.total - 55, timeline: 0, bonus: 0, post: 0 });
+    const back = state.rows.mw_point_entries.filter(row => String(row.ref).startsWith("ditarik:"));
+    expect(back.map(row => [row.kind, row.points, row.created_at])).toEqual([["momen", -20, "2027-01-06T10:00:00+07:00"], ["gratitude", -35, "2027-01-06T10:00:00+07:00"]]);
+    await decidePemantau({ ...photo, action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
+    expect(await pointsOf()).toEqual(before);
+  });
+
+  it("deletes a post that is still shown for good: hidden first, then gone with its file and points, told once", async () => {
+    Object.assign(state.rows.mw_photos[0], { file_key: "main-wam/momen/a.jpg", thumb_key: "main-wam/momen/b.jpg" });
+    await decidePemantau({ ...photo, action: "hapus" });
+    expect(state.rows.mw_photos).toEqual([]);
+    expect(seen.removed).toEqual(["main-wam/momen/a.jpg", "main-wam/momen/b.jpg"]);
+    expect(state.rows.mw_point_entries.filter(row => String(row.ref).endsWith(uuid(1)))).toEqual([]);
+    expect(state.rows.mw_moderation_log.map(row => [row.action, row.from_status])).toEqual([["sembunyikan", "tampil"], ["hapus", "disembunyikan"]]);
+    expect(seen.notes).toHaveLength(1);
+  });
+
+  it("deletes for an admin with an account through the same two steps, and says it is hidden when the second fails", async () => {
+    seen.actor = "p4";
+    await decidePemantau({ ...photo, action: "hapus" });
+    expect(seen.rpc.map(values => [values.p_action, values.p_from])).toEqual([["sembunyikan", "tampil"], ["hapus", "disembunyikan"]]);
+    state.errors.hapus = { code: "23503", message: "restrict" };
+    await expect(decidePemantau({ ...photo, action: "hapus" })).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Sudah disembunyikan, tetapi belum terhapus\. .*nominasi Awarding/) });
+  });
+
+  it("deletes a comment", async () => {
+    await decidePemantau({ key: `komentar:${uuid(2)}`, action: "hapus", from: "disembunyikan", reason: null, note: "" });
+    expect(state.rows.mw_photo_comments[0].status).toBe("dihapus");
   });
 
   it("changes nothing when someone else decided first", async () => {

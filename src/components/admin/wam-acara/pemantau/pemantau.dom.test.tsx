@@ -88,7 +88,26 @@ describe("Pemantau", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     fireEvent.click(screen.getByRole("button", { name: "Contoh kotak" }));
     expect(screen.queryByRole("button", { name: "Sembunyikan" })).toBeNull();
-    expect(screen.getByText(/tidak bisa disembunyikan dari sini/)).toBeTruthy();
+    expect(screen.getByText(/tidak bisa disembunyikan atau dihapus dari sini/)).toBeTruthy();
+  });
+
+  it("deletes a post only after it is confirmed, then closes it and takes it off the list", async () => {
+    const calls: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") { calls.push(JSON.parse(String(init.body))); return Response.json({ ok: true, data: null }); }
+      return Response.json({ ok: true, data: { ...data, content: data.content.filter(row => row.key !== "foto:1" && row.on !== "foto:1") } });
+    }));
+    render(<PemantauAdmin initial={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hari pertama" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Hapus" })[0]);
+    expect(screen.getByText(/dihapus permanen dan tidak bisa dikembalikan/)).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus postingan permanen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls).toEqual([{ key: "foto:1", action: "hapus", from: "tampil", reason: null, note: "" }]);
+    expect(screen.getByText("Postingan sudah dihapus.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hari pertama" })).toBeNull();
   });
 
   it("goes back to the person whose list the post was opened from", () => {
