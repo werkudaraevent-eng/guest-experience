@@ -1,4 +1,4 @@
-/* Tokoh teman: two cards a row on a phone, more where there is width. Tokens only. */
+/* Kartu tokoh: one's own card wide, then two cards a row on a phone, more where there is width. Tokens only. */
 .noLabel[class] { gap: 0; }
 .noLabel[class] > :first-child { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .count { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
@@ -6,6 +6,13 @@
 .tile { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; color: var(--mw-text-1); text-align: left; cursor: pointer; border-radius: var(--mw-radius-20); -webkit-tap-highlight-color: transparent; }
 .tile:active .picture { opacity: 0.85; }
 .picture { display: block; margin-bottom: var(--mw-space-8); border-radius: var(--mw-radius-20); }
+.text { display: flex; flex-direction: column; min-width: 0; }
+/* One's own card: the picture as wide as a friend's, the words beside it. */
+.mine { flex-direction: row; align-items: center; gap: var(--mw-space-16); }
+.mine .picture { flex: none; width: 140px; margin-bottom: 0; }
+.section { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.section + .head { margin-top: var(--mw-space-8); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); }
 .name { font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
 .line, .facts { font: var(--mw-type-body-small); overflow-wrap: anywhere; }
 .line { color: var(--mw-text-2); }

@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { ONBOARDED_KEY } from "@/lib/main-wam/peserta/onboarding";
 import { groupNotifications } from "@/lib/main-wam/peserta/notifications";
 import { sampleNotifications, sampleSessionIds } from "@/lib/main-wam/sample";
-import { sampleCard } from "@/lib/main-wam/sample-roommate";
 import { mainWamApi, mainWamPath, praWamApi } from "@/lib/routes";
 import { SettingsScreen } from "./saya/SettingsScreen";
 import { NowCard } from "./beranda/NowCard";
@@ -174,13 +173,10 @@ describe("Saya", () => {
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ }).getAttribute("href")).toBe(mainWamPath.missions);
   });
 
-  it("shows my character card small, and whole in a sheet on tap; nothing without a card", async () => {
-    const { unmount } = render(<SayaScreen {...props} />);
+  it("keeps my character card out of Saya: its menu, Kartu tokoh, has it (31 Dec 2026)", () => {
+    render(<SayaScreen {...props} />);
     expect(screen.queryByRole("button", { name: /Kartu tokoh/ })).toBeNull();
-    unmount();
-    render(<SayaScreen {...props} card={sampleCard} />);
-    fireEvent.click(screen.getByRole("button", { name: "Kartu tokoh Ahli Siasat · Rare" }));
-    expect(await within(screen.getByRole("dialog")).findByRole("img", { name: "Kartu tokoh Marie Curie, Ahli Siasat, Rare" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Kartu tokoh/ }).getAttribute("href")).toBe(mainWamPath.characters);
   });
 
   it("lists Klasemen WAM for a peserta only once the ranking is open, for BOD and Panitia always", () => {

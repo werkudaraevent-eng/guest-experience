@@ -10,7 +10,7 @@ import { mainWamPeople } from "../people";
 import { listGroups } from "../read";
 
 /*
- * Tokoh teman: everyone with a numbered card, in number order as Pra WAM's gallery, each with their MBTI type and role in
+ * Kartu tokoh: everyone with a numbered card, in number order as Pra WAM's gallery, each with their MBTI type and role in
  * the team. Only the card's front goes out (cardSummary). The answers come one person at a time, when a card is opened.
  */
 export async function loadTokoh({ viewer, settings }: MainWamContext): Promise<TokohEntry[]> {

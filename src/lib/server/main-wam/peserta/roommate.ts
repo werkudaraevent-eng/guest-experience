@@ -41,7 +41,7 @@ async function habitsOf(roommateId: string) {
   } catch { return []; }
 }
 
-/** Tokoh teman: anyone with a card, oneself too (as colleagues see it); null for everyone else. */
+/** Kartu tokoh: anyone with a card, oneself too (as colleagues see it); null for everyone else. */
 export async function loadColleague(targetId: string): Promise<RoommateView | null> {
   const view = await profileFor(targetId);
   return view?.card ? view : null;

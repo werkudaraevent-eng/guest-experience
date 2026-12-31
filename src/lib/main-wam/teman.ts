@@ -28,7 +28,7 @@ export const isPublishedAnswer = (key: string): boolean => published.has(key);
 /** The character card in words: `about` is the app's own sentence on who the tokoh was. */
 export type TemanTokoh = { name: string; kind: string; tier: string; about: string | null };
 /** A colleague as Moxy may describe them: `fullName` only finds them, it is never part of an answer. */
-export type Teman = { name: string; fullName: string; department: string; me: boolean; mbti: string | null; /** Peran di tim, as Tokoh teman and Kelompokku show it. */ role: string | null; tokoh: TemanTokoh | null; answers: { label: string; lines: string[] }[] };
+export type Teman = { name: string; fullName: string; department: string; me: boolean; mbti: string | null; /** Peran di tim, as Kartu tokoh and Kelompokku show it. */ role: string | null; tokoh: TemanTokoh | null; answers: { label: string; lines: string[] }[] };
 export const TEMAN_SCOPES = ["semua", "kelompokku", "sekamar"] as const;
 export type TemanScope = (typeof TEMAN_SCOPES)[number];
 export type TemanFilter = { nama?: string; departemen?: string; mbti?: string; peran?: string; tokoh?: string; kata?: string };

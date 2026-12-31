@@ -588,7 +588,7 @@ export const mainWamPath = {
   me: `${MAIN_WAM_PATH}/saya`,
   /** L01 Kamar (penghuni berapa pun, check-in/out, bantuan kamar). */
   room: `${MAIN_WAM_PATH}/saya/kamar`,
-  /** Tokoh teman (owner, 30 Dec 2026): everyone's character card with MBTI and team role, opened from Saya. Outside /saya, so the room is not read for it. */
+  /** Kartu tokoh (owner, 30 and 31 Dec 2026): one's own character card, then everyone's, with MBTI and team role, opened from Saya. Outside /saya, so the room is not read for it. */
   characters: `${MAIN_WAM_PATH}/tokoh`,
   /** Rincian poin (owner, 25 Dec 2026): what the person's points and the kelompok's are made of, and every row that earned them. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
@@ -767,7 +767,7 @@ export const mainWamApi = {
   teamPhoto: (groupId: string, version?: string) => `${MAIN_WAM_API}/kelompok/foto/${enc(groupId)}${mwQuery({ v: version })}`,
   /** GET: a roommate's profile (only answers marked "Rekan bisa lihat ini"); 404 unless we share the room (L01 Kamar). */
   roommate: (id: string) => `${MAIN_WAM_API}/kamar/${enc(id)}`,
-  /** GET: anyone's profile in Tokoh teman, the same view as a roommate's; 404 without a card. */
+  /** GET: anyone's profile in Kartu tokoh, the same view as a roommate's; 404 without a card. */
   colleague: (id: string) => `${MAIN_WAM_API}/tokoh/${enc(id)}`,
   /** GET: my notifications; POST {id?}: mark one, or all, read. */
   notifications: `${MAIN_WAM_API}/notifikasi`,
