@@ -3,7 +3,7 @@ import type { AssistantRequest, AssistantResult } from "../ai/assistant";
 
 /* Bonus rasa syukur di status Momen: jawaban AI yang terpotong tetap terbaca, dan yang gagal meninggalkan log. */
 
-const state = vi.hoisted(() => ({ entries: [] as { kind: string; points: number; ref: string }[], text: "", asked: [] as { maxOutputTokens?: number }[], photos: [] as { id: string; created_at: string }[], last: {} as Record<string, string | undefined>, whileJudging: null as (() => void) | null }));
+const state = vi.hoisted(() => ({ entries: [] as { kind: string; points: number; ref: string; note?: string }[], text: "", asked: [] as { maxOutputTokens?: number }[], photos: [] as { id: string; created_at: string }[], last: {} as Record<string, string | undefined>, whileJudging: null as (() => void) | null, held: null as "spam" | "ai" | null, recent: null as { ref: string; created_at: string; note?: string }[] | null, judged: [] as unknown[] }));
 vi.mock("../ai/assistant", () => ({
   askAssistant: async (request: AssistantRequest): Promise<AssistantResult> => {
     state.asked.push(request);
@@ -13,12 +13,17 @@ vi.mock("../ai/assistant", () => ({
 }));
 vi.mock("@/lib/server/main-wam/misi/ai-verifier", () => ({ loadAiPrompt: async () => ({ enabled: true, systemPrompt: "Nilai.", reviewPct: 50 }) }));
 vi.mock("server-only", () => ({}));
+vi.mock("./momen/kualitas", () => ({ judgePost: async (_owner: string, post: unknown) => { state.judged.push(post); return state.held; } }));
 vi.mock("react", async original => ({ ...(await original<typeof import("react")>()), cache: <T,>(read: T) => read }));
 vi.mock("../supabase/admin", () => ({
   createPrivilegedClient: () => ({
     from: (table: string) => table === "mw_point_entries" ? {
-      select: () => ({ eq: () => ({ eq: (_column: string, kind: string) => ({ order: () => ({ limit: () => ({ maybeSingle: async () => ({ data: state.last[kind] ? { created_at: state.last[kind] } : null, error: null }) }) }) }) }) }),
-      insert: async (row: { kind: string; points: number; ref: string }) => { state.entries.push(row); return { error: null }; },
+      select: () => ({
+        eq: () => ({ eq: (_column: string, kind: string) => ({ order: () => ({ limit: async () => ({ data: state.recent ?? (state.last[kind] ? [{ ref: "lama", note: "", created_at: state.last[kind] }] : []), error: null }) }) }) }),
+        in: () => ({ eq: async (_column: string, ref: string) => ({ data: state.entries.filter(entry => entry.ref === ref), error: null }) }),
+      }),
+      insert: async (row: { kind: string; points: number; ref: string; note?: string }) => { state.entries.push(row); return { error: null }; },
+      update: () => ({ in: () => ({ eq: async () => ({ error: null }) }) }),
     } : table === "mw_photos" ? {
       select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: state.photos, error: null }) }) }) }) }),
     } : {
@@ -31,7 +36,7 @@ const { awardMomenPost, momenPointsNow } = await import("./poin");
 const post = { id: "foto-1", caption: "Alhamdulillah, terima kasih tim" };
 const bonus = () => state.entries.find(entry => entry.kind === "gratitude")?.points ?? null;
 
-beforeEach(() => { state.entries = []; state.asked = []; state.photos = []; state.last = {}; state.whileJudging = null; });
+beforeEach(() => { state.entries = []; state.asked = []; state.photos = []; state.last = {}; state.whileJudging = null; state.held = null; state.recent = null; state.judged = []; });
 
 describe("bonus rasa syukur", () => {
   it("gives the bonus for a complete answer, with room for the model to think before it answers", async () => {
@@ -124,5 +129,30 @@ describe("posting beruntun", () => {
     state.photos = [photo("foto-1", 0), photo("foto-2", 4), photo("foto-3", 10, 1)];
     await awardMomenPost("p1", { ...post, id: "foto-3" });
     expect(bonus()).toBe(50);
+  });
+});
+
+describe("posting spam atau buatan AI", () => {
+  const now = new Date("2027-01-05T10:00:00+07:00");
+  beforeEach(() => { state.text = '{"skor":100,"alasan":"Tulus."}'; });
+
+  it("takes back everything the post earned, with the reason for Rincian poin", async () => {
+    state.held = "spam";
+    await awardMomenPost("p1", post, now);
+    expect(state.entries.map(entry => [entry.kind, entry.points, entry.ref])).toEqual(expect.arrayContaining([["momen", 20, "foto-1"], ["gratitude", 50, "foto-1"], ["momen", -20, "ditarik:foto-1"], ["gratitude", -50, "ditarik:foto-1"]]));
+    expect(state.entries.filter(entry => entry.points < 0).map(entry => entry.note)).toEqual(["Terdeteksi sebagai spam", "Terdeteksi sebagai spam"]);
+    expect(state.entries.reduce((sum, entry) => sum + entry.points, 0)).toBe(0);
+  });
+  it("leaves the points of any other post alone, and judges one without a caption too", async () => {
+    await awardMomenPost("p1", { id: "foto-1", caption: null }, now);
+    expect(state.judged).toHaveLength(1);
+    expect(state.entries.map(entry => entry.points)).toEqual([20]);
+  });
+  it("does not use up the pause: the next real post earns its points", async () => {
+    state.recent = [{ ref: "ditarik:s", note: "Terdeteksi buatan AI", created_at: "2027-01-05T09:58:00+07:00" }, { ref: "s", note: "Posting Momen", created_at: "2027-01-05T09:58:00+07:00" }];
+    expect((await momenPointsNow("p1", now)).points).toBe(20);
+    // Hidden by the panitia is another matter: that post's pause stays.
+    state.recent[0].note = "Postingan disembunyikan panitia";
+    expect((await momenPointsNow("p1", now)).points).toBe(0);
   });
 });

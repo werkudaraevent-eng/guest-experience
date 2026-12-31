@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
   carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudeEarns, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, WITHDRAWAL_NOTES, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
+  HELD_NOTES, isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, photoOfRef, POINT_KINDS, WITHDRAWAL_NOTES, withdrawalOf, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
 import { wibDate } from "@/lib/main-wam/rundown";
@@ -12,6 +12,7 @@ import { askAssistant } from "../ai/assistant";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mwMissing, type DbError } from "./errors";
 import { allMissions, pointTotals } from "./misi/read";
+import { judgePost } from "./momen/kualitas";
 
 /*
  * Points for activities (src/lib/main-wam/poin.ts has the rules). Every row goes to mw_point_entries with a `ref`
@@ -74,12 +75,14 @@ async function addEntry(employeeId: string, kind: PointKind, ref: string, points
   } catch { return false; }
 }
 
-/** When this person last got points of this kind (null: never, or before the migration). */
+/** When this person last got points of this kind and kept them (null: never, or before the migration). A post held as spam or AI-made does not count: the next real one earns. */
 async function lastEarnedAt(employeeId: string, kind: "momen" | "gratitude"): Promise<string | null> {
   try {
-    const { data, error } = await db().from("mw_point_entries").select("created_at").eq("employee_id", employeeId).eq("kind", kind).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (error || !data) return null;
-    return String((data as { created_at: string }).created_at);
+    const { data, error } = await db().from("mw_point_entries").select("ref,note,created_at").eq("employee_id", employeeId).eq("kind", kind).order("created_at", { ascending: false }).limit(200);
+    if (error) return null;
+    const rows = (data ?? []) as { ref: string | null; note: string | null; created_at: string }[];
+    const held = new Set(rows.flatMap(row => (row.ref && isWithdrawn(row.ref) && HELD_NOTES.includes(row.note ?? "") ? [photoOfRef(row.ref)] : [])));
+    return rows.find(row => !row.ref || !held.has(photoOfRef(row.ref)))?.created_at ?? null;
   } catch { return null; }
 }
 
@@ -122,17 +125,23 @@ async function inGratitudeBurst(employeeId: string, photoId: string): Promise<bo
 }
 
 /** A kept Momen post as the points read it: its status and, for a text card, the words drawn into it. */
-export type MomenPointPost = { id: string; caption: string | null; cardText?: string | null };
+export type MomenPointPost = { id: string; caption: string | null; cardText?: string | null; /** Picked from the phone's gallery, not taken in the app. */ gallery?: boolean };
 
 /**
- * A Momen post was kept: its points when the pause has passed, then the gratitude bonus when its status shows
- * gratitude and the bonus is not in its pause. Runs after the answer is sent (never slows the post).
+ * A Momen post was kept: its points when the pause has passed, then the gratitude bonus when its status shows gratitude
+ * and the bonus is not in its pause. Meanwhile the AI looks at the post itself: spam or AI-made, and all of it is taken
+ * back (it returns when panitia call the post fine). Runs after the answer is sent (never slows the post).
  */
 export async function awardMomenPost(employeeId: string, photo: MomenPointPost, now = new Date()): Promise<void> {
   const { rules, migrated } = await readPointRules();
   if (!migrated) return;
   const last = await lastEarnedAt(employeeId, "momen");
   if (momenEarns(last, now, rules)) await addEntry(employeeId, "momen", photo.id, rules.momenPoints, "Posting Momen");
+  const [held] = await Promise.all([judgePost(employeeId, photo), awardGratitude(employeeId, photo, rules, now)]);
+  if (held) await withdrawPhotoPoints(photo.id, held);
+}
+
+async function awardGratitude(employeeId: string, photo: MomenPointPost, rules: PointRules, now: Date): Promise<void> {
   // A text card's words (drawn into the picture) are read with the status (owner, 24 Dec 2026).
   const caption = [photo.cardText, photo.caption].map(text => text?.trim() ?? "").filter(Boolean).join("\n");
   if (caption.length < 3 || rules.gratitudeMax <= 0) return;
@@ -173,26 +182,36 @@ export async function revokePhotoPoints(photoId: string): Promise<void> {
 }
 
 /**
- * Panitia hid or deleted the photo (its points are taken back, with the reason for Rincian poin) or show it again (null:
- * they return). The entry that takes back carries the time of the one it undoes, so the pause between posts stays as it
- * was. Repeating it changes nothing. False: not done.
+ * The photo's points are taken back, with the reason for Rincian poin: panitia hid or deleted it, or it is spam or
+ * AI-made. The entry that takes back carries the time of the one it undoes, so the pause between posts stays as it was
+ * for a hidden post. Repeating it changes nothing. False: not done.
  */
-export async function withdrawPhotoPoints(photoId: string, why: Withdrawal | null): Promise<boolean> {
+export async function withdrawPhotoPoints(photoId: string, why: Withdrawal): Promise<boolean> {
   const ref = withdrawnRef(photoId);
   try {
-    if (!why) return !(await db().from("mw_point_entries").delete().in("kind", PHOTO_KINDS).eq("ref", ref)).error;
     const { data, error } = await db().from("mw_point_entries").select("employee_id,kind,points,created_at").in("kind", PHOTO_KINDS).eq("ref", photoId);
     if (error) return mwMissing(error as DbError); // no ledger yet: there is nothing to take back
     const note = WITHDRAWAL_NOTES[why];
     let done = true;
     for (const row of (data ?? []) as { employee_id: string; kind: string; points: number; created_at: string }[]) {
       const { error: failed } = await db().from("mw_point_entries").insert({ ...row, points: -row.points, ref, note });
-      if (failed && failed.code !== "23505") { console.error("main-wam: poin postingan tersembunyi gagal ditarik", failed.code); done = false; }
+      if (failed && failed.code !== "23505") { console.error("main-wam: poin postingan gagal ditarik", failed.code); done = false; }
     }
-    // Hidden before it was deleted: the entries are there, with the other reason.
+    // Taken back before: deleting has the last word, and spam may turn out to be AI-made. Hiding leaves a held post's reason.
     if (why === "dihapus") await db().from("mw_point_entries").update({ note }).in("kind", PHOTO_KINDS).eq("ref", ref);
+    else if (why !== "disembunyikan") await db().from("mw_point_entries").update({ note }).in("note", HELD_NOTES).eq("ref", ref);
     return done;
   } catch { return false; }
+}
+
+/**
+ * The photo's points return: panitia show it again ("tampil"), or call it fine after all ("wajar"). Each undoes only its
+ * own reason, so showing a hidden post that is spam does not pay for it.
+ */
+export async function returnPhotoPoints(photoId: string, because: "tampil" | "wajar"): Promise<boolean> {
+  const notes = because === "wajar" ? HELD_NOTES : Object.values(WITHDRAWAL_NOTES).filter(note => !HELD_NOTES.includes(note));
+  try { return !(await db().from("mw_point_entries").delete().in("note", notes).eq("ref", withdrawnRef(photoId))).error; }
+  catch { return false; }
 }
 
 /**
@@ -240,7 +259,7 @@ export async function pointHistory(employeeId: string): Promise<{ rows: PointHis
   const rows = list.map(row => {
     const kind = row.kind as PointKind;
     const label = kind === "misi" ? (row.mission_id && byId.get(row.mission_id)?.title) || "Misi" : kind === "manual" ? row.note?.trim() || LABELS.manual : LABELS[kind];
-    return { id: row.id, kind, points: row.points, label, at: row.created_at, ...(isWithdrawn(row.ref) ? { withdrawn: row.note === WITHDRAWAL_NOTES.dihapus ? "dihapus" as const : "disembunyikan" as const } : {}) };
+    return { id: row.id, kind, points: row.points, label, at: row.created_at, ...(isWithdrawn(row.ref) ? { withdrawn: withdrawalOf(row.note) } : {}) };
   });
   const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
   const mine = totals.data.get(employeeId);

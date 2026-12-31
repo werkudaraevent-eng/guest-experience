@@ -1441,6 +1441,18 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Jeda bonus** (31 Des 2026, pemilik minta penahan "medium"): sesudah mendapat bonus, orang yang sama baru bisa mendapat bonus lagi setelah jeda posting (`momenCooldownMin`, bawaan 60 menit; `gratitudeEarns`). Dihitung sendiri dari bonus terakhir, jadi posting yang poinnya masih dalam jeda tetap bisa mendapat bonus. Diperiksa sebelum dan sesudah AI menjawab. Selama jeda, keterangan di kamera tidak menjanjikan bonus. Bonus yang sudah diberikan tidak diubah.
 - **Komentar**: paling banyak 10 per orang per 10 menit (dulu 40), dihitung per blok 10 menit jam server; yang ditolak tetap ada di kolom tulisnya.
 
+## Kualitas posting: spam dan buatan AI tanpa poin (31 Des 2026, permintaan pemilik)
+
+Pemilik: "tetap bisa spam posting tapi kita harus mengetahui postingan yang berkualitas dan mana yang spam dan ai, jadi jika terdeteksi ai kontennya tidak usah di kasih point". Kode: `src/lib/main-wam/kualitas.ts`, `src/lib/server/main-wam/momen/kualitas.ts` (`judgePost`), `awardMomenPost`. Migrasi `202612310020_main_wam_kualitas_posting.sql`.
+
+- **Yang dinilai**: tiap posting Timeline baru, sekali, sesudah jawaban ke HP terkirim. Instan, foto bukti misi, dan posting lama tidak dinilai. Yang dikirim ke AI: fotonya, caption, tulisan kartu Teks, asal foto (kamera atau galeri), dan salinan kecil sampai 3 posting terakhir orang itu dalam 24 jam. Nama tidak dikirim.
+- **Hasil**: dua skor 0 sampai 100 (spam, buatan AI). Skor tertinggi dari ambang tahan (bawaan 85) ke atas: **Spam** atau **Buatan AI**, tanpa poin. Dari ambang ragu (50): **Ragu**, poin tetap diberikan dan panitia memeriksa. Di bawahnya: **Berkualitas**. Prompt dan kedua ambang diatur di Admin, Verifikasi AI, "Kualitas posting Momen", dan bisa dicoba dengan foto sendiri di sana.
+- **AI tidak bisa memastikan foto buatan AI** dari tampilannya. Karena itu skor 85 ke atas diminta hanya bila ada bukti yang terlihat (tanda air, sisa jawaban chatbot); selebihnya masuk Ragu.
+- **Kalau ragu atau gagal, poin tetap diberikan**: AI mati, tidak menjawab, jawaban tanpa skor, hasil tidak tersimpan, atau migrasi belum jalan (sebelum itu AI tidak ditanya).
+- **Poin yang ditahan** memakai catatan penarik yang sama dengan postingan tersembunyi (`ditarik:<id foto>`), dengan `note` "Terdeteksi sebagai spam" atau "Terdeteksi buatan AI" (`HELD_NOTES`). Posting dan bonus syukurnya ditarik, postingnya tetap tampil, dan jedanya tidak terpakai: posting wajar berikutnya langsung mendapat poin. Menampilkan lagi foto yang disembunyikan tidak mengembalikan poin yang ditahan (`returnPhotoPoints`).
+- **Panitia yang memutuskan** (`judgePemantau`): di Pemantau tiap postingan bisa ditandai wajar, spam, atau buatan AI. Wajar mengembalikan poin dan bonusnya persis seperti semula. Siapa dan kapan tersimpan di `mw_post_checks`, dan kata panitia mengalahkan AI.
+- **Peserta** membaca "Poin ditahan, terbaca sebagai spam" (atau buatan AI) dengan "Keliru? Kabari panitia." di Rincian poin. Tanpa notifikasi.
+
 ## Pemantau: semua konten dan poin dalam tabel (31 Des 2026, permintaan pemilik)
 
 - **Letak**: Admin WAM 2026, Ikhtisar, **Pemantau** (`/admin/wam2026/pemantau`, kunci bagian `pemantau`). Yang bisa diubah di sini hanya postingan dan komentar: disembunyikan, ditampilkan lagi, atau dihapus; mengesahkan dan memberi poin tetap di halamannya masing-masing.

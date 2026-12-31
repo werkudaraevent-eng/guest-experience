@@ -79,6 +79,16 @@ describe("Rincian poin", () => {
     expect(screen.getByRole("status").textContent).toContain("Riwayat poin menunggu pembaruan sistem.");
   });
 
+  it("says kindly why a post earned nothing, and whom to tell when that is wrong", () => {
+    const rows = (["spam", "ai"] as const).map(withdrawn => ({ ...ROWS[1], id: withdrawn, kind: "momen" as const, points: -20, withdrawn }));
+    const { unmount } = render(<PointHistoryScreen rows={rows} total={0} parts={NO_POINT_PARTS} migrated />);
+    expect(text()).toMatch(/Poin ditahan, terbaca sebagai spam.*Keliru\? Kabari panitia.*-20/);
+    expect(text()).toContain("Poin ditahan, terbaca sebagai buatan AI");
+    unmount();
+    render(<LangProvider lang="en"><PointHistoryScreen rows={rows} total={0} parts={NO_POINT_PARTS} migrated /></LangProvider>);
+    expect(text()).toMatch(/Points held, read as spam.*Wrong\? Tell the committee/);
+  });
+
   it("speaks English with the same numbers", () => {
     render(<LangProvider lang="en"><PointHistoryScreen rows={ROWS.slice(1, 2)} total={1313} parts={PARTS} team={TEAM} migrated /></LangProvider>);
     expect(screen.getByRole("region", { name: "Your points" }).textContent).toContain("1,313");

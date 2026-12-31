@@ -46,6 +46,9 @@ export const idPoin = {
   "poin.kind.instan": "Posting Instan",
   "poin.withdrawn.disembunyikan": "Postingan disembunyikan panitia",
   "poin.withdrawn.dihapus": "Postingan dihapus panitia",
+  "poin.withdrawn.spam": "Poin ditahan, terbaca sebagai spam",
+  "poin.withdrawn.ai": "Poin ditahan, terbaca sebagai buatan AI",
+  "poin.withdrawn.wrong": "Keliru? Kabari panitia.",
 
   // Keterangan satu baris di fitur
   "poin.hint.momen": "+{n} poin tiap posting · bonus sampai +{max} kalau statusmu berisi rasa syukur",

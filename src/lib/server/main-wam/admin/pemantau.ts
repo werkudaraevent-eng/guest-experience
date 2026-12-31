@@ -1,19 +1,21 @@
 import "server-only";
-import { freeEach, onceEach, parsePhotoKey, partsOf, type ContentRow, type ContentState, type Decision, type GameLine, type PemantauData, type PersonDetail, type PhotoSource, type PointLine } from "@/lib/main-wam/admin/pemantau";
+import { freeEach, onceEach, parsePhotoKey, partsOf, type ContentRow, type ContentState, type Decision, type GameLine, type Judgement, type PemantauData, type PersonDetail, type PhotoSource, type PointLine } from "@/lib/main-wam/admin/pemantau";
 import { gtsGameName } from "@/lib/main-wam/gts";
-import { isWithdrawn, photoOfRef } from "@/lib/main-wam/poin";
+import { QUALITY_MIGRATION, type PostCheck, type PostDecision, type PostVerdict } from "@/lib/main-wam/kualitas";
+import { HELD_NOTES, isWithdrawn, photoOfRef, withdrawalOf } from "@/lib/main-wam/poin";
 import { countPoints } from "@/lib/main-wam/poin-hitung";
 import { wibDate } from "@/lib/main-wam/rundown";
 import { ServiceError } from "../../config";
 import { databaseError } from "../../http";
 import { inChunks, readAllPages, type PostgrestErrorLike } from "../../postgrest";
-import { mwMissing } from "../errors";
+import { mwFail, mwMissing } from "../errors";
 import { readPractices } from "../latihan";
 import { allMissions } from "../misi/read";
 import { viewAddress } from "../momen/storage";
 import { mainWamAttendees, mainWamPeople } from "../people";
 import { moderatePhotoAsSuper, moderatePhotoBy } from "../panitia/moderation";
 import { moderateCommentBy } from "../panitia/moderation-comments";
+import { returnPhotoPoints, withdrawPhotoPoints } from "../poin";
 import { listGroupsReal } from "../read";
 import { adminActor, db } from "./common";
 
@@ -36,11 +38,12 @@ async function must<T>(pages: Pages<T>): Promise<T[]> {
   return data ?? [];
 }
 
-type Entry = { id: string; employee_id: string; points: number | null; kind: string; mission_id: string | null; completion_id: string | null; ref: string | null; created_at: string };
-const ENTRY = "id,employee_id,points,kind,mission_id,completion_id,ref,created_at";
+type Entry = { id: string; employee_id: string; points: number | null; kind: string; mission_id: string | null; completion_id: string | null; ref: string | null; note: string | null; created_at: string };
+const ENTRY = "id,employee_id,points,kind,mission_id,completion_id,ref,note,created_at";
 type Hidden = { hidden_by: string | null; hidden_at: string | null; hidden_reason: string | null };
 type Photo = Hidden & { id: string; owner_id: string; caption: string | null; status: string; instan: boolean; created_at: string };
 type Comment = Hidden & { id: string; photo_id: string; employee_id: string; body: string; status: string; created_at: string };
+type Check = { id: string; verdict: PostVerdict | null; spam_score: number | null; ai_score: number | null; reason: string | null; checked_at: string | null; decision: PostDecision | null; decided_by: string | null; decided_at: string | null };
 type Proof = { id: string; mission_id: string; employee_id: string; status: string; proof_key: string | null; note: string | null; created_at: string };
 type Bingo = { id: string; cell_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
 type Ride = { id: string; ride_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
@@ -59,7 +62,7 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     if (error && !mwMissing(error)) { console.error(`main-wam: pemantau, ${name}`, error.code); if (!missing.includes(name)) missing.push(name); }
     return data ?? [];
   };
-  const [entries, missions, groups, attendees, people, practices, photos, comments, proofs, bingo, cells, rideShots, rides, free] = await Promise.all([
+  const [entries, missions, groups, attendees, people, practices, photos, comments, proofs, bingo, cells, rideShots, rides, free, checks] = await Promise.all([
     must<Entry>(pagesOf("mw_point_entries", ENTRY)),
     allMissions(), listGroupsReal(), mainWamAttendees(), mainWamPeople(), readPractices(),
     content<Photo>("Timeline dan Instan", pagesOf("mw_photos", "id,owner_id,caption,status,instan,created_at,hidden_by,hidden_at,hidden_reason")),
@@ -70,6 +73,7 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     content<Ride>("Jatim Park", pagesOf("mw_wahana_submissions", "id,ride_id,group_id,employee_id,file_key,status,created_at")),
     content<{ id: string; name: string; points: number }>("Jatim Park", pagesOf("mw_wahana_rides", "id,name,points")),
     content<Free>("Foto wahana di luar daftar", pagesOf("mw_free_photos", "id,venue,group_id,employee_id,ride_name,ride_key,status,created_at")),
+    content<Check>("Penilaian AI", pagesOf("mw_post_checks", "id,verdict,spam_score,ai_score,reason,checked_at,decision,decided_by,decided_at")),
   ]);
 
   const members = groups.data.flatMap(group => group.members.map(member => ({ employeeId: member.employeeId, groupId: group.id })));
@@ -79,15 +83,15 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
   const shared = new Set(missions.data.filter(item => item.scope === "kelompok").map(item => item.id));
   const totals = countPoints(entries.map(row => ({ employeeId: row.employee_id, points: row.points ?? 0, kind: row.kind, missionId: row.mission_id })), shared, members);
 
-  const ofPhoto = new Map<string, { points: number; bonus: number }>();
+  const ofPhoto = new Map<string, { points: number; bonus: number; held: number }>();
   const ofProof = new Map<string, number>();
-  for (const { kind, ref, completion_id: completion, points: given } of entries) {
+  for (const { kind, ref, note, completion_id: completion, points: given } of entries) {
     const points = given ?? 0;
     if (completion) ofProof.set(completion, points);
     if (!ref || !["momen", "gratitude", "instan"].includes(kind)) continue;
     const photo = photoOfRef(ref);
-    const sum = ofPhoto.get(photo) ?? { points: 0, bonus: 0 };
-    ofPhoto.set(photo, { points: sum.points + points, bonus: sum.bonus + (kind === "gratitude" ? points : 0) });
+    const sum = ofPhoto.get(photo) ?? { points: 0, bonus: 0, held: 0 };
+    ofPhoto.set(photo, { points: sum.points + points, bonus: sum.bonus + (kind === "gratitude" ? points : 0), held: sum.held - (isWithdrawn(ref) && HELD_NOTES.includes(note ?? "") ? points : 0) });
   }
 
   /** Who sent it. What a kelompok sent for a game stays that kelompok's, also after its sender moved. */
@@ -96,6 +100,10 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     return { personId: id, person: people.get(id)?.fullName ?? "Tanpa nama", groupId, group: groupId ? groupName.get(groupId) ?? null : null };
   };
   const hidden = (row: Hidden & { status: string }) => (row.status === "disembunyikan" ? { hidden: { by: row.hidden_by ? people.get(row.hidden_by)?.fullName ?? null : null, at: row.hidden_at, reason: row.hidden_reason ?? "" } } : {});
+  const judged = new Map(checks.map((row): [string, PostCheck] => [row.id, {
+    verdict: row.verdict, spam: row.spam_score, ai: row.ai_score, reason: row.reason ?? "", at: row.checked_at,
+    ...(row.decision ? { decision: { as: row.decision, by: row.decided_by ? people.get(row.decided_by)?.fullName ?? null : null, at: row.decided_at ?? "" } } : {}),
+  }]));
   const cell = new Map(cells.map(row => [row.id, row]));
   const ride = new Map(rides.map(row => [row.id, row]));
   const bnsPractice = !!practices["night-bingo"], jatimPractice = !!practices.wahana;
@@ -109,8 +117,8 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
 
   const list: ContentRow[] = [
     ...photos.map((row): ContentRow => {
-      const earned = ofPhoto.get(row.id);
-      return { key: `foto:${row.id}`, kind: row.instan ? "instan" : "timeline", ...from(row.owner_id), title: "", text: row.caption ?? "", at: row.created_at, state: stateOf(row.status), photo: true, points: earned?.points ?? 0, ...(earned?.bonus ? { bonus: earned.bonus } : {}), ...hidden(row) };
+      const earned = ofPhoto.get(row.id), check = judged.get(row.id);
+      return { key: `foto:${row.id}`, kind: row.instan ? "instan" : "timeline", ...from(row.owner_id), title: "", text: row.caption ?? "", at: row.created_at, state: stateOf(row.status), photo: true, points: earned?.points ?? 0, ...(earned?.bonus ? { bonus: earned.bonus } : {}), ...(earned?.held ? { held: earned.held } : {}), ...(check ? { check } : {}), ...hidden(row) };
     }),
     ...comments.map((row): ContentRow => ({ key: `komentar:${row.id}`, kind: "komentar", ...from(row.employee_id), title: "", text: row.body, at: row.created_at, state: stateOf(row.status), photo: false, points: null, on: `foto:${row.photo_id}`, ...hidden(row) })),
     ...proofs.map((row): ContentRow => {
@@ -148,11 +156,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DAY = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" });
 const dayOf = (iso: string) => DAY.format(new Date(`${wibDate(iso)}T12:00:00Z`));
 
+const TAKEN: Record<ReturnType<typeof withdrawalOf>, string> = { disembunyikan: "Ditarik karena disembunyikan: ", dihapus: "Ditarik karena dihapus: ", spam: "Ditahan, terdeteksi spam: ", ai: "Ditahan, terdeteksi buatan AI: " };
+
 /** Every point of one person, newest first, and their levels of the games in the train. The lines add up to the total. */
 export async function pemantauPerson(id: string): Promise<PersonDetail> {
   const [missions, groups, people, own] = await Promise.all([
     allMissions(), listGroupsReal(), mainWamPeople(),
-    must<Entry & { note: string | null; created_by: string | null }>(pagesOf("mw_point_entries", `${ENTRY},note,created_by`, query => query.eq("employee_id", id))),
+    must<Entry & { created_by: string | null }>(pagesOf("mw_point_entries", `${ENTRY},created_by`, query => query.eq("employee_id", id))),
   ]);
   const mission = new Map(missions.data.map(item => [item.id, item]));
   const shared = missions.data.filter(item => item.scope === "kelompok").map(item => item.id);
@@ -175,7 +185,7 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
   const post = (row: Entry) => {
     const photo = row.ref ? photoOfRef(row.ref) : "";
     if (!caption.has(photo)) return { detail: isWithdrawn(row.ref) ? "Ditarik karena dihapus panitia" : "Fotonya sudah dihapus", photoKey: null };
-    return { detail: `${isWithdrawn(row.ref) ? "Ditarik karena disembunyikan: " : ""}${caption.get(photo) || "Tanpa caption"}`, photoKey: `foto:${photo}` };
+    return { detail: `${isWithdrawn(row.ref) ? TAKEN[withdrawalOf(row.note)] : ""}${caption.get(photo) || "Tanpa caption"}`, photoKey: `foto:${photo}` };
   };
   const lineOf = (row: (typeof own)[number]): Pick<PointLine, "source" | "detail" | "photoKey"> => {
     switch (row.kind) {
@@ -216,6 +226,23 @@ export async function decidePemantau(input: Decision): Promise<void> {
   catch (problem) {
     throw new ServiceError(problem instanceof ServiceError ? problem.status : 500, `Sudah disembunyikan, tetapi belum terhapus. ${problem instanceof ServiceError ? problem.message : "Coba Hapus sekali lagi."}`);
   }
+}
+
+/**
+ * The panitia's own word about a post, over the AI's: spam or AI-made holds its points, fine gives back what was held. Kept
+ * with who said it before the points change, so what is held can always be seen and undone. The post itself stays up.
+ */
+export async function judgePemantau({ key, as }: Judgement): Promise<void> {
+  const { employeeId } = await adminActor();
+  const id = key.slice("foto:".length).toLowerCase();
+  const { data, error } = await db().from("mw_photos").select("id,status").eq("id", id).limit(1);
+  if (error) databaseError(error);
+  const photo = (data as { status: string }[] | null)?.[0];
+  if (!photo) throw new ServiceError(404, "Foto ini sudah tidak ada.");
+  if (photo.status !== "tampil") throw new ServiceError(409, "Postingan ini sedang tidak tampil. Tampilkan lagi dulu, lalu nilai.");
+  const { error: unsaved } = await db().from("mw_post_checks").upsert({ id, decision: as, decided_by: employeeId, decided_at: new Date().toISOString() }, { onConflict: "id" });
+  if (unsaved) mwFail(unsaved, QUALITY_MIGRATION);
+  if (!(await (as === "wajar" ? returnPhotoPoints(id, "wajar") : withdrawPhotoPoints(id, as)))) throw new ServiceError(500, "Penilaian tersimpan, tetapi poinnya belum berubah. Tekan sekali lagi.");
 }
 
 type Decide = (action: Decision["action"], from: Decision["from"]) => Promise<void>;

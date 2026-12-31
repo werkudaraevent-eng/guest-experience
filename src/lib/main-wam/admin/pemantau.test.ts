@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FREE_MAX, FREE_POINTS } from "../foto-bebas";
-import { applyDecision, decisionsFor, decisionSchema, filterContent, freeEach, inGroup, onceEach, parsePhotoKey, partsOf, sortPeople, type ContentRow, type PersonRow } from "./pemantau";
+import { applyDecision, decisionsFor, decisionSchema, filterContent, freeEach, inGroup, judgementSchema, judgementsFor, onceEach, parsePhotoKey, partsOf, sortPeople, type ContentFilter, type ContentRow, type PersonRow } from "./pemantau";
 
 const person = (id: string, name: string, extra: Partial<PersonRow> = {}): PersonRow => ({ id, name, department: "", groupId: null, group: null, total: 0, parts: partsOf(undefined), content: 0, lastAt: null, ...extra });
 const names = (rows: PersonRow[]) => rows.map(row => row.id).join("");
@@ -26,6 +26,29 @@ describe("Pemantau, the tables", () => {
     expect(keys({ query: "satu PERTAMA" })).toBe("1234");
     expect(keys({ query: "satu kedua" })).toBe("");
     expect(inGroup("g2", "g1")).toBe(false);
+  });
+});
+
+describe("Pemantau, what a post is", () => {
+  const row = (key: string, extra: Partial<ContentRow>): ContentRow => ({ key, kind: "timeline", personId: "a", person: "Contoh", groupId: null, group: null, title: "", text: "", at: "", state: "tampil", photo: true, points: 0, ...extra });
+  const check = { verdict: "ragu" as const, spam: 1, ai: 70, reason: "", at: null };
+  it("filters by the verdict that counts, and only Timeline posts can be unjudged", () => {
+    const all = [row("1", { check }), row("2", { check: { ...check, decision: { as: "spam", by: null, at: "" } } }), row("3", {}), row("4", { kind: "komentar" }), row("5", { kind: "instan" })];
+    const keys = (quality: ContentFilter["quality"]) => filterContent(all, { kind: "semua", state: "semua", group: "semua", query: "", quality }).map(item => item.key).join("");
+    expect([keys("semua"), keys("ragu"), keys("spam"), keys("belum")]).toEqual(["12345", "1", "2", "3"]);
+  });
+  it("offers what would change something, and nothing for what is hidden or no post", () => {
+    expect(judgementsFor(row("1", { check }))).toEqual(["wajar", "spam", "ai"]);
+    expect(judgementsFor(row("1", {}))).toEqual(["spam", "ai"]);
+    expect(judgementsFor(row("1", { check: { ...check, verdict: "ai" } }))).toEqual(["wajar", "spam"]);
+    expect(judgementsFor(row("1", { check: { ...check, verdict: "berkualitas" } }))).toEqual(["spam", "ai"]);
+    expect(judgementsFor(row("1", { state: "disembunyikan", check }))).toEqual([]);
+    expect(judgementsFor(row("1", { kind: "komentar" }))).toEqual([]);
+  });
+  it("reads only a post's key", () => {
+    expect(judgementSchema.safeParse({ key: "foto:00000000-0000-4000-8000-000000000001", as: "wajar" }).success).toBe(true);
+    expect(judgementSchema.safeParse({ key: "misi:00000000-0000-4000-8000-000000000001", as: "wajar" }).success).toBe(false);
+    expect(judgementSchema.safeParse({ key: "foto:00000000-0000-4000-8000-000000000001", as: "ragu" }).success).toBe(false);
   });
 });
 
