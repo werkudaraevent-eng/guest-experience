@@ -1,0 +1,25 @@
+/* The hotel's own page. The chips are Dresscode's; text wraps, never cut. */
+.lead { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.lead > * { margin: 0; overflow-wrap: anywhere; }
+.name { font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); }
+.address { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.about { padding-bottom: var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); }
+
+.jump { display: flex; gap: var(--mw-space-8); margin: 0 calc(-1 * var(--mw-space-16)); padding: 2px var(--mw-space-16); overflow-x: auto; scrollbar-width: none; }
+.jump::-webkit-scrollbar { display: none; }
+.jump a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: var(--mw-space-8) var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-full); background: var(--mw-surface); font: var(--mw-type-label); color: var(--mw-text-1); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.jump a:active { background: var(--mw-surface-2); }
+.jump a:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+
+.section { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; scroll-margin-top: calc(var(--mw-topbar-h) + var(--mw-safe-top) + var(--mw-space-12)); }
+.section + .section { margin-top: var(--mw-space-8); }
+.title { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.items { margin: 0; padding: 0 var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); list-style: none; }
+.item { display: flex; flex-direction: column; gap: var(--mw-space-4); min-width: 0; padding: var(--mw-space-12) 0; }
+.item + .item { border-top: 1px solid var(--mw-outline); }
+.itemHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); }
+.itemName { min-width: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.where { display: flex; align-items: flex-start; gap: var(--mw-space-4); font: var(--mw-type-label); color: var(--mw-primary); overflow-wrap: anywhere; }
+.where svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.detail { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }

@@ -12,6 +12,7 @@ import { HOTEL_ID } from "@/lib/main-wam/peta/session-place";
 import { CATEGORY_ICON } from "./icons";
 import { PetaList } from "./PetaList";
 import { PetaMap, type PetaMapHandle } from "./PetaMap";
+import { venueOfPin, type Venue } from "@/lib/main-wam/tempat";
 import { LocationSheet, OutsideSheet, PlaceSheet, type LocationSheetKind } from "./PetaSheets";
 import { MapFailed, MapSkeleton } from "./PetaStates";
 import { useBase, type BaseState } from "./useBase";
@@ -39,11 +40,13 @@ export type PetaForce = {
 
 type View = "peta" | "daftar";
 
-export function PetaScreen({ center, places, initialPlace = null, force, weather = null }: {
+export function PetaScreen({ center, places, venues = [], initialPlace = null, force, weather = null }: {
   center: MapCenter;
   /** Kondisi Batu now (the same read as its page); none: the card says only where the forecast is. */
   weather?: { temp: number; condition: string; low: number; high: number } | null;
   places: PlacedPlace[];
+  /** Cerita tempat: a pin that is a venue of the agenda shows its card. */
+  venues?: Venue[];
   /** A place id or "hotel" to open on arrival (Detail sesi's "Lihat di peta"). A name that is not a place opens nothing. */
   initialPlace?: string | null;
   force?: PetaForce;
@@ -120,12 +123,12 @@ export function PetaScreen({ center, places, initialPlace = null, force, weather
     {!online && <Banner tone="offline">{t("peta.offline")}</Banner>}
     {mode === "peta" ? mapArea : <>
       {base.state.status === "gagal" && <Banner tone="error" action={{ label: t("peta.retry"), onClick: base.retry }}>{t("peta.failed.banner")}</Banner>}
-      <PetaList places={visible} online={online} onPick={pick} onAll={filter === "semua" ? undefined : () => setFilter("semua")} />
+      <PetaList places={visible} venues={venues} online={online} onPick={pick} onAll={filter === "semua" ? undefined : () => setFilter("semua")} />
     </>}
 
-    <PlaceSheet place={chosen} hotel={selected === HOTEL_ID} center={center} open={sheetOpen} online={online} onClose={() => setSheetOpen(false)}
+    <PlaceSheet venue={venueOfPin(selected, venues)} place={chosen} hotel={selected === HOTEL_ID} center={center} open={sheetOpen} online={online} onClose={() => setSheetOpen(false)}
       onShowOnMap={mode === "daftar" && chosen ? () => { setSheetOpen(false); setMode("peta"); } : undefined} />
-    <OutsideSheet open={outsideOpen} online={online} onClose={() => setOutsideOpen(false)} />
+    <OutsideSheet venues={venues} open={outsideOpen} online={online} onClose={() => setOutsideOpen(false)} />
     <LocationSheet kind={locationSheet} meters={state.kind === "outside" ? state.meters : undefined} center={center} online={online}
       onClose={() => setLocationSheet(null)} onAllow={() => { setLocationSheet(null); location.allow(); }} />
   </div></ScreenContent>;

@@ -7,6 +7,8 @@ import { Button, cx, Sheet, useToast } from "@/components/main-wam/ui";
 import { directionsUrl, type DirectionsMode } from "@/lib/main-wam/peta/link";
 import { formatDistance, type MapCenter } from "@/lib/main-wam/peta/geo";
 import { OUTSIDE_PLACES, telHref, type PlacedPlace } from "@/lib/main-wam/peta/places";
+import { venueOfPin, type Venue } from "@/lib/main-wam/tempat";
+import { VenueCard } from "@/components/main-wam/tempat/VenueCard";
 import { CATEGORY_ICON, DirectionsIcon } from "./icons";
 import css from "./peta.module.css";
 
@@ -33,7 +35,9 @@ export function DirectionsButton({ href, label, online, name, variant = "primary
 
 /* ── one place, or the hotel ─────────────────────────────────────────────────────────────────────── */
 
-export function PlaceSheet({ place, hotel, center, open, online, onClose, onShowOnMap }: {
+export function PlaceSheet({ venue = null, place, hotel, center, open, online, onClose, onShowOnMap }: {
+  /** The place is a venue of the agenda: its card on top. */
+  venue?: Venue | null;
   place: PlacedPlace | null;
   /** The sheet is the hotel's (the pin in the middle). */
   hotel: boolean;
@@ -64,6 +68,7 @@ export function PlaceSheet({ place, hotel, center, open, online, onClose, onShow
   if (current.hotel) {
     return <Sheet open={open} onClose={onClose} title={center.name} kicker={<span className={css.kicker}><Hotel aria-hidden />{t("peta.hotel.kicker")}</span>}>
       <div className={css.sheetBody}>
+        {venue && <VenueCard venue={venue} row={false} />}
         <Fact icon={Info}>{t("peta.hotel.note")}</Fact>
         <div className={css.actions}><DirectionsButton href={directionsUrl(center, "walking")} online={online} name={center.name} /></div>
       </div>
@@ -73,6 +78,7 @@ export function PlaceSheet({ place, hotel, center, open, online, onClose, onShow
   const Icon = item ? CATEGORY_ICON[item.category] : MapPin;
   return <Sheet open={open && !!item} onClose={onClose} title={item?.name ?? ""} kicker={item && <span className={css.kicker}><Icon aria-hidden />{t(`peta.catFull.${item.category}`)}</span>}>
     {item && <div className={css.sheetBody}>
+      {venue && <VenueCard venue={venue} />}
       <Fact icon={Footprints}>{t("peta.place.near", { distance: formatDistance(lang, item.meters), min: item.minutes })}</Fact>
       {item.hours && <Fact icon={Clock}>{item.hours}</Fact>}
       {item.phone && <Fact icon={Phone} href={telHref(item.phone)} label={t("peta.place.call", { phone: item.phone })}>{item.phone}</Fact>}
@@ -90,26 +96,29 @@ export function PlaceSheet({ place, hotel, center, open, online, onClose, onShow
 
 /* ── places beyond the 3 km: not drawn, but they have a row and an "Arah" ────────────────────────── */
 
-export function OutsideRows({ online }: { online: boolean }) {
+export function OutsideRows({ online, venues = [] }: { online: boolean; venues?: Venue[] }) {
   const t = useT();
   return <>
-    {OUTSIDE_PLACES.map(place => <div key={place.id} className={css.outsideCard}>
-      {place.photo && (
-        // eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam
-        <img src={place.photo} alt={place.name} className={css.outsidePhoto} />
-      )}
-      <div className={css.outsideRow}>
-        <span className={css.outsideText}><b>{place.name}</b><small>{place.address} · {t("peta.outside.far", { km: place.distance })}</small></span>
-        <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ lat: place.lat, lng: place.lng }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
-      </div>
-    </div>)}
+    {OUTSIDE_PLACES.map(place => {
+      const venue = venueOfPin(place.id, venues);
+      return <div key={place.id} className={css.outsideCard}>
+        {venue ? <VenueCard venue={venue} row /> : place.photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam
+          <img src={place.photo} alt={place.name} className={css.outsidePhoto} />
+        )}
+        <div className={css.outsideRow}>
+          <span className={css.outsideText}><b>{place.name}</b><small>{place.address} · {t("peta.outside.far", { km: place.distance })}</small></span>
+          <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ lat: place.lat, lng: place.lng }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
+        </div>
+      </div>;
+    })}
   </>;
 }
 
-export function OutsideSheet({ open, online, onClose }: { open: boolean; online: boolean; onClose: () => void }) {
+export function OutsideSheet({ open, online, onClose, venues }: { venues?: Venue[]; open: boolean; online: boolean; onClose: () => void }) {
   const t = useT();
   return <Sheet open={open} onClose={onClose} title={t("peta.outside.title")} kicker={<span className={css.kicker}><ExternalLink aria-hidden />{t("peta.outside.title")}</span>} subtitle={t("peta.outside.body")}>
-    <div className={css.sheetBody}><OutsideRows online={online} /></div>
+    <div className={css.sheetBody}><OutsideRows online={online} venues={venues} /></div>
   </Sheet>;
 }
 
