@@ -42,7 +42,7 @@ function Moves({ said, index, count, onMove, onRemove, disabled }: { said: strin
   </div>;
 }
 
-export function VenueEditor({ board, venue, preview, now, onClose, onSaved }: { board: VenueBoard; venue: AdminVenue; preview: boolean; now: number; onClose: () => void; onSaved: (board: VenueBoard, text: string) => void }) {
+export function VenueEditor({ board, venue, isNew = false, preview, now, onClose, onSaved }: { board: VenueBoard; venue: AdminVenue; /** Added on Simpan. */ isNew?: boolean; preview: boolean; now: number; onClose: () => void; onSaved: (board: VenueBoard, text: string) => void }) {
   const id = useId();
   const [saved] = useState(() => contentOf(venue));
   const [draft, setDraft] = useState(saved);
@@ -84,7 +84,9 @@ export function VenueEditor({ board, venue, preview, now, onClose, onSaved }: { 
     if (preview) { setError("Pratinjau: tidak ada yang disimpan."); return; }
     setBusy(true);
     try {
-      const { data, message } = await adminRequest<VenueBoard>(mainWamAdminApi.venue(venue.id), { method: "PUT", body: JSON.stringify({ version: venue.version, venue: read.data }) });
+      const { data, message } = isNew
+        ? await adminRequest<VenueBoard>(mainWamAdminApi.venues, { method: "POST", body: JSON.stringify({ venue: read.data }) })
+        : await adminRequest<VenueBoard>(mainWamAdminApi.venue(venue.id), { method: "PUT", body: JSON.stringify({ version: venue.version, venue: read.data }) });
       if (data) onSaved(data, message || "Tersimpan.");
     } catch (problem) { setError(errorMessage(problem)); }
     finally { setBusy(false); }
@@ -182,10 +184,10 @@ export function VenueEditor({ board, venue, preview, now, onClose, onSaved }: { 
   </>;
 
   return <SheetError.Provider value={error}>
-    <Sheet title={`Ubah ${venue.name}`} subtitle="Peserta baru melihat perubahannya setelah kamu menekan Simpan." wide busy={waiting} onClose={close} onSubmit={() => { if (!leaving) void save(); }} footer={footer}>
+    <Sheet title={isNew ? "Tambah tempat" : `Ubah ${venue.name}`} subtitle={isNew ? "Tersembunyi sampai kamu menyalakan Tampilkan ke peserta." : "Peserta baru melihat perubahannya setelah kamu menekan Simpan."} wide busy={waiting} onClose={close} onSubmit={() => { if (!leaving) void save(); }} footer={footer}>
       <div ref={body} className={isi.page}>
         <SwitchRow title="Tampilkan ke peserta" sub={venue.hotel ? "Kalau dimatikan, menu Info hotel ikut hilang." : "Kalau dimatikan, cerita tempat ini hilang dari Agenda dan Sekitar hotel."} checked={draft.published} onChange={published => change(() => ({ published }))} />
-        <Field {...row("name")} label="Nama tempat"><input className="input" {...field("name")} value={draft.name} maxLength={L.name} onChange={event => change(() => ({ name: event.target.value }))} /></Field>
+        <Field {...row("name")} label="Nama tempat" hint="Tulis sama dengan nama tempat di Rundown, supaya ceritanya muncul di sesi itu."><input className="input" {...field("name")} value={draft.name} maxLength={L.name} onChange={event => change(() => ({ name: event.target.value }))} /></Field>
         <Field {...row("address")} label="Alamat" optional><input className="input" {...field("address")} value={draft.address ?? ""} maxLength={L.address} onChange={event => change(() => ({ address: event.target.value || null }))} /></Field>
         <Field {...row("about")} label="Deskripsi" hint={`${draft.about.length} dari ${L.about} karakter`}><textarea className="textarea" rows={4} {...field("about")} value={draft.about} maxLength={L.about} onChange={event => change(() => ({ about: event.target.value }))} /></Field>
         <Field {...row("reason")} label="Kenapa kita ke sini" hint={`${draft.reason.length} dari ${L.reason} karakter`}><textarea className="textarea" rows={3} {...field("reason")} value={draft.reason} maxLength={L.reason} onChange={event => change(() => ({ reason: event.target.value }))} /></Field>

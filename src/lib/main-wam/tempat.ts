@@ -70,7 +70,8 @@ export type VenueSection = Omit<z.infer<typeof venueSectionSchema>, "photos"> & 
 /** A venue with everything its own page shows. */
 export type VenueGuide = Venue & { sections: VenueSection[] };
 
-const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** A place's name as it is compared: capitals, dashes and double spaces do not matter. */
+export const placeName = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
  * The venues a session's place names, in the order they are written. Panitia type it freely, so only a whole name counts:
@@ -81,8 +82,8 @@ export function venuesOfPlace<T extends Pick<Venue, "id" | "name" | "aliases">>(
   if (!place?.trim()) return [];
   const found: T[] = [];
   for (const part of place.split(/\s+dan\s+|\s*[,&]\s*/i)) {
-    const name = normalize(part.split(/\s[·|]\s|\(/)[0]);
-    const venue = name && venues.find(item => [item.name, ...item.aliases].some(alias => normalize(alias) === name));
+    const name = placeName(part.split(/\s[·|]\s|\(/)[0]);
+    const venue = name && venues.find(item => [item.name, ...item.aliases].some(alias => placeName(alias) === name));
     if (venue && !found.includes(venue)) found.push(venue);
   }
   return found;

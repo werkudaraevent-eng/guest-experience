@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { venuePhotoSchema, type VenueRow } from "../tempat";
+import { placeName, venuePhotoSchema, type VenueRow } from "../tempat";
 
 /*
  * Admin WAM 2026 → Tempat dan hotel (owner, 31 Dec 2026: "dimana aku bisa ganti detailnya atau deskripsi tempat"): the
@@ -50,6 +50,10 @@ export type VenueContent = z.infer<typeof venueContentSchema>;
 export const venueInputSchema = z.object({ version: z.string().min(1).max(64), venue: venueContentSchema });
 export type VenueInput = z.infer<typeof venueInputSchema>;
 
+/** A new venue: hidden until the admin turns it on, without the hotel's sections. */
+export const newVenueSchema = z.object({ venue: venueContentSchema });
+export const emptyVenue: VenueContent = { published: false, name: "", address: null, aliases: [], about: "", reason: "", facts: [], photos: [], sections: [] };
+
 export type AdminVenue = VenueContent & { id: string; version: string; /** The hotel: the only one with a page of its own (Info hotel) and so with sections. */ hotel: boolean };
 export type VenueBoard = {
   venues: AdminVenue[]; migrated: boolean; /** Photos can be uploaded. */ storage: boolean;
@@ -81,6 +85,20 @@ export const tidyVenue = (venue: VenueContent): VenueContent => ({
   facts: venue.facts.filter(fact => fact.label.trim() || fact.value.trim()),
   sections: venue.sections.map(item => ({ ...item, items: item.items.filter(row => row.name.trim() || row.where?.trim() || row.detail?.trim()) })),
 });
+
+/** The id of a new venue: its name in small letters, with a number when that is taken. "foto" is the address photos are uploaded to. */
+export function newVenueId(name: string, taken: readonly string[]): string {
+  const base = placeName(name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).replace(/ /g, "-").slice(0, 50).replace(/-$/, "");
+  const start = base.length >= 2 ? base : "tempat";
+  for (let number = 1; ; number += 1) {
+    const id = number === 1 ? start : `${start}-${number}`;
+    if (id !== "foto" && !taken.includes(id)) return id;
+  }
+}
+
+/** The venue that already answers to one of these names: a session's place can only be one of them. */
+export const venueWithName = <T extends { name: string; aliases: readonly string[] }>(names: readonly string[], venues: readonly T[]): T | undefined =>
+  venues.find(venue => [venue.name, ...venue.aliases].some(name => names.some(other => placeName(other) === placeName(name))));
 
 /** The names after a save: a venue that is renamed keeps its old name as an alias, so the sessions that name it still find it. */
 export function aliasesAfter(before: { name: string; aliases: readonly string[] }, after: { name: string; aliases: readonly string[] }): string[] {

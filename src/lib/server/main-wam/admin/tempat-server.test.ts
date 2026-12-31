@@ -19,6 +19,7 @@ vi.mock("./common", async importOriginal => ({ ...(await importOriginal<object>(
     update: (value: Row) => { patch = value; return query; },
     eq: (key: string, value: unknown) => { filters.push([key, value]); return query; },
     order: () => query,
+    insert: async (value: Row) => { if (state.rows.some(row => row.id === value.id)) return { error: { code: "23505" } }; state.rows.push({ ...value, map_place_id: null, updated_at: V1 }); return { error: null }; },
     limit: async () => ({ data: state.error ? null : state.rows, error: state.error }),
     maybeSingle: async () => ({ data: found()[0] ? { ...found()[0] } : null, error: state.error }),
   };
@@ -27,7 +28,7 @@ vi.mock("./common", async importOriginal => ({ ...(await importOriginal<object>(
 vi.mock("../../config", async importOriginal => ({ ...(await importOriginal<object>()), isSupabaseConfigured: () => true }));
 vi.mock("../../r2", () => ({ isR2Configured: () => true, putObject: async (key: string, bytes: Uint8Array, type: string) => { state.put.push({ key, bytes, type }); } }));
 vi.mock("../tempat", () => ({ VENUE_COLUMNS: "id", clearVenues: () => { state.cleared += 1; }, venuePhotoUrl: async (key: string) => `https://r2/${key}` }));
-const { addVenuePhoto, adminVenues, saveVenue } = await import("./tempat");
+const { addVenue, addVenuePhoto, adminVenues, saveVenue } = await import("./tempat");
 
 const V1 = "2026-12-31T09:00:00.123456+00:00";
 const content = (index: number, over: Partial<VenueContent> = {}): VenueContent => {
@@ -77,6 +78,22 @@ describe("saveVenue", () => {
     await expect(saveVenue("tidak-ada", { version: V1, venue: content(0) })).rejects.toMatchObject({ status: 404 });
     await saveVenue("contoh", { version: V1, venue: content(0, { photos: [{ ...photo, key: "main-wam/tempat/0b9f7c1e-1111-4222-8333-444455556666.jpg" }] }) });
     expect(state.updates).toHaveLength(1);
+  });
+});
+
+describe("addVenue", () => {
+  it("adds it at the end, hidden, with an id from its name", async () => {
+    state.rows.forEach((row, index) => { row.sort = index * 10; });
+    const board = await addVenue(content(2, { name: "Warung Baru", aliases: ["Warung Baru", "Warung"] }));
+    expect(state.rows[3]).toMatchObject({ id: "warung-baru", sort: 30, published: false, aliases: ["Warung"], sections: [] });
+    expect(board.venues.map(venue => venue.id)).toContain("warung-baru");
+    expect(state.cleared).toBe(1);
+  });
+  it("refuses a name another place answers to, another private file, and hotel parts", async () => {
+    await expect(addVenue(content(2, { name: "contoh" }))).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Tempat Contoh") });
+    await expect(addVenue(content(0, { name: "Lain", aliases: [] }))).rejects.toMatchObject({ status: 422 });
+    await expect(addVenue(content(1, { name: "Lain", photos: [] }))).rejects.toMatchObject({ status: 422 });
+    expect(state.rows).toHaveLength(3);
   });
 });
 

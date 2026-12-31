@@ -86,6 +86,23 @@ describe("Tempat dan hotel", () => {
     expect(within(dialog).getByDisplayValue("Alasan baru.")).toBeTruthy();
   });
 
+  it("adds a new place, hidden unless it is turned on", async () => {
+    render(<VenuesAdmin initial={sampleVenueBoard()} now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tempat" }));
+    const dialog = screen.getByRole("dialog", { name: "Tambah tempat" });
+    expect(within(dialog).queryByRole("button", { name: "Tambah bagian" })).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("Nama tempat"), { target: { value: "Warung Baru" } });
+    save();
+    expect((await screen.findByRole("alert")).textContent).toContain("2 isian perlu diperbaiki");
+    fireEvent.change(within(dialog).getByLabelText("Deskripsi"), { target: { value: "Warung." } });
+    fireEvent.change(within(dialog).getByLabelText("Kenapa kita ke sini"), { target: { value: "Dekat." } });
+    request.mockResolvedValue({ data: sampleVenueBoard(), message: "Warung Baru ditambahkan." });
+    save();
+    await screen.findByText("Warung Baru ditambahkan.");
+    expect(request.mock.calls[0]).toMatchObject([mainWamAdminApi.venues, { method: "POST" }]);
+    expect(sent()).toEqual({ venue: { published: false, name: "Warung Baru", address: null, aliases: [], about: "Warung.", reason: "Dekat.", facts: [], photos: [], sections: [] } });
+  });
+
   it("says plainly that it waits for the system update", () => {
     render(<VenuesAdmin initial={{ venues: [], migrated: false, storage: true, links: {}, broken: [] }} />);
     expect(screen.getByText(/menunggu pembaruan sistem/)).toBeTruthy();

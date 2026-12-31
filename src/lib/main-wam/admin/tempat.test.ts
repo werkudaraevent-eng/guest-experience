@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { venueRowSchema } from "../tempat";
 import { sampleVenues } from "./sample-venues";
-import { aliasesAfter, isHeld, isUploadedVenuePhoto, tidyVenue, venueContentSchema, venuePhotoKey, type VenueContent } from "./tempat";
+import { aliasesAfter, isHeld, isUploadedVenuePhoto, newVenueId, tidyVenue, venueContentSchema, venuePhotoKey, venueWithName, type VenueContent } from "./tempat";
 
 const content = (index: number, over: Partial<VenueContent> = {}): VenueContent => {
   const { published, name, address, aliases, about, reason, facts, photos, sections } = sampleVenues()[index];
@@ -36,6 +36,17 @@ describe("names, photos and time", () => {
     expect(aliasesAfter({ name: "Lama", aliases: ["A"] }, { name: "Baru", aliases: ["A"] })).toEqual(["A", "Lama"]);
     expect(aliasesAfter({ name: "Baru", aliases: ["A", "Lama"] }, { name: "lama", aliases: ["A", "Lama"] })).toEqual(["A", "Baru"]);
     expect(aliasesAfter({ name: "Sama", aliases: [] }, { name: "Sama", aliases: ["B", "b", "sama"] })).toEqual(["B"]);
+  });
+  it("makes a readable id that is free and never the upload address", () => {
+    expect(newVenueId("Kafé  Contoh & Teman", [])).toBe("kafe-contoh-teman");
+    expect(newVenueId("Contoh", ["contoh", "contoh-2"])).toBe("contoh-3");
+    expect(newVenueId("Foto", [])).toBe("foto-2");
+    expect(newVenueId("?", [])).toBe("tempat");
+    expect(newVenueId("a".repeat(80), [])).toMatch(/^[a-z0-9-]{2,60}$/);
+  });
+  it("finds the place that already has a name, whatever the capitals", () => {
+    expect(venueWithName(["Baru", "CONTOH"], sampleVenues())?.id).toBe("contoh");
+    expect(venueWithName(["Contoh Baru"], sampleVenues())).toBeUndefined();
   });
   it("knows its own uploads from any other file", () => {
     expect(isUploadedVenuePhoto(venuePhotoKey("0b9f7c1e-1111-4222-8333-444455556666"))).toBe(true);

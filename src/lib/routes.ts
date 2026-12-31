@@ -1219,6 +1219,8 @@ export const mainWamAdminApi = {
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
+  /** POST {venue} → the board: a new venue, hidden unless `published`. */
+  venues: `${MAIN_WAM_ADMIN_API}/tempat`,
   /** PUT {version, venue} → the board: one venue's texts, photos, sections and whether it shows. */
   venue: (id: string) => `${MAIN_WAM_ADMIN_API}/tempat/${enc(id)}`,
   /** POST form {file} → {key, src, width, height}: a photo for a venue. */

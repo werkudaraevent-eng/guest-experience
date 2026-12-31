@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { aliasesAfter, isUploadedVenuePhoto, venueContent, venuePhotoKey, venuePhotos, type AdminVenue, type VenueBoard, type VenueInput } from "@/lib/main-wam/admin/tempat";
+import { aliasesAfter, isUploadedVenuePhoto, newVenueId, venueContent, venuePhotoKey, venuePhotos, venueWithName, type AdminVenue, type VenueBoard, type VenueContent, type VenueInput } from "@/lib/main-wam/admin/tempat";
 import { HOTEL_ID } from "@/lib/main-wam/peta/session-place";
 import { venueRowSchema } from "@/lib/main-wam/tempat";
 import { sniffPhoto } from "@/lib/image-signature";
@@ -61,6 +61,27 @@ export async function saveVenue(id: string, { version, venue }: VenueInput): Pro
   const board = await adminVenues();
   if (!board.migrated) throw adminWaiting();
   return board;
+}
+
+/** Adds a venue at the end of the list. Its name must be new: a session's place finds only one venue by it. */
+export async function addVenue(venue: VenueContent): Promise<VenueBoard> {
+  const { data, error } = await db().from("mw_venues").select("id,name,aliases,sort").limit(100);
+  if (error) adminFail(error);
+  const rows = (data ?? []) as { id: string; name: string; aliases: string[]; sort: number }[];
+  if (rows.length >= 100) throw new ServiceError(409, "Sudah ada 100 tempat. Ubah tempat yang tidak dipakai.");
+  const same = venueWithName([venue.name, ...venue.aliases], rows);
+  if (same) throw new ServiceError(409, `Nama ini sudah dipakai ${same.name}. Ubah tempat itu, atau pakai nama lain.`);
+  if (venuePhotos(venue).some(photo => !isUploadedVenuePhoto(photo.key))) throw new ServiceError(422, "Ada foto yang tidak dikenali. Unggah ulang fotonya.");
+  if (venue.sections.length) throw new ServiceError(422, "Hanya hotel yang punya bagian Info hotel.");
+  const { name, address, about, reason, facts, photos, published } = venue;
+  const { error: failed } = await db().from("mw_venues").insert({
+    id: newVenueId(name, rows.map(row => row.id)), name, address, about, reason, facts, photos, published, sections: [],
+    aliases: aliasesAfter(venue, venue), sort: Math.max(0, ...rows.map(row => row.sort)) + 10,
+  });
+  if (failed?.code === "23505") throw new ServiceError(409, "Tempat ini baru saja ditambahkan. Muat ulang halaman.");
+  if (failed) adminFail(failed);
+  clearVenues();
+  return adminVenues();
 }
 
 /** Wide enough to read a floor plan when it is enlarged. */
