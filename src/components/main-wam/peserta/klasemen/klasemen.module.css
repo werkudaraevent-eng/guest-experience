@@ -199,3 +199,22 @@
 .raporLink { display: inline-flex; align-items: center; gap: var(--mw-space-4); min-height: 24px; color: var(--mw-primary); text-decoration: underline; text-underline-offset: 3px; }
 .raporLink > svg { width: 16px; height: 16px; }
 .raporRow dd { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+
+/* Where the points come from: two ways, each with its rule, then what each member brought (owner, 31 Dec 2026). */
+.sources { display: flex; flex-direction: column; gap: var(--mw-space-20); padding-block: var(--mw-space-8); }
+.wayHead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--mw-space-12); padding-bottom: var(--mw-space-4); border-bottom: 1px solid var(--mw-outline); }
+.wayHead h3 { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.wayHead span { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.raporRow dt { min-width: 0; overflow-wrap: anywhere; }
+.sum { display: block; font: var(--mw-type-caption); color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
+.sheet { flex: none; }
+.sheetPart { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-8) var(--mw-space-16); }
+.sheetPart p { margin: 0; }
+.sheetPart:has(> .sheetTitle) { gap: var(--mw-space-4); }
+.sheetPart + .sheetPart { padding-top: var(--mw-space-24); }
+.sheetTitle { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+.sheetText { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.line { display: block; }
+.share { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.share b { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.share small, .none { font: var(--mw-type-caption); color: var(--mw-text-2); }
