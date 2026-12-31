@@ -805,6 +805,19 @@ tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klas
 dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun. Tidak ada layar peserta atau layar TV yang menjelaskan kapan
 Klasemen dibuka; tempatnya dibiarkan kosong (pemilik, 26 Des 2026: "tidak usah disebutkan karena biarkan saja kosong").
 
+## Klasemen: dari mana poinnya dan sumbangan tiap anggota (31 Des 2026, permintaan pemilik)
+
+Pemilik: "kita harus tambahkan alasan kenapa point akhirnya segitu agar kontribusi tiap peserta terlihat juga". Menggantikan aturan
+24 Des (lembar kelompok hanya berisi anggota, tanpa poin). Cara menghitung tidak berubah.
+
+- **Lembar kelompok** (ketuk podium atau baris) dan **Rapor kelompokku** (`AsalPoin.tsx`): "Dikerjakan bersama" masuk utuh, "Dikerjakan sendiri"
+  jumlah poin anggota dibagi banyaknya anggota ("1.800 poin : 10 orang"), lalu "Penyesuaian panitia" bila ada. Barisnya selalu pas dengan total (`scoreParts`).
+- **Sumbangan anggota**: tiap orang, dari yang terbanyak: poin yang ia kumpulkan sendiri dan hasil baginya (satu desimal). Yang 0 tertulis "Belum ada poin".
+  Hasil kerja bersama tidak dibagi ke orang, juga Misi kelompok ke pengirim fotonya. Poin Games on Board dari orang yang pindah kelompok tertulis "Anggota yang sudah pindah".
+- **Siapa yang melihat** (pemilik, 31 Des 2026: "Hanya kelompoknya sendiri"): poin per orang hanya untuk anggota kelompoknya, serta BOD dan Panitia untuk semua kelompok. Peserta lain melihat asal poinnya dan nama anggotanya saja. Disaring di server (`standingsFor`), jadi poin orang lain tidak pernah dikirim ke HP.
+- **Tidak bocor:** angkanya dari hitungan Klasemen yang sama, jadi Karaoke tetap 0 sampai podium, game latihan tetap 0, dan Vote hanya satu baris "Vote". `groupStandings` tidak membawa rincian per orang; hanya `detailedStandings` untuk halaman ini.
+- **Kunci skor** ikut menyimpan rinciannya di `scores_snapshot` (tanpa migrasi). Kunci dari sebelum ini tidak punya rincian: tampil daftar sumber biasa dan nama anggota.
+
 ## Gambar standar dan foto tiap kelompok (26 Des 2026, permintaan pemilik)
 
 Pemilik: selama foto tim belum ada, pakai gambar standar yang cocok dengan nama model AI tim itu, supaya layar visual, Vote, dan
