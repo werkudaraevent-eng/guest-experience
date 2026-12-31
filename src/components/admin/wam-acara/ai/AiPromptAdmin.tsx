@@ -20,7 +20,7 @@ const DEFAULT_PROMPTS: AiPromptConfig[] = AI_PROMPT_TASKS.map(key => DEFAULT_AI_
 const TEXT_TASKS: readonly AiPromptTask[] = ["momen_gratitude", "tanya_wam"];
 const THRESHOLD_HINT: Partial<Record<AiPromptTask, string>> = {
   momen_gratitude: "Skor dari ambang tinjauan ke atas memberi bonus gratitude. Ambang lolos otomatis tidak dipakai. Besar bonus diatur di Misi, Pengaturan, Aturan poin.",
-  momen_kualitas: "Tiap posting Timeline yang baru dinilai sekali. Skor ragu tetap mendapat poin dan hanya ditandai di Pemantau. AI tidak bisa memastikan sebuah foto buatan AI, jadi jangan turunkan ambang tahan terlalu rendah. Matikan centang untuk berhenti menilai.",
+  momen_kualitas: "Tiap posting Timeline yang baru dinilai sekali. Yang ragu mendapat poin kecil sampai panitia menandainya wajar di Pemantau; besar poinnya diatur di Misi, Pengaturan, Aturan poin. AI tidak bisa memastikan sebuah foto buatan AI, jadi jangan turunkan ambang tahan terlalu rendah. Matikan centang untuk berhenti menilai.",
   tanya_wam: "Kedua ambang tidak dipakai. Matikan centang untuk menyembunyikan Tanya Moxy di aplikasi. Prompt ini hanya mengatur gaya menjawab.",
 };
 

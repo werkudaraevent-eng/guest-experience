@@ -24,7 +24,8 @@ export function PointHistoryScreen({ rows, total, parts, team = null, migrated }
   const signed = (n: number) => (n < 0 ? number(lang, n) : `+${number(lang, n)}`);
   const label = (row: PointHistoryRow) => (row.withdrawn && t(`poin.withdrawn.${row.withdrawn}`)) || ((row.kind === "misi" || row.kind === "manual") && row.label) || t(`poin.kind.${row.kind}`);
 
-  const held = (row: PointHistoryRow) => row.withdrawn === "spam" || row.withdrawn === "ai";
+  /** Why a post earned less than usual, and whom to tell when that is wrong. */
+  const why = (row: PointHistoryRow) => (row.withdrawn === "spam" || row.withdrawn === "ai" ? t("poin.withdrawn.wrong") : row.doubt ? t("poin.doubt") : null);
 
   return <ScreenContent className={css.page}>
     {!migrated && <Banner tone="warning">{t("poin.waiting")}</Banner>}
@@ -46,7 +47,7 @@ export function PointHistoryScreen({ rows, total, parts, team = null, migrated }
     {(rows.length > 0 || total === 0) && <section className={css.section} aria-labelledby="rincian-riwayat">
       <h2 id="rincian-riwayat" className={css.listTitle}>{t("poin.list")}</h2>
       {rows.length
-        ? <List inset={16} label={t("poin.list")}>{rows.map(row => <ListRow key={row.id} title={label(row)} sub={held(row) ? `${dayTime(row.at, lang)} · ${t("poin.withdrawn.wrong")}` : dayTime(row.at, lang)} value={signed(row.points)} />)}</List>
+        ? <List inset={16} label={t("poin.list")}>{rows.map(row => <ListRow key={row.id} title={label(row)} sub={[dayTime(row.at, lang), why(row)].filter(Boolean).join(" · ")} value={signed(row.points)} />)}</List>
         : <Card><EmptyState size="s" icon={Trophy} title={t("poin.empty.title")} headingLevel={3}>{t("poin.empty.text")}</EmptyState></Card>}
     </section>}
   </ScreenContent>;

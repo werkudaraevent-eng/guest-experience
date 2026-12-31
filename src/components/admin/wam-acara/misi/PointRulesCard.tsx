@@ -14,13 +14,15 @@ import css from "./misi-admin.module.css";
 export const POINT_RULES_API = "/api/admin/wam2026/misi/aturan-poin";
 
 /** `interaction`: migration 202612270020 is in; before it the numbers for reactions and comments are not asked. `instan`: 202612280030, the same for Instan. */
-export type PointRulesState = { rules: PointRules; migrated: boolean; interaction: boolean; instan: boolean };
+export type PointRulesState = { rules: PointRules; migrated: boolean; interaction: boolean; instan: boolean; /** 202612310030: a post earns by its quality. */ fair: boolean };
 type Key = keyof PointRules;
 type Draft = Record<Key, string>;
 
 /* The ranges of pointRulesSchema (src/lib/main-wam/poin.ts), checked here first to say it in Indonesian. */
 const FIELDS: { key: Key; label: string; hint: string; max: number }[] = [
   { key: "momenPoints", label: "Poin tiap posting Momen", hint: `Bawaan ${DEFAULT_POINT_RULES.momenPoints}.`, max: 1000 },
+  { key: "momenPeoplePoints", label: "Poin posting dengan wajah orang", hint: `Bawaan ${DEFAULT_POINT_RULES.momenPeoplePoints}, pengganti poin posting. Isi sama dengan poin posting kalau tidak mau dibedakan.`, max: 1000 },
+  { key: "momenDoubtPoints", label: "Poin posting yang diragukan AI", hint: `Bawaan ${DEFAULT_POINT_RULES.momenDoubtPoints}. Isi 0 kalau tidak dapat poin. Tandai wajar di Pemantau memberi poin penuh.`, max: 1000 },
   { key: "momenCooldownMin", label: "Jeda antar posting yang dapat poin (menit)", hint: `Bawaan ${DEFAULT_POINT_RULES.momenCooldownMin}. Posting di dalam jeda tetap tampil, tanpa poin. Jeda yang sama berlaku untuk bonus gratitude.`, max: 1440 },
   { key: "instanPoints", label: "Poin tiap Instan", hint: `Bawaan ${DEFAULT_POINT_RULES.instanPoints}. Instan bisa dikirim lebih sering, jadi biasanya lebih kecil dari posting.`, max: 100 },
   { key: "instanDailyMax", label: "Batas poin Instan per hari", hint: `Bawaan ${DEFAULT_POINT_RULES.instanDailyMax} per orang. Isi 0 untuk mematikan.`, max: 1000 },
@@ -30,16 +32,20 @@ const FIELDS: { key: Key; label: string; hint: string; max: number }[] = [
   { key: "reactionPoints", label: "Poin tiap reaksi", hint: `Bawaan ${DEFAULT_POINT_RULES.reactionPoints}. Untuk foto orang lain di Momen.`, max: 100 },
   { key: "commentPoints", label: "Poin tiap foto yang dikomentari", hint: `Bawaan ${DEFAULT_POINT_RULES.commentPoints}. Sekali per foto orang lain, berapa pun komentarnya.`, max: 100 },
   { key: "interactionDailyMax", label: "Batas poin reaksi dan komentar per hari", hint: `Bawaan ${DEFAULT_POINT_RULES.interactionDailyMax} per orang, digabung. Isi 0 untuk mematikan. Perubahan menghitung ulang semua hari.`, max: 1000 },
+  { key: "interactionHalfUntil", label: "Dihitung setengah sampai", hint: `Bawaan ${DEFAULT_POINT_RULES.interactionHalfUntil}. Poin reaksi dan komentar di atas batas harian dihitung setengah sampai angka ini, lalu sepersepuluh. Isi 0 supaya berhenti di batas harian.`, max: 1000 },
 ];
 
 const INTERACTION: readonly Key[] = ["reactionPoints", "commentPoints", "interactionDailyMax"];
 const INSTAN: readonly Key[] = ["instanPoints", "instanDailyMax"];
+
+const FAIR: readonly Key[] = ["momenPeoplePoints", "momenDoubtPoints", "interactionHalfUntil"];
 
 const toDraft = (rules: PointRules): Draft => ({
   momenPoints: String(rules.momenPoints), momenCooldownMin: String(rules.momenCooldownMin), gratitudeMin: String(rules.gratitudeMin),
   gratitudeMax: String(rules.gratitudeMax), karbonPoints: String(rules.karbonPoints),
   reactionPoints: String(rules.reactionPoints), commentPoints: String(rules.commentPoints), interactionDailyMax: String(rules.interactionDailyMax),
   instanPoints: String(rules.instanPoints), instanDailyMax: String(rules.instanDailyMax),
+  momenPeoplePoints: String(rules.momenPeoplePoints), momenDoubtPoints: String(rules.momenDoubtPoints), interactionHalfUntil: String(rules.interactionHalfUntil),
 });
 
 /** The rules from the form, or what is wrong per field. */
@@ -75,7 +81,7 @@ export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
     let live = true;
     adminRequest<PointRulesState>(POINT_RULES_API)
       .then(result => { if (live && result.data) { setState(result.data); setDraft(toDraft(result.data.rules)); } })
-      .catch(error => { if (live) { setState({ rules: { ...DEFAULT_POINT_RULES }, migrated: false, interaction: false, instan: false }); setProblem(errorMessage(error)); } });
+      .catch(error => { if (live) { setState({ rules: { ...DEFAULT_POINT_RULES }, migrated: false, interaction: false, instan: false, fair: false }); setProblem(errorMessage(error)); } });
     return () => { live = false; };
   }, [initial]);
 
@@ -96,17 +102,18 @@ export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
     } finally { setBusy(false); }
   }
 
-  const migrated = state?.migrated ?? true, interaction = state?.interaction ?? false, instan = state?.instan ?? false;
+  const migrated = state?.migrated ?? true, interaction = state?.interaction ?? false, instan = state?.instan ?? false, fair = state?.fair ?? false;
   return <Card title="Aturan poin" id="aturan-poin">
     <p className={css.small}>Poin ini masuk utuh ke poin pribadi, dan ke poin tim sebagai rata-rata semua anggota. Bonus gratitude diberi AI saat status posting berisi rasa syukur; batas skornya ada di <Link href={mainWamAdminPath.ai}>Verifikasi AI</Link>.</p>
     {!state && <p className={css.small} role="status">Memuat aturan poin</p>}
     {state && !migrated && <Notice tone="warning">Menunggu migrasi 202612230002. Sampai itu, angka bawaan yang dipakai.</Notice>}
     {state && migrated && !interaction && <Notice tone="warning">Poin reaksi dan komentar menunggu migrasi 202612270020. Sampai itu, keduanya belum memberi poin.</Notice>}
     {state && migrated && interaction && !instan && <Notice tone="warning">Poin Instan menunggu migrasi 202612280030. Sampai itu, Instan belum memberi poin.</Notice>}
+    {state && migrated && interaction && instan && !fair && <Notice tone="warning">Poin sesuai kualitas dan poin yang menurun menunggu migrasi 202612310030. Sampai itu, semua posting bernilai sama.</Notice>}
     {problem && <Notice tone="error">{problem}</Notice>}
     {state && <form className={css.form} noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className={css.formGrid}>
-        {FIELDS.filter(field => (interaction || !INTERACTION.includes(field.key)) && (instan || !INSTAN.includes(field.key))).map(field => {
+        {FIELDS.filter(field => (interaction || !INTERACTION.includes(field.key)) && (instan || !INSTAN.includes(field.key)) && (fair || !FAIR.includes(field.key))).map(field => {
           const error = errors[field.key];
           return <div key={field.key} className="field">
             <label htmlFor={`${id}-${field.key}`}>{field.label}</label>

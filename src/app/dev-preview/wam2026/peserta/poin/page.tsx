@@ -17,6 +17,7 @@ const ROWS: PointHistoryRow[] = [
   { id: "p2", kind: "momen", points: 20, label: "Posting Momen", at: "2027-01-05T15:22:00+07:00" },
   { id: "p9", kind: "momen", points: -20, label: "Posting Momen", at: "2027-01-05T15:05:00+07:00", withdrawn: "spam" },
   { id: "p8", kind: "momen", points: 20, label: "Posting Momen", at: "2027-01-05T15:05:00+07:00" },
+  { id: "p10", kind: "momen", points: 5, label: "Posting Momen", at: "2027-01-05T14:52:00+07:00", doubt: true },
   { id: "p6", kind: "interaksi", points: 16, label: "Reaksi dan komentar", at: "2027-01-05T14:40:00+07:00" },
   { id: "p7", kind: "instan", points: 5, label: "Posting Instan", at: "2027-01-05T14:10:00+07:00" },
   { id: "p3", kind: "misi", points: 50, label: "Foto bersama tim di Alun-alun Batu", at: "2027-01-05T13:10:00+07:00" },
@@ -35,7 +36,7 @@ export default async function PreviewPoints({ searchParams }: { searchParams: Pr
   const rows = params.status === "kosong" || params.status === "belum-migrasi" ? [] : ROWS;
   return <Frame path={path} now={now} lang={lang}>
     <PointHistoryScreen rows={rows} total={rows.length ? rows.reduce((sum, row) => sum + row.points, 0) + SHARE : 0} migrated={params.status !== "belum-migrasi"}
-      parts={rows.length ? { mandiri: 50, share: SHARE, momen: 76, karbon: 30, manual: 10 } : NO_POINT_PARTS}
+      parts={rows.length ? { mandiri: 50, share: SHARE, momen: 81, karbon: 30, manual: 10 } : NO_POINT_PARTS}
       team={params.tim === "tanpa" ? null : { name: "OPUS", kelompok: rows.length ? 260 : 0, mandiri: rows.length ? 410 : 0 }} />
   </Frame>;
 }

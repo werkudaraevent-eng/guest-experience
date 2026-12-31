@@ -43,7 +43,8 @@ const ENTRY = "id,employee_id,points,kind,mission_id,completion_id,ref,note,crea
 type Hidden = { hidden_by: string | null; hidden_at: string | null; hidden_reason: string | null };
 type Photo = Hidden & { id: string; owner_id: string; caption: string | null; status: string; instan: boolean; created_at: string };
 type Comment = Hidden & { id: string; photo_id: string; employee_id: string; body: string; status: string; created_at: string };
-type Check = { id: string; verdict: PostVerdict | null; spam_score: number | null; ai_score: number | null; reason: string | null; checked_at: string | null; decision: PostDecision | null; decided_by: string | null; decided_at: string | null };
+/** Read with "*": the last two come with migration 202612310030. */
+type Check = { has_face?: boolean | null; bonus_points?: number | null; id: string; verdict: PostVerdict | null; spam_score: number | null; ai_score: number | null; reason: string | null; checked_at: string | null; decision: PostDecision | null; decided_by: string | null; decided_at: string | null };
 type Proof = { id: string; mission_id: string; employee_id: string; status: string; proof_key: string | null; note: string | null; created_at: string };
 type Bingo = { id: string; cell_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
 type Ride = { id: string; ride_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
@@ -73,7 +74,7 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     content<Ride>("Jatim Park", pagesOf("mw_wahana_submissions", "id,ride_id,group_id,employee_id,file_key,status,created_at")),
     content<{ id: string; name: string; points: number }>("Jatim Park", pagesOf("mw_wahana_rides", "id,name,points")),
     content<Free>("Foto wahana di luar daftar", pagesOf("mw_free_photos", "id,venue,group_id,employee_id,ride_name,ride_key,status,created_at")),
-    content<Check>("Penilaian AI", pagesOf("mw_post_checks", "id,verdict,spam_score,ai_score,reason,checked_at,decision,decided_by,decided_at")),
+    content<Check>("Penilaian AI", pagesOf("mw_post_checks", "*")),
   ]);
 
   const members = groups.data.flatMap(group => group.members.map(member => ({ employeeId: member.employeeId, groupId: group.id })));
@@ -101,7 +102,7 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
   };
   const hidden = (row: Hidden & { status: string }) => (row.status === "disembunyikan" ? { hidden: { by: row.hidden_by ? people.get(row.hidden_by)?.fullName ?? null : null, at: row.hidden_at, reason: row.hidden_reason ?? "" } } : {});
   const judged = new Map(checks.map((row): [string, PostCheck] => [row.id, {
-    verdict: row.verdict, spam: row.spam_score, ai: row.ai_score, reason: row.reason ?? "", at: row.checked_at,
+    verdict: row.verdict, spam: row.spam_score, ai: row.ai_score, reason: row.reason ?? "", at: row.checked_at, face: row.has_face ?? null, ...(row.bonus_points ? { bonus: row.bonus_points } : {}),
     ...(row.decision ? { decision: { as: row.decision, by: row.decided_by ? people.get(row.decided_by)?.fullName ?? null : null, at: row.decided_at ?? "" } } : {}),
   }]));
   const cell = new Map(cells.map(row => [row.id, row]));
@@ -229,7 +230,7 @@ export async function decidePemantau(input: Decision): Promise<void> {
 }
 
 /**
- * The panitia's own word about a post, over the AI's: spam or AI-made holds its points, fine gives back what was held. Kept
+ * The panitia's own word about a post, over the AI's: spam or AI-made holds its points, fine gives back what was held and the rest of what a doubted post is worth. Kept
  * with who said it before the points change, so what is held can always be seen and undone. The post itself stays up.
  */
 export async function judgePemantau({ key, as }: Judgement): Promise<void> {

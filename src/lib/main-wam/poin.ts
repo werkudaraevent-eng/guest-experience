@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { HeldVerdict } from "./kualitas";
+import type { HeldVerdict, PostLook } from "./kualitas";
 
 /*
  * Points for activities (owner, 23 Dec 2026; migration 202612230002). Set in Admin WAM 2026, with defaults:
@@ -11,18 +11,22 @@ import type { HeldVerdict } from "./kualitas";
  *              post of one person within ten minutes, and each one after it, gets no bonus and the AI is not asked
  *              (owner, 30 Dec 2026: a minute; 31 Dec 2026: ten).
  *   Kualitas   a Timeline post the AI or panitia find to be spam or AI-made stays up but earns none of the above, and
- *              leaves the pauses as they were (owner, 31 Dec 2026; kualitas.ts).
+ *              leaves the pauses as they were (owner, 31 Dec 2026; kualitas.ts). A good one with someone's face in it earns
+ *              30 instead of 20, a doubted one 5 (and its bonus waits for the panitia); a doubted post leaves the pause of a
+ *              good one alone, and earns only when no other post did within it (same day; migration 202612310030).
  *   Karbon     30 points once, when anything in the Jejak karbon calculator is filled (it need not be complete).
  *   Interaksi  small points for a reaction (2) and for the first comment on each photo (5), someone else's photos only,
- *              together at most 30 a day in WIB (owner, 27 Dec 2026; migration 202612270020, which works them out).
+ *              together 30 a day in WIB in full, by half up to 90, by a tenth above it (owner, 27 and 31 Dec 2026). The
+ *              database works them out (mw_refresh_interaction_points, migrations 202612270020 and 202612310030) and
+ *              leaves out a bot's pace and copied or empty comments.
  *   Instan     5 points per Instan, at most 30 a day in WIB: less than a Timeline post, since one may be sent every five
  *              minutes (owner, 28 Dec 2026; migration 202612280030). It leaves the pause of the Timeline's posts alone.
  * They are the person's own points and also count for their team (Klasemen WAM), as Misi mandiri does.
  * Pure: shared by the server, the admin page and the participant screens.
  */
 
-export type PointRules = { momenPoints: number; momenCooldownMin: number; gratitudeMin: number; gratitudeMax: number; karbonPoints: number; reactionPoints: number; commentPoints: number; interactionDailyMax: number; instanPoints: number; instanDailyMax: number };
-export const DEFAULT_POINT_RULES: PointRules = { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30, reactionPoints: 2, commentPoints: 5, interactionDailyMax: 30, instanPoints: 5, instanDailyMax: 30 };
+export type PointRules = { momenPoints: number; momenCooldownMin: number; gratitudeMin: number; gratitudeMax: number; karbonPoints: number; reactionPoints: number; commentPoints: number; interactionDailyMax: number; instanPoints: number; instanDailyMax: number; momenPeoplePoints: number; momenDoubtPoints: number; interactionHalfUntil: number };
+export const DEFAULT_POINT_RULES: PointRules = { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30, reactionPoints: 2, commentPoints: 5, interactionDailyMax: 30, instanPoints: 5, instanDailyMax: 30, momenPeoplePoints: 30, momenDoubtPoints: 5, interactionHalfUntil: 90 };
 export const POINT_RULES_MIGRATION = "202612230002_main_wam_poin_aktivitas.sql";
 export const INTERACTION_POINTS_MIGRATION = "202612270020_main_wam_poin_interaksi.sql";
 /** Before that migration reactions and comments earn nothing, so no screen promises points for them. */
@@ -31,6 +35,10 @@ export const NO_INTERACTION_POINTS = { reactionPoints: 0, commentPoints: 0, inte
 export const INSTAN_POINTS_MIGRATION = "202612280030_main_wam_poin_instan.sql";
 /** Before that migration an Instan earns nothing. */
 export const NO_INSTAN_POINTS = { instanPoints: 0, instanDailyMax: 0 } as const;
+
+export const FAIR_POINTS_MIGRATION = "202612310030_main_wam_poin_adil.sql";
+/** Before that migration every post earns the same, and the points for reactions and comments end at the day's cap. */
+export const plainRules = (rules: PointRules): PointRules => ({ ...rules, momenPeoplePoints: rules.momenPoints, momenDoubtPoints: rules.momenPoints, interactionHalfUntil: 0 });
 
 /** The ledger's kinds a person can see in Riwayat poin. */
 export const POINT_KINDS = ["misi", "manual", "momen", "gratitude", "karbon", "interaksi", "instan"] as const;
@@ -50,6 +58,9 @@ export const pointRulesSchema = z.object({
   interactionDailyMax: whole(0, 1000),
   instanPoints: whole(0, 100),
   instanDailyMax: whole(0, 1000),
+  momenPeoplePoints: whole(0, 1000),
+  momenDoubtPoints: whole(0, 1000),
+  interactionHalfUntil: whole(0, 1000),
 }).refine(rules => rules.gratitudeMin <= rules.gratitudeMax, { message: "Minimum gratitude tidak boleh lebih besar dari maksimum.", path: ["gratitudeMin"] });
 
 export function pointRulesFromRow(row: Record<string, unknown> | null | undefined): PointRules {
@@ -66,6 +77,9 @@ export function pointRulesFromRow(row: Record<string, unknown> | null | undefine
     interactionDailyMax: pick(row.interaction_daily_max, DEFAULT_POINT_RULES.interactionDailyMax, 1000),
     instanPoints: pick(row.instan_points, DEFAULT_POINT_RULES.instanPoints, 100),
     instanDailyMax: pick(row.instan_daily_max, DEFAULT_POINT_RULES.instanDailyMax, 1000),
+    momenPeoplePoints: pick(row.momen_people_points, DEFAULT_POINT_RULES.momenPeoplePoints, 1000),
+    momenDoubtPoints: pick(row.momen_doubt_points, DEFAULT_POINT_RULES.momenDoubtPoints, 1000),
+    interactionHalfUntil: pick(row.interaction_half_until, DEFAULT_POINT_RULES.interactionHalfUntil, 1000),
   };
   if (rules.gratitudeMin > rules.gratitudeMax) rules.gratitudeMin = rules.gratitudeMax;
   return rules;
@@ -77,13 +91,27 @@ export const interactionRulesToRow = (rules: PointRules) => ({ reaction_points: 
 
 export const instanRulesToRow = (rules: PointRules) => ({ instan_points: rules.instanPoints, instan_daily_max: rules.instanDailyMax });
 
+export const fairRulesToRow = (rules: PointRules) => ({ momen_people_points: rules.momenPeoplePoints, momen_doubt_points: rules.momenDoubtPoints, interaction_half_until: rules.interactionHalfUntil });
+
+/** What a good post with someone's face in it earns: never less than one without. */
+export const facePoints = (rules: PointRules): number => (rules.momenPoints > 0 ? Math.max(rules.momenPoints, rules.momenPeoplePoints) : 0);
+
+/**
+ * What a post itself is worth. Not judged (switched off, no answer): the ordinary points. A held one: what it gets back when
+ * the panitia call it fine, since its points are taken back by an entry of their own.
+ */
+export function postPoints(look: PostLook | null, rules: PointRules): number {
+  if (look?.verdict === "ragu") return Math.min(rules.momenPoints, rules.momenDoubtPoints);
+  return look?.face ? facePoints(rules) : rules.momenPoints;
+}
+
 /** What the next Instan earns, with `earned` points from Instan already today: never past the day's cap. */
 export const instanEarns = (rules: PointRules, earned = 0): number => Math.max(0, Math.min(rules.instanPoints, rules.instanDailyMax - earned));
 
-/** What a reaction and a comment earn now: nothing for either while the day's cap is 0. */
-export function interactionEarns(rules: PointRules): { reaction: number; comment: number; dailyMax: number } {
+/** What a reaction and a comment earn now: nothing for either while `dailyMax` is 0. Above it a day's points shrink, first by half up to `halfUntil`; null: they stop at `dailyMax`. */
+export function interactionEarns(rules: PointRules): { reaction: number; comment: number; dailyMax: number; halfUntil: number | null } {
   const on = rules.interactionDailyMax > 0;
-  return { reaction: on ? rules.reactionPoints : 0, comment: on ? rules.commentPoints : 0, dailyMax: rules.interactionDailyMax };
+  return { reaction: on ? rules.reactionPoints : 0, comment: on ? rules.commentPoints : 0, dailyMax: rules.interactionDailyMax, halfUntil: rules.interactionHalfUntil > rules.interactionDailyMax ? rules.interactionHalfUntil : null };
 }
 
 /** Does this post earn the Momen points? Only when the pause since the last post that earned them has passed. */
@@ -139,7 +167,7 @@ export type PointParts = { mandiri: number; share: number; momen: number; karbon
 export const NO_POINT_PARTS: PointParts = { mandiri: 0, share: 0, momen: 0, karbon: 0, manual: 0 };
 
 /** One row of the history in Rincian poin. */
-export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned: hidden or deleted by panitia, or found to be spam or AI-made. */ withdrawn?: Withdrawal };
+export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned: hidden or deleted by panitia, or found to be spam or AI-made. */ withdrawn?: Withdrawal; /** A post the AI had doubts about: few points until the panitia call it fine. */ doubt?: true };
 
 /*
  * A post hidden by panitia gives no points (owner, 31 Dec 2026). What it earned stays in the ledger and a second entry of
@@ -153,6 +181,10 @@ export type Withdrawal = "disembunyikan" | "dihapus" | HeldVerdict;
 export const WITHDRAWAL_NOTES: Record<Withdrawal, string> = { disembunyikan: "Postingan disembunyikan panitia", dihapus: "Postingan dihapus panitia", spam: "Terdeteksi sebagai spam", ai: "Terdeteksi buatan AI" };
 /** Why an entry takes back, by its note; an unknown note reads as hidden. */
 export const withdrawalOf = (note: string | null | undefined): Withdrawal => (Object.keys(WITHDRAWAL_NOTES) as Withdrawal[]).find(why => WITHDRAWAL_NOTES[why] === note) ?? "disembunyikan";
+/** The note of the few points of a doubted post. */
+export const DOUBT_NOTE = "Posting Momen, masih ragu";
+export const POST_NOTE = "Posting Momen";
+export const BONUS_NOTE = "Gratitude di status Momen";
 /** The notes of points held for what the post is, not because panitia took it down. */
 export const HELD_NOTES = [WITHDRAWAL_NOTES.spam, WITHDRAWAL_NOTES.ai];
 const WITHDRAWN = "ditarik:";

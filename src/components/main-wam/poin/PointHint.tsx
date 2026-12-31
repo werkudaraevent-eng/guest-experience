@@ -6,7 +6,7 @@ import { cx } from "@/components/main-wam/ui";
 import { number, type Translate } from "@/lib/main-wam/i18n";
 import type { Lang } from "@/lib/main-wam/i18n";
 import { hhmm } from "@/lib/main-wam/peserta/format";
-import type { PointRules } from "@/lib/main-wam/poin";
+import { facePoints, type PointRules } from "@/lib/main-wam/poin";
 import css from "./point-hint.module.css";
 
 /*
@@ -26,6 +26,10 @@ export function momenHintText(t: Translate, lang: Lang, rules: PointRules, nextA
     return bonus ? t("poin.hint.momenPause", { time, max }) : t("poin.hint.momenPauseOnly", { time });
   }
   const n = number(lang, rules.momenPoints);
+  if (facePoints(rules) > rules.momenPoints) {
+    const face = number(lang, facePoints(rules));
+    return bonus ? t("poin.hint.momenFace", { n, face, max }) : t("poin.hint.momenFaceOnly", { n, face });
+  }
   return bonus ? t("poin.hint.momen", { n, max }) : t("poin.hint.momenOnly", { n });
 }
 

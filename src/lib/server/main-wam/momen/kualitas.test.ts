@@ -4,7 +4,7 @@ import type { AssistantRequest, AssistantResult } from "../../ai/assistant";
 /* Penilaian AI untuk satu posting Timeline: apa yang dikirim, apa yang disimpan, dan kapan poinnya ditahan. */
 
 type Row = Record<string, unknown>;
-const state = vi.hoisted(() => ({ photos: [] as Row[], checks: [] as Row[], missing: false, saveError: null as { code: string } | null, enabled: true, answer: null as string | null, asked: [] as AssistantRequest[] }));
+const state = vi.hoisted(() => ({ photos: [] as Row[], checks: [] as Row[], missing: false, oldTable: false, saveError: null as { code: string } | null, enabled: true, answer: null as string | null, asked: [] as AssistantRequest[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../ai/assistant", () => ({
   askAssistant: async (request: AssistantRequest): Promise<AssistantResult> => {
@@ -20,7 +20,7 @@ vi.mock("../../supabase/admin", () => ({
       select: () => ({ eq: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: state.photos, error: null }) }) }) }) }),
     } : {
       select: () => ({ limit: async () => (state.missing ? { data: null, error: { code: "PGRST205" } } : { data: [], error: null }) }),
-      upsert: async (row: Row) => { if (!state.saveError) state.checks.push(row); return { error: state.saveError }; },
+      upsert: async (row: Row) => { if (state.oldTable && "has_face" in row) return { error: { code: "PGRST204", message: "Could not find the 'has_face' column" } }; if (!state.saveError) state.checks.push(row); return { error: state.saveError }; },
     },
   }),
 }));
@@ -30,23 +30,29 @@ const photo = (id: string, minute: number, caption: string | null = null) => ({ 
 const post = { id: "f9", caption: "Seru!" };
 
 beforeEach(() => {
-  Object.assign(state, { photos: [photo("f9", 50, "Seru!")], checks: [], missing: false, saveError: null, enabled: true, answer: '{"spam":5,"ai":2,"alasan":"Foto kegiatan."}', asked: [] });
+  Object.assign(state, { photos: [photo("f9", 50, "Seru!")], checks: [], missing: false, oldTable: false, saveError: null, enabled: true, answer: '{"spam":5,"ai":2,"wajah":true,"alasan":"Foto kegiatan."}', asked: [] });
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
 describe("judgePost", () => {
-  it("keeps the verdict of an ordinary post and holds nothing", async () => {
-    expect(await judgePost("p1", post)).toBeNull();
-    expect(state.checks).toMatchObject([{ id: "f9", verdict: "berkualitas", spam_score: 5, ai_score: 2, reason: "Foto kegiatan.", model: "contoh-model" }]);
+  it("keeps the verdict of an ordinary post, with whether there is a face", async () => {
+    expect(await judgePost("p1", post)).toEqual({ verdict: "berkualitas", face: true });
+    expect(state.checks).toMatchObject([{ id: "f9", verdict: "berkualitas", spam_score: 5, ai_score: 2, has_face: true, reason: "Foto kegiatan.", model: "contoh-model" }]);
+  });
+  it("still keeps the verdict before the column for a face is there", async () => {
+    state.oldTable = true;
+    expect(await judgePost("p1", post)).toEqual({ verdict: "berkualitas", face: true });
+    expect(state.checks).toHaveLength(1);
+    expect(state.checks[0]).not.toHaveProperty("has_face");
   });
   it.each([['{"spam":95,"ai":0,"alasan":"Sama."}', "spam"], ['{"spam":0,"ai":92,"alasan":"Ada tanda air."}', "ai"]])("holds the points of %s", async (answer, held) => {
     state.answer = answer;
-    expect(await judgePost("p1", post)).toBe(held);
+    expect(await judgePost("p1", post)).toEqual({ verdict: held, face: null });
     expect(state.checks[0].verdict).toBe(held);
   });
-  it("marks a doubt for the panitia without holding", async () => {
+  it("marks a doubt for the panitia", async () => {
     state.answer = '{"spam":0,"ai":75,"alasan":"Terasa halus."}';
-    expect(await judgePost("p1", post)).toBeNull();
+    expect(await judgePost("p1", post)).toEqual({ verdict: "ragu", face: null });
     expect(state.checks[0].verdict).toBe("ragu");
   });
   it("shows the AI the whole picture and small copies of the person's last three posts of the day before it, newest first", async () => {
@@ -67,7 +73,7 @@ describe("judgePost", () => {
     expect(await judgePost("p1", post)).toBeNull();
     expect(state.asked).toEqual([]);
   });
-  it("holds nothing when the AI does not answer, answers without scores, or the verdict cannot be kept", async () => {
+  it("says nothing when the AI does not answer, answers without scores, or the verdict cannot be kept", async () => {
     state.answer = null;
     expect(await judgePost("p1", post)).toBeNull();
     state.answer = "Maaf.";

@@ -920,7 +920,7 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 
 Pemilik: "berikan point kecil untuk yang reaksi dan komen ... agar bisa jadi mereka update juga". Migrasi `202612270020_main_wam_poin_interaksi.sql`; sebelum dijalankan keduanya tidak memberi poin dan tidak ditulis di layar mana pun.
 
-- **Angka** (diatur di Admin, Misi, Pengaturan, Aturan poin; bawaannya usulan Claude): reaksi 2, komentar 5, paling banyak 30 per orang per hari WIB untuk keduanya. Batas 0 mematikan keduanya.
+- **Angka** (diatur di Admin, Misi, Pengaturan, Aturan poin; bawaannya usulan Claude): reaksi 2, komentar 5, utuh sampai 30 per orang per hari WIB untuk keduanya. Batas 0 mematikan keduanya. Di atas 30 lihat "Poin yang adil".
 - **Yang dihitung:** reaksi pada foto orang lain, dan komentar tampil pertama di tiap foto orang lain. Mengganti emoji, komentar kedua, dan komentar di foto sendiri tidak menambah.
 - **Satu baris per orang per hari** di `mw_point_entries` (`kind = interaksi`), bukan satu baris per ketukan, supaya pembacaan Klasemen dan Misi tidak membengkak.
 - **Selalu dihitung ulang dari isinya** (`mw_refresh_interaction_points`): reaksi yang dicabut atau komentar yang disembunyikan panitia ikut kehilangan poinnya, dan mengubah angka di Admin menghitung ulang semua hari untuk semua orang. Foto yang dihapus pemiliknya membawa reaksi dan komentarnya; poinnya hilang pada hitungan orang itu berikutnya.
@@ -1459,12 +1459,26 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 Pemilik: "tetap bisa spam posting tapi kita harus mengetahui postingan yang berkualitas dan mana yang spam dan ai, jadi jika terdeteksi ai kontennya tidak usah di kasih point". Kode: `src/lib/main-wam/kualitas.ts`, `src/lib/server/main-wam/momen/kualitas.ts` (`judgePost`), `awardMomenPost`. Migrasi `202612310020_main_wam_kualitas_posting.sql`.
 
 - **Yang dinilai**: tiap posting Timeline baru, sekali, sesudah jawaban ke HP terkirim. Instan, foto bukti misi, dan posting lama tidak dinilai. Yang dikirim ke AI: fotonya, caption, tulisan kartu Teks, asal foto (kamera atau galeri), dan salinan kecil sampai 3 posting terakhir orang itu dalam 24 jam. Nama tidak dikirim.
-- **Hasil**: dua skor 0 sampai 100 (spam, buatan AI). Skor tertinggi dari ambang tahan (bawaan 85) ke atas: **Spam** atau **Buatan AI**, tanpa poin. Dari ambang ragu (50): **Ragu**, poin tetap diberikan dan panitia memeriksa. Di bawahnya: **Berkualitas**. Prompt dan kedua ambang diatur di Admin, Verifikasi AI, "Kualitas posting Momen", dan bisa dicoba dengan foto sendiri di sana.
+- **Hasil**: dua skor 0 sampai 100 (spam, buatan AI). Skor tertinggi dari ambang tahan (bawaan 85) ke atas: **Spam** atau **Buatan AI**, tanpa poin. Dari ambang ragu (50): **Ragu**, poin kecil sampai panitia menandainya wajar (lihat "Poin yang adil"). Di bawahnya: **Berkualitas**. Prompt dan kedua ambang diatur di Admin, Verifikasi AI, "Kualitas posting Momen", dan bisa dicoba dengan foto sendiri di sana.
 - **AI tidak bisa memastikan foto buatan AI** dari tampilannya. Karena itu skor 85 ke atas diminta hanya bila ada bukti yang terlihat (tanda air, sisa jawaban chatbot); selebihnya masuk Ragu.
-- **Kalau ragu atau gagal, poin tetap diberikan**: AI mati, tidak menjawab, jawaban tanpa skor, hasil tidak tersimpan, atau migrasi belum jalan (sebelum itu AI tidak ditanya).
+- **Kalau AI gagal, poin biasa tetap diberikan**: AI mati, tidak menjawab, jawaban tanpa skor, hasil tidak tersimpan, atau migrasi belum jalan (sebelum itu AI tidak ditanya).
 - **Poin yang ditahan** memakai catatan penarik yang sama dengan postingan tersembunyi (`ditarik:<id foto>`), dengan `note` "Terdeteksi sebagai spam" atau "Terdeteksi buatan AI" (`HELD_NOTES`). Posting dan bonus syukurnya ditarik, postingnya tetap tampil, dan jedanya tidak terpakai: posting wajar berikutnya langsung mendapat poin. Menampilkan lagi foto yang disembunyikan tidak mengembalikan poin yang ditahan (`returnPhotoPoints`).
 - **Panitia yang memutuskan** (`judgePemantau`): di Pemantau tiap postingan bisa ditandai wajar, spam, atau buatan AI. Wajar mengembalikan poin dan bonusnya persis seperti semula. Siapa dan kapan tersimpan di `mw_post_checks`, dan kata panitia mengalahkan AI.
 - **Peserta** membaca "Poin ditahan, terbaca sebagai spam" (atau buatan AI) dengan "Keliru? Kabari panitia." di Rincian poin. Tanpa notifikasi.
+
+## Poin yang adil: mengikuti kualitas, menurun, penahan bot (31 Des 2026, permintaan pemilik)
+
+Pemilik: "yang spam makin kecil poinnya ... jika ada wajah bisa jadi acuan point tinggi juga ... jika yang masih ragu kasih kecil saja point nya atau bahkan tidak ada ... jangan sampai aturan kita mengganggu orang post foto, tapi harus di buat adil". Migrasi `202612310030_main_wam_poin_adil.sql`; sebelum dijalankan semuanya seperti semula (`fair` di `readPointRules`).
+
+- **Tidak ada yang dibatasi**: posting, reaksi, dan komentar tidak diblokir atau diperlambat oleh aturan ini; yang diatur hanya poinnya.
+- **Poin posting Timeline** (`postPoints`; angkanya di Admin, Misi, Pengaturan, Aturan poin): berkualitas 20, berkualitas dengan wajah orang 30 (pengganti, bukan tambahan), ragu 5, spam atau buatan AI 0. AI mati atau tidak menjawab: 20.
+- **Wajah** hanya ada atau tidak, dijawab AI yang sudah membaca fotonya (`has_face`). Tidak mengenali siapa orangnya dan tidak memakai data wajah karyawan. Foto makanan atau pemandangan tetap bernilai 20.
+- **Jeda 60 menit tetap**, dihitung dari waktu posting diterima dan diperiksa sesudah AI menjawab. Posting ragu tidak menghabiskan jeda posting yang bagus, dan hanya mendapat poin kecil kalau tidak ada posting lain yang berpoin dalam jeda itu, jadi tidak bisa dikumpulkan. Swafoto berulang ditahan oleh jeda ini dan oleh pembandingan dengan tiga posting terakhir.
+- **Ragu lalu wajar** (`settleDoubt`): panitia menandai wajar di Pemantau, poinnya naik menjadi poin penuh dan bonus syukurnya yang menunggu (`mw_post_checks.bonus_points`) masuk. Peserta membaca "Poinnya masih kecil karena AI ragu. Keliru? Kabari panitia." di Rincian poin.
+- **Reaksi dan komentar menurun** (`mw_refresh_interaction_points`): poin sehari (WIB) utuh sampai 30, dari 31 sampai 90 dihitung setengah, di atasnya sepersepuluh. Contoh: 139 menjadi 64, 700 menjadi 121. "Dihitung setengah sampai" diisi 0 di Admin mengembalikan batas keras 30.
+- **Penahan bot** (tetap tampil, tanpa poin): reaksi ke-11 dan seterusnya dalam satu menit, komentar dengan kurang dari 3 huruf, dan tulisan yang sama di foto ke-4 dan seterusnya pada hari yang sama (huruf besar, tanda baca, dan emoji diabaikan).
+- **Poin yang sudah didapat tidak berkurang**: penahan bot berlaku untuk reaksi dan komentar sejak migrasi dijalankan (`fair_since`), dan hari sebelum itu tetap memakai batas lama. Hari migrasinya dihitung ulang sekali untuk semua orang di akhir migrasi.
+- Tes SQL: `tests/backend/main-wam-poin-adil-check.sql`.
 
 ## Pemantau: semua konten dan poin dalam tabel (31 Des 2026, permintaan pemilik)
 
