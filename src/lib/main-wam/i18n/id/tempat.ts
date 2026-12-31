@@ -12,4 +12,10 @@ export const idTempat = {
   "tempat.address": "Alamat",
   "tempat.directions": "Arah di Google Maps",
   "tempat.directionsTo": "Arah ke {name} di Google Maps",
+  "hotel.screen": "Info hotel",
+  "hotel.jump": "Bagian halaman",
+  "hotel.open": "Lihat info lengkap hotel",
+  "hotel.rowSub": "Kamar, ruangan, tempat makan, dan wahana",
+  "hotel.free": "Gratis",
+  "hotel.paid": "Berbayar",
 } as const;

@@ -4,6 +4,9 @@ import { z } from "zod";
  * Cerita tempat (owner, 31 Dec 2026): every venue of the agenda with photos to enlarge, a short description, the facts a
  * guest needs there and why it was chosen. The texts and photos are data (mw_venues), never in the code: they can be
  * corrected without a release, and a venue shows only once `published` is true. Pure: shapes and which venue a session is at.
+ *
+ * A venue with `sections` also has a page of its own: the hotel's (owner, 31 Dec 2026), with every room, place to eat,
+ * facility and ride, where each one is and whether it is free.
  */
 
 export const TEMPAT_MIGRATION = "202612310010_main_wam_tempat.sql";
@@ -21,6 +24,22 @@ export const venuePhotoSchema = z.object({
   height: z.number().int().positive(),
 });
 
+/** One group of a venue's page ("Tempat makan"): its rows, each with where it is (the floor), what to know and its price, only as free or paid. */
+export const venueSectionSchema = z.object({
+  /** The section's place on the page (#makan). */
+  id: z.string().regex(/^[a-z0-9-]{2,40}$/),
+  title: text(60),
+  note: text(300).nullish().transform(value => value ?? null),
+  items: z.array(z.object({
+    name: text(80),
+    /** "Lantai 2", "Di theme park". Left out until somebody has checked it on the spot. */
+    where: text(80).nullish().transform(value => value ?? null),
+    detail: text(300).nullish().transform(value => value ?? null),
+    cost: z.enum(["gratis", "berbayar"]).nullish().transform(value => value ?? null),
+  })).min(1).max(40),
+  photos: z.array(venuePhotoSchema).max(6).default([]),
+});
+
 export const venueRowSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{2,60}$/),
   name: text(80),
@@ -33,6 +52,7 @@ export const venueRowSchema = z.object({
   reason: text(400),
   facts: z.array(z.object({ label: text(40), value: text(240) })).max(8),
   photos: z.array(venuePhotoSchema).max(8),
+  sections: z.array(venueSectionSchema).max(10).default([]),
 });
 export type VenueRow = z.infer<typeof venueRowSchema>;
 
@@ -41,7 +61,12 @@ export type VenuePhoto = { src: string; caption: string; credit: string | null; 
 export type Venue = {
   id: string; name: string; address: string | null; mapPlaceId: string | null; aliases: string[];
   about: string; reason: string; facts: { label: string; value: string }[]; photos: VenuePhoto[];
+  /** It has a page of its own, with its sections. */
+  guide: boolean;
 };
+export type VenueSection = Omit<z.infer<typeof venueSectionSchema>, "photos"> & { photos: VenuePhoto[] };
+/** A venue with everything its own page shows. */
+export type VenueGuide = Venue & { sections: VenueSection[] };
 
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 

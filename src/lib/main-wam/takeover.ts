@@ -26,6 +26,7 @@ export const MAIN_WAM_SEGMENTS = [
   "award-night",
   "bod",
   "dresscode",
+  "hotel",
   "game",
   "intern",
   "klasemen",

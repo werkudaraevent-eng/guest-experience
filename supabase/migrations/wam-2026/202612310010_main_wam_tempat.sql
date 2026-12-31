@@ -23,6 +23,8 @@ create table if not exists public.mw_venues (
   published boolean not null default false,
   updated_at timestamptz not null default now()
 );
+-- The hotel's own page (owner, 31 Dec 2026): groups of rows (rooms, places to eat, facilities, rides). Apart, so a database that already has the table gets it too.
+alter table public.mw_venues add column if not exists sections jsonb not null default '[]' check (jsonb_typeof(sections) = 'array');
 alter table public.mw_venues enable row level security;
 revoke all on public.mw_venues from public, anon, authenticated;
 grant select, insert, update, delete on public.mw_venues to service_role;

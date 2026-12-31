@@ -10,7 +10,7 @@ vi.mock("../supabase/admin", () => ({ createPrivilegedClient: () => {
   return { from: () => query };
 } }));
 vi.mock("../r2", () => ({ isR2Configured: () => state.r2, presignDownload: async (key: string) => { state.signed.push(key); return `https://r2/${key}?${state.signed.length}`; } }));
-const { loadVenues } = await import("./tempat");
+const { hotelGuideName, loadHotelGuide, loadVenues } = await import("./tempat");
 
 const row = (id: string, over: object = {}) => ({ id, name: id, address: null, map_place_id: "hotel", aliases: [], about: "Taman.", reason: "Dekat.", facts: [{ label: "Masuk", value: "Gratis" }], photos: [{ key: `${id}.jpg`, caption: "Gerbang", credit: null, width: 4, height: 3 }], ...over });
 const answer = (value: Answer) => { state.answer = value; };
@@ -43,5 +43,23 @@ describe("loadVenues", () => {
     expect(await loadVenues()).toEqual([]);
     clearSharedReads(); answer({ data: null, error: { code: "57014", message: "timeout" } });
     expect(await loadVenues()).toEqual([]);
+  });
+});
+
+describe("the hotel's own page", () => {
+  const sections = [{ id: "makan", title: "Tempat makan", items: [{ name: "Restoran", where: "Lantai 1" }], photos: [{ key: "makan.jpg", caption: "Meja", width: 4, height: 3 }] }];
+  it("comes with its sections and their signed photos; the card only says that there is one", async () => {
+    answer({ data: [row("bns", { map_place_id: "bns", sections }), row("hotel-a", { name: "Hotel A", sections })], error: null });
+    expect(await loadHotelGuide()).toMatchObject({ id: "hotel-a", guide: true, sections: [{ id: "makan", items: [{ name: "Restoran", where: "Lantai 1" }], photos: [{ caption: "Meja" }] }] });
+    expect(JSON.stringify(await loadHotelGuide())).not.toContain('"key"');
+    expect(await hotelGuideName()).toBe("Hotel A");
+    expect((await loadVenues()).map(venue => [venue.id, venue.guide, "sections" in venue])).toEqual([["bns", false, false], ["hotel-a", true, false]]);
+  });
+  it("is not there without sections, before the migration, or without an answer", async () => {
+    for (const value of [{ data: [row("hotel-b")], error: null }, { data: null, error: { code: "42703", message: "column mw_venues.sections does not exist" } }, { data: null, error: { code: "57014", message: "timeout" } }]) {
+      clearSharedReads(); answer(value);
+      expect(await loadHotelGuide()).toBeNull();
+      expect(await hotelGuideName()).toBeNull();
+    }
   });
 });

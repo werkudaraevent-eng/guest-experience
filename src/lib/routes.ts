@@ -626,6 +626,8 @@ export const mainWamPath = {
   /** AI Lab (owner, 30 Dec 2026): a short description and the kelompok's files, opened from Detail sesi. */
   aiLab: `${MAIN_WAM_PATH}/ai-lab`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
+  /** The hotel's own page: rooms, places to eat, facilities, rides (owner, 31 Dec 2026). */
+  hotel: `${MAIN_WAM_PATH}/hotel`,
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
   choices: `${MAIN_WAM_PATH}/pilihan`,

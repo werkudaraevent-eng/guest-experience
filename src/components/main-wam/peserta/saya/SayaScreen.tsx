@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, IdCard, Images, KeyRound, Leaf, LifeBuoy, Map as MapIcon, Medal, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, Hotel, IdCard, Images, KeyRound, Leaf, LifeBuoy, Map as MapIcon, Medal, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellChrome } from "@/components/main-wam/shell";
 import { Avatar, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -39,6 +39,8 @@ export type SayaProps = {
   carbon?: boolean;
   /** Module Peta sekitar hotel is on: its row under Info acara. */
   map?: boolean;
+  /** The hotel's name while its page is published: its row under the room (owner, 31 Dec 2026). Null/absent: no row. */
+  hotel?: string | null;
   /** Group name to show on Kelompokku tile (fallback: OPUS when demo). */
   groupName?: string | null;
   groupSize?: number | null;
@@ -66,7 +68,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, card = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, hotel = null, figure = null, card = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | "kartu" | null>(open === "foto" || open === "kartu" ? open : null);
@@ -112,6 +114,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {room
           ? <Row icon={<KeyRound />} title={room.title} sub={room.sub} href={mainWamPath.room} />
           : <Row icon={<KeyRound />} title={t("screen.room")} sub={t("peserta.me.roomWaiting")} href={mainWamPath.room} />}
+        {hotel && <Row icon={<Hotel />} title={hotel} sub={t("hotel.rowSub")} href={mainWamPath.hotel} />}
         {/* Kelompokku: the team card (roles, tagline) is reached from here now that the two tiles are gone (owner, 23 Des). */}
         {!navigator && !isBod && <Row icon={<Users />} title={t("peserta.me.myGroup")} value={groupName ?? undefined} sub={groupSize ? t("peserta.me.groupSize", { n: groupSize }) : undefined} href="/wam2026/saya/kelompok" />}
         <Row icon={<IdCard />} title={t("peserta.tokoh.title")} sub={t("peserta.tokoh.rowSub")} href={mainWamPath.characters} />

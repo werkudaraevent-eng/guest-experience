@@ -12,4 +12,10 @@ export const enTempat = {
   "tempat.address": "Address",
   "tempat.directions": "Directions in Google Maps",
   "tempat.directionsTo": "Directions to {name} in Google Maps",
+  "hotel.screen": "Hotel info",
+  "hotel.jump": "Sections of this page",
+  "hotel.open": "See the full hotel guide",
+  "hotel.rowSub": "Rooms, venues, dining and rides",
+  "hotel.free": "Free",
+  "hotel.paid": "Paid",
 } as const;

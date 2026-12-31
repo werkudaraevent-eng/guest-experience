@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, MapPin } from "lucide-react";
+import { ChevronRight, Hotel, MapPin } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
 import { Button, Sheet } from "@/components/main-wam/ui";
 import { DirectionsIcon } from "@/components/main-wam/peta/icons";
-import { ZoomView } from "@/components/main-wam/makan/ZoomView";
 import { directionsUrl } from "@/lib/main-wam/peta/link";
 import { HOTEL_ID } from "@/lib/main-wam/peta/session-place";
 import type { Venue, VenuePhoto } from "@/lib/main-wam/tempat";
+import { mainWamPath } from "@/lib/routes";
+import { VenueGallery } from "./VenueGallery";
 import css from "./tempat.module.css";
 
 /*
@@ -44,24 +45,10 @@ export function VenueCard({ venue, row = venue.mapPlaceId === HOTEL_ID }: { venu
 
 function VenueSheet({ venue, photos, open, onClose, onLost }: { venue: Venue; photos: VenuePhoto[]; open: boolean; onClose: () => void; onLost: (src: string) => void }) {
   const t = useT();
-  const [zoom, setZoom] = useState<VenuePhoto | null>(null);
   const goal = venue.address ? `${venue.name}, ${venue.address}` : venue.name;
-  return <>
-    <Sheet open={open} onClose={onClose} title={venue.name} kicker={<span className={css.kicker}>{t("tempat.kicker")}</span>}
+  return <Sheet open={open} onClose={onClose} title={venue.name} kicker={<span className={css.kicker}>{t("tempat.kicker")}</span>}
       footer={<Button block icon={<DirectionsIcon />} href={directionsUrl({ name: goal }, "driving")} external aria-label={t("tempat.directionsTo", { name: venue.name })}>{t("tempat.directions")}</Button>}>
-      {photos.length > 0 && <div>
-        <ul className={css.gallery} aria-label={t("tempat.gallery", { name: venue.name })} data-one={photos.length === 1 || undefined}>
-          {photos.map((photo, index) => <li key={photo.src} className={css.slide}>
-            <button type="button" className={css.photo} onClick={() => setZoom(photo)} aria-label={t("tempat.zoom", { caption: photo.caption })}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a signed R2 address */}
-              <img src={photo.src} alt="" width={photo.width} height={photo.height} loading={index > 1 ? "lazy" : undefined} onError={() => onLost(photo.src)} />
-            </button>
-            <p className={css.caption}>{photo.caption}</p>
-            {photo.credit && <p className={css.credit}>{t("tempat.credit", { credit: photo.credit })}</p>}
-          </li>)}
-        </ul>
-        <p className={css.hint}>{t("tempat.zoomHint")}</p>
-      </div>}
+      <VenueGallery name={venue.name} photos={photos} onLost={onLost} />
       <p className={css.body}>{venue.about}</p>
       <section className={css.why}>
         <h3 className={css.head}>{t("tempat.why")}</h3>
@@ -74,7 +61,6 @@ function VenueSheet({ venue, photos, open, onClose, onLost }: { venue: Venue; ph
           {venue.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
         </dl>
       </section>}
-    </Sheet>
-    <ZoomView image={zoom && { src: zoom.src, alt: zoom.caption, width: zoom.width, height: zoom.height }} onClose={() => setZoom(null)} />
-  </>;
+      {venue.guide && <Button block variant="tonal" icon={<Hotel />} href={mainWamPath.hotel}>{t("hotel.open")}</Button>}
+    </Sheet>;
 }

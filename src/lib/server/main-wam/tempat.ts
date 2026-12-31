@@ -1,5 +1,6 @@
 import "server-only";
-import { TEMPAT_MIGRATION, venueRowSchema, type Venue, type VenueRow } from "@/lib/main-wam/tempat";
+import { TEMPAT_MIGRATION, venueRowSchema, type Venue, type VenueGuide, type VenuePhoto, type VenueRow } from "@/lib/main-wam/tempat";
+import { HOTEL_ID } from "@/lib/main-wam/peta/session-place";
 import { isR2Configured, presignDownload } from "../r2";
 import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -11,7 +12,7 @@ import { mwFail, mwMissing } from "./errors";
  * from the database, the venue is left out. Shapes and rules: src/lib/main-wam/tempat.ts.
  */
 
-const COLUMNS = "id,name,address,map_place_id,aliases,about,reason,facts,photos";
+const COLUMNS = "id,name,address,map_place_id,aliases,about,reason,facts,photos,sections";
 
 async function readRows(): Promise<VenueRow[]> {
   const { data, error } = await createPrivilegedClient().from("mw_venues").select(COLUMNS).eq("published", true).order("sort", { ascending: true }).limit(100);
@@ -40,17 +41,34 @@ async function photoUrl(key: string): Promise<string | null> {
   return url;
 }
 
-export async function loadVenues(): Promise<Venue[]> {
-  try {
-    return await Promise.all((await shownRows()).map(async row => ({
-      id: row.id, name: row.name, address: row.address, mapPlaceId: row.map_place_id, aliases: row.aliases, about: row.about, reason: row.reason, facts: row.facts,
-      photos: (await Promise.all(row.photos.map(async ({ key, ...photo }) => {
-        const src = await photoUrl(key).catch(() => null);
-        return src ? [{ src, ...photo }] : [];
-      }))).flat(),
-    })));
-  } catch (error) {
+/** A photo whose address cannot be made is left out. */
+const shownPhotos = async (photos: VenueRow["photos"]): Promise<VenuePhoto[]> => (await Promise.all(photos.map(async ({ key, ...photo }) => {
+  const src = await photoUrl(key).catch(() => null);
+  return src ? [{ src, ...photo }] : [];
+}))).flat();
+
+const venueOf = async (row: VenueRow): Promise<Venue> => ({
+  id: row.id, name: row.name, address: row.address, mapPlaceId: row.map_place_id, aliases: row.aliases, about: row.about, reason: row.reason, facts: row.facts,
+  photos: await shownPhotos(row.photos), guide: row.map_place_id === HOTEL_ID && row.sections.length > 0,
+});
+
+async function orNone<T>(read: () => Promise<T>, none: T): Promise<T> {
+  try { return await read(); } catch (error) {
     console.warn("main-wam tempat: cerita tempat tidak dimuat", error instanceof Error ? error.message : error);
-    return [];
+    return none;
   }
 }
+
+export const loadVenues = (): Promise<Venue[]> => orNone(async () => Promise.all((await shownRows()).map(venueOf)), []);
+
+const hotelRow = async () => (await shownRows()).find(row => row.map_place_id === HOTEL_ID && row.sections.length > 0) ?? null;
+
+/** The hotel's name when its page can be opened (for Saya's row); null while it is hidden or has no sections. */
+export const hotelGuideName = (): Promise<string | null> => orNone(async () => (await hotelRow())?.name ?? null, null);
+
+/** The hotel with its sections, for its own page. */
+export const loadHotelGuide = (): Promise<VenueGuide | null> => orNone(async () => {
+  const row = await hotelRow();
+  if (!row) return null;
+  return { ...await venueOf(row), sections: await Promise.all(row.sections.map(async section => ({ ...section, photos: await shownPhotos(section.photos) }))) };
+}, null);

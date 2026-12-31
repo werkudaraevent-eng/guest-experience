@@ -22,7 +22,7 @@ export default async function PreviewSaya({ searchParams }: { searchParams: Prom
   const room = params.status === "tanpa-kamar" || !viewer.room ? null : roomRow(params.status === "nomor-belum" ? { ...viewer.room, name: null } : viewer.room, lang);
   const open = params.buka === "foto" || params.buka === "kartu" || params.buka === "keluar" ? params.buka : null;
   return <Frame path={mainWamPath.me} peran={params.peran} now={now} lang={lang}>
-    <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(viewer)} photo={null} room={room} carbon={params.karbon !== "mati"} map={params.peta !== "mati"} mosaic={params.mozaik !== "mati"} open={open}
+    <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(viewer)} photo={null} room={room} carbon={params.karbon !== "mati"} map={params.peta !== "mati"} mosaic={params.mozaik !== "mati"} hotel={params.hotel === "tanpa" ? null : "Hotel Contoh"} open={open}
       figure={params.tokoh === "tanpa" ? null : { name: "Marie Curie", persona: "Ahli Siasat", colors: sampleCard.face.colors }}
       card={params.tokoh === "tanpa" ? null : sampleCard}
       points={params.poin === "tanpa" || params.peran === "bod" ? null : 3400} groupName="OPUS" groupSize={10} />
