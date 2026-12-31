@@ -5,6 +5,7 @@ import { listAccounts, setRoles } from "../pra-wam/accounts";
 import { listRooms } from "../pra-wam/appraisal";
 import { createRoom, saveRoom } from "../pra-wam/rooms";
 import { rolesOf, type Member } from "../pra-wam/session";
+import { createPrivilegedClient } from "../supabase/admin";
 
 /*
  * Booking Ruangan → Kelola, the administration staff's settings (11 Nov 2026): the rooms (the same
@@ -45,9 +46,18 @@ export async function accessList(): Promise<{ rows: AccessRow[]; migrated: boole
   };
 }
 
-/** Gives or takes Admin Booking, keeping the person's other roles. Nobody takes their own away (someone else must). */
-export async function setBookingAdmin(employeeId: string, on: boolean, viewer: Member): Promise<void> {
-  if (!on && employeeId === viewer.id) throw new ServiceError(422, "Akses sendiri tidak bisa dicabut. Minta Admin Booking lain.");
+/** Who holds Admin Booking, for Super admin → Akses admin; null when it could not be read (then it is not offered there). */
+export async function bookingAdminIds(): Promise<string[] | null> {
+  const { data, error } = await createPrivilegedClient().from("pw_roles").select("employee_id").eq("role", "ga").limit(1000);
+  return error ? null : (data ?? []).map(row => row.employee_id as string);
+}
+
+/**
+ * Gives or takes Admin Booking, keeping the person's other roles. Nobody takes their own away
+ * (someone else must); `viewer` is null when the super admin does it.
+ */
+export async function setBookingAdmin(employeeId: string, on: boolean, viewer: Pick<Member, "id"> | null): Promise<void> {
+  if (!on && employeeId === viewer?.id) throw new ServiceError(422, "Akses sendiri tidak bisa dicabut. Minta Admin Booking lain.");
   const current = await rolesOf(employeeId);
   const next = on ? [...current, "ga" as const] : current.filter(role => role !== "ga");
   // Before migration 202611100006 the database refuses the role; setRoles answers with its own error then.

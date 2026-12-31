@@ -170,10 +170,21 @@ export async function grantPeople(): Promise<GrantPerson[]> {
   return (people ?? []).map(person => ({ id: person.id as string, name: person.full_name as string, nickname: (person.nickname as string) ?? "", department: (person.department as string) ?? "", category: (person.category as string) ?? "karyawan", hasAccount: active.has(person.id as string) }));
 }
 
+/** Refuses someone without an active WAM account: they could not sign in to what they are given. */
+export async function requireActiveAccount(employeeId: string): Promise<void> {
+  const { data: account } = await createPrivilegedClient().from("pw_accounts").select("active").eq("employee_id", employeeId).maybeSingle();
+  if (!account?.active) throw new ServiceError(422, "Orang ini belum punya akun WAM yang aktif. Buat akunnya dulu di Admin WAM → Akun dan peran.");
+}
+
+export async function hasGrant(employeeId: string): Promise<boolean> {
+  const { data, error } = await createPrivilegedClient().from("admin_grants").select("employee_id").eq("employee_id", employeeId).maybeSingle();
+  if (error) { if (missing(error)) throw waiting(); databaseError(error); }
+  return !!data;
+}
+
 export async function saveGrant(employeeId: string, input: AdminGrantInput): Promise<AdminGrant> {
   const client = createPrivilegedClient();
-  const { data: account } = await client.from("pw_accounts").select("active").eq("employee_id", employeeId).maybeSingle();
-  if (!account?.active) throw new ServiceError(422, "Orang ini belum punya akun WAM yang aktif. Buat akunnya dulu di Admin WAM → Akun dan peran.");
+  await requireActiveAccount(employeeId);
   const grant = tidyGrant(input);
   const { data, error } = await client.from("admin_grants")
     .upsert({ employee_id: employeeId, apps: grant.apps, all_events: grant.allEvents, event_ids: grant.eventIds, updated_at: new Date().toISOString() }, { onConflict: "employee_id" })

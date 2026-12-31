@@ -130,6 +130,7 @@ Keputusan pemilik 30 Des 2026: tampilan, alur, dan warnanya sama dengan Pra WAM 
 - Booking yang sedang berjalan boleh diubah: tanggal dan jam mulainya tetap, jam selesai harus masih di depan (form dan server, `startKept`).
 - Saran ruang saat bentrok hanya ruang yang boleh dan muat untuk pemesannya (`roomTaken`).
 - Kelola → Semua booking: **Unduh Excel** (30 Des 2026, untuk sekretaris) berisi persis booking yang tampil sesuai saringan, paling panjang enam minggu, tanpa sesi panitia dan booking yang dibatalkan. Hanya Admin Booking dan Admin WAM (`src/lib/booking/manage-filter.ts`).
+- Akses Kelola (31 Des 2026): diberikan super admin di **Super admin → Akses admin**, centang **Booking Ruangan**. Itu peran Admin Booking yang sama dengan Kelola → Akses, jadi kedua tempat selalu cocok. Yang hanya punya Booking tidak bisa masuk Journey Admin.
 
 ## 7. Absen
 

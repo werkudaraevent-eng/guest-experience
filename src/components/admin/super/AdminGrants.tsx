@@ -4,13 +4,15 @@ import { useMemo, useState } from "react";
 import { ConsoleButton, Pill } from "@/components/console";
 import { Notice } from "@/components/ui";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
-import { ADMIN_APPS, ADMIN_GRANTS_MIGRATION, ADMIN_WAM_ACARA_MIGRATION, WAM_EVENT_ADMIN_LABEL, adminAppHints, adminAppLabels, grantEventsLabel, type AdminApp, type AdminGrant } from "@/lib/admin-access";
+import { ADMIN_APPS, ADMIN_GRANTS_MIGRATION, ADMIN_WAM_ACARA_MIGRATION, BOOKING_ACCESS_HINT, BOOKING_ACCESS_LABEL, WAM_EVENT_ADMIN_LABEL, adminAppHints, adminAppLabels, grantEventsLabel, type AdminApp, type AdminGrant } from "@/lib/admin-access";
 import { adminGrantsApi } from "@/lib/routes";
 import css from "./admin-table.module.css";
 
 export type GrantPersonView = { id: string; name: string; nickname: string; department: string; category: string; hasAccount: boolean; picOf: number };
 export type GrantEventView = { id: string; title: string; kind: string };
-type Draft = { employeeId: string; apps: AdminApp[]; allEvents: boolean; eventIds: string[] };
+type Draft = { employeeId: string; apps: AdminApp[]; allEvents: boolean; eventIds: string[]; booking: boolean };
+/** What saving answers: no grant for someone who only manages Booking Ruangan. */
+type Saved = { grant: AdminGrant | null; booking: boolean };
 
 const categoryLabel = (category: string) => category === "intern" ? "Intern" : category === "dw" ? "DW" : "";
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -30,9 +32,12 @@ const personLine = (person: GrantPersonView) => [person.nickname && `Panggilan $
  * and what each opens. One table of admins; "Tambah admin" or "Ubah" opens the editor above it.
  * `wamAcaraMigrated`: migration 202611200603 has run, so Admin WAM 2026 can be given (until then only
  * the super admin opens it, and its box waits).
+ * `booking`: who is Admin Booking (31 Dec 2026), listed here too although it is not an admin grant;
+ * null when it could not be read, and then its box waits.
  */
-export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrated = true }: { initial: AdminGrant[]; people: GrantPersonView[]; events: GrantEventView[]; migrated: boolean; wamAcaraMigrated?: boolean }) {
+export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrated = true, booking = [] }: { initial: AdminGrant[]; people: GrantPersonView[]; events: GrantEventView[]; migrated: boolean; wamAcaraMigrated?: boolean; booking?: string[] | null }) {
   const [grants, setGrants] = useState(initial);
+  const [bookers, setBookers] = useState(() => new Set(booking ?? []));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [who, setWho] = useState("");
   const [search, setSearch] = useState("");
@@ -42,35 +47,44 @@ export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrate
   const byId = useMemo(() => new Map(people.map(person => [person.id, person])), [people]);
   const eventTitle = useMemo(() => new Map(events.map(event => [event.id, event.title])), [events]);
   const granted = new Map(grants.map(grant => [grant.employeeId, grant]));
+  // Admins, then who only manages Booking Ruangan (someone no longer active is left to Data karyawan).
+  const rows: AdminGrant[] = [...grants, ...[...bookers].filter(id => !granted.has(id) && byId.has(id)).map(employeeId => ({ employeeId, apps: [], allEvents: false, eventIds: [] }))];
   const found = findPeople(people, who);
   // Only Acara's events are picked here; Friday Sharing and Your Visit open by their app.
   const pickable = events.filter(event => event.kind !== "csr" && event.kind !== "panduan" && event.title.toLowerCase().includes(search.trim().toLowerCase()));
 
   const open = (grant: AdminGrant | null, employeeId: string) => {
     setError(""); setMessage(""); setSearch("");
-    setDraft(grant ? { ...grant } : { employeeId, apps: [], allEvents: false, eventIds: [] });
+    setDraft({ ...(grant ?? { employeeId, apps: [], allEvents: false, eventIds: [] }), booking: bookers.has(employeeId) });
   };
   const toggleApp = (app: AdminApp) => setDraft(current => current && ({ ...current, apps: current.apps.includes(app) ? current.apps.filter(item => item !== app) : [...current.apps, app] }));
   const toggleEvent = (id: string) => setDraft(current => current && ({ ...current, eventIds: current.eventIds.includes(id) ? current.eventIds.filter(item => item !== id) : [...current.eventIds, id] }));
+
+  const markBooker = (id: string, on: boolean) => setBookers(current => { const next = new Set(current); if (on) next.add(id); else next.delete(id); return next; });
 
   async function save() {
     if (!draft) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      const result = await adminRequest<AdminGrant>(adminGrantsApi(draft.employeeId), { method: "PUT", body: JSON.stringify({ apps: draft.apps, allEvents: draft.allEvents, eventIds: draft.eventIds }) });
-      const saved = result.data!;
-      setGrants(list => list.some(item => item.employeeId === saved.employeeId) ? list.map(item => item.employeeId === saved.employeeId ? saved : item) : [...list, saved]);
+      const { employeeId, apps, allEvents, eventIds } = draft;
+      // Booking is sent only when it was changed here, so a change made in Kelola → Akses meanwhile stays.
+      const changed = draft.booking !== bookers.has(employeeId) ? { booking: draft.booking } : {};
+      const result = await adminRequest<Saved>(adminGrantsApi(employeeId), { method: "PUT", body: JSON.stringify({ apps, allEvents, eventIds, ...changed }) });
+      const saved = result.data!, grant = saved.grant;
+      if (grant) setGrants(list => list.some(item => item.employeeId === employeeId) ? list.map(item => item.employeeId === employeeId ? grant : item) : [...list, grant]);
+      markBooker(employeeId, saved.booking);
       setDraft(null); setWho(""); setMessage(result.message);
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
   async function revoke(employeeId: string) {
     const name = byId.get(employeeId)?.name ?? "orang ini";
-    if (!window.confirm(`Cabut akses admin ${name}? Ia langsung keluar dari admin; akun WAM-nya tetap.`)) return;
+    if (!window.confirm(`Cabut akses admin ${name}? Ia langsung keluar dari admin${bookers.has(employeeId) ? " dan tidak bisa lagi mengelola Booking Ruangan" : ""}; akun WAM-nya tetap.`)) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await adminRequest(adminGrantsApi(employeeId), { method: "DELETE" });
       setGrants(list => list.filter(item => item.employeeId !== employeeId));
+      markBooker(employeeId, false);
       if (draft?.employeeId === employeeId) setDraft(null);
       setMessage(result.message);
     } catch (cause) { setError(errorMessage(cause)); }
@@ -100,7 +114,7 @@ export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrate
                 <span className={css.strong}>{person.name}</span>
                 <span className={css.muted}>{personLine(person) || "—"}</span>
               </span>
-              <span className={css.resultTag}>{!person.hasAccount ? "Belum punya akun WAM" : grant ? "Sudah admin · Ubah" : "Beri akses"}</span>
+              <span className={css.resultTag}>{!person.hasAccount ? "Belum punya akun WAM" : grant || bookers.has(person.id) ? "Sudah admin · Ubah" : "Beri akses"}</span>
             </button>
           </li>;
         })}
@@ -119,6 +133,11 @@ export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrate
             <small>{waits ? `Menunggu migrasi ${ADMIN_WAM_ACARA_MIGRATION}.` : adminAppHints[app]}</small>
           </label>;
         })}
+        <label className={css.check}>
+          <input type="checkbox" checked={draft.booking} disabled={booking === null} onChange={() => setDraft({ ...draft, booking: !draft.booking })} />
+          <span>{BOOKING_ACCESS_LABEL}</span>
+          <small>{booking === null ? "Belum bisa dimuat. Muat ulang halaman ini." : BOOKING_ACCESS_HINT}</small>
+        </label>
       </fieldset>
       {draft.apps.includes("acara") && <fieldset>
         <legend>Acara yang bisa dibuka</legend>
@@ -141,18 +160,18 @@ export function AdminGrants({ initial, people, events, migrated, wamAcaraMigrate
       </div>
     </section>}
 
-    {grants.length === 0 ? <p className={css.muted}>Belum ada admin. Tambahkan orang yang mengelola acara atau WAM.</p> : <div className={css.wrap}>
+    {rows.length === 0 ? <p className={css.muted}>Belum ada admin. Tambahkan orang yang mengelola acara atau WAM.</p> : <div className={css.wrap}>
       <table className={css.table}>
         <thead><tr><th>Nama</th><th>Aplikasi</th><th>Acara</th><th><span className="sr-only">Aksi</span></th></tr></thead>
-        <tbody>{grants.map(grant => {
+        <tbody>{rows.map(grant => {
           const person = byId.get(grant.employeeId);
           const picked = grant.eventIds.map(id => eventTitle.get(id)).filter(Boolean).join(", ");
           return <tr key={grant.employeeId}>
             <td data-label="Nama"><div><span className={css.strong}>{person?.name ?? "(tidak di Data karyawan)"}</span>{person && personLine(person) && <div className={css.muted}>{personLine(person)}</div>}</div></td>
-            <td data-label="Aplikasi">{grant.apps.length ? <span className={css.chips}>{grant.apps.map(app => <Pill key={app} tone="blue">{adminAppLabels[app]}</Pill>)}</span> : <span className={css.muted}>Hanya acara PIC-nya</span>}</td>
-            <td data-label="Acara" title={picked || undefined}><div>{grantEventsLabel(grant)}{person?.picOf ? <div className={css.muted}>PIC di Tim Werkudara</div> : null}</div></td>
+            <td data-label="Aplikasi">{grant.apps.length || bookers.has(grant.employeeId) ? <span className={css.chips}>{grant.apps.map(app => <Pill key={app} tone="blue">{adminAppLabels[app]}</Pill>)}{bookers.has(grant.employeeId) && <Pill tone="blue">{BOOKING_ACCESS_LABEL}</Pill>}</span> : <span className={css.muted}>Hanya acara PIC-nya</span>}</td>
+            <td data-label="Acara" title={picked || undefined}><div>{granted.has(grant.employeeId) ? grantEventsLabel(grant) : "—"}{person?.picOf ? <div className={css.muted}>PIC di Tim Werkudara</div> : null}</div></td>
             <td className={css.actions}>
-              <ConsoleButton disabled={busy} onClick={() => open(grant, grant.employeeId)} aria-label={`Ubah akses ${person?.name ?? ""}`}>Ubah</ConsoleButton>
+              <ConsoleButton disabled={busy} onClick={() => open(granted.get(grant.employeeId) ?? null, grant.employeeId)} aria-label={`Ubah akses ${person?.name ?? ""}`}>Ubah</ConsoleButton>
               <ConsoleButton disabled={busy} onClick={() => void revoke(grant.employeeId)} aria-label={`Cabut akses ${person?.name ?? ""}`}>Cabut</ConsoleButton>
             </td>
           </tr>;
