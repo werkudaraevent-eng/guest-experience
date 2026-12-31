@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { MainWamContext } from "../gate";
 
-/* Who Tokoh teman lists and what goes out. Made-up people. */
+/* Who Kartu tokoh lists and what goes out. Made-up people. */
 
 const state = vi.hoisted(() => ({ form: { id: "f" } as { id: string } | null }));
 vi.mock("server-only", () => ({}));

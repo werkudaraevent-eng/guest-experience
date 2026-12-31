@@ -98,7 +98,7 @@ describe("GET /api/wam/acara/kamar/[id]", () => {
     expect(view.mbti).toBe("INFP");
   });
 
-  it("adds how a roommate shares a room, to a roommate only: not in Tokoh teman, and not read for anyone else", async () => {
+  it("adds how a roommate shares a room, to a roommate only: not in Kartu tokoh, and not read for anyone else", async () => {
     state.habits = [{ key: "11", lines: ["Tidak merokok, keberatan"] }, { key: "7", lines: ["Sebelum 22.00"] }, { key: "16", lines: ["RAHASIA kesehatan"] }];
     const { view } = (await body(await get("mate-1"))).data!;
     expect(view.habits).toEqual([{ key: "7", lines: ["Sebelum 22.00"] }, { key: "11", lines: ["Tidak merokok, keberatan"] }]);

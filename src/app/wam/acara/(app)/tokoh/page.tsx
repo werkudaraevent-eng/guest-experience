@@ -7,9 +7,9 @@ import { loadTokoh } from "@/lib/server/main-wam/peserta/tokoh";
 export const dynamic = "force-dynamic";
 /** What is here seldom changes: a tap within five minutes shows it without asking the server (KeepScreen, `freshFor`), unless something changed. */
 export const unstable_dynamicStaleTime = 300;
-export const metadata = { title: "Tokoh teman · WAM", robots: { index: false } };
+export const metadata = { title: "Kartu tokoh · WAM", robots: { index: false } };
 
-/** Tokoh teman (owner, 30 Dec 2026): everyone's character card, for every role, opened from Saya. */
+/** Kartu tokoh (owner, 30 and 31 Dec 2026): one's own character card, then everyone's, for every role, opened from Saya. */
 export default async function TokohPage() {
   const context = await requireMainWamPage(mainWamPath.characters);
   return <KeepScreen freshFor={unstable_dynamicStaleTime * 1000}><TokohScreen entries={await loadTokoh(context)} /></KeepScreen>;

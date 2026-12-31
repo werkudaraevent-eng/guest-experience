@@ -11,8 +11,6 @@ import type { DemoRole } from "@/lib/main-wam/types";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { number } from "@/lib/main-wam/i18n";
 import { DRESSCODE_ACTIVITIES } from "@/lib/main-wam/dresscode";
-import type { CardSummary } from "@/lib/pra-wam/card-face";
-import { FigureCardSheet, FigureCardTile } from "./FigureCard";
 import { ProfileSheet } from "./ProfileSheet";
 import { Row, RowGroup } from "./Rows";
 import css2 from "./saya.module.css";
@@ -29,8 +27,6 @@ export type SayaProps = {
   room: { title: string; sub: string } | null;
   /** The tokoh of the person's questionnaire card ("Marie Curie", persona "Pemikir"): its name shows under the name on the profile card; null/absent while there is no card: no line then. */
   figure?: { name: string; persona: string; colors: [string, string] } | null;
-  /** The person's own questionnaire card: its picture small under the profile card, whole in a sheet on tap; null/absent = none yet. */
-  card?: CardSummary | null;
   /** Module Misi is on for this person and the points are read: the "Misi dan poin" row with its total. Null/absent: no row. */
   points?: number | null;
   /** Module Mozaik is on: its row ("Mozaik 2026") under Info acara, opening the Mozaik page. */
@@ -52,7 +48,7 @@ export type SayaProps = {
   /** Mode demo, for a penguji: the role drawn now; shows "Lihat sebagai" (Peserta, Panitia, BOD). Null/absent = no switch. */
   demo?: DemoRole | null;
   /** Previews: a sheet or the dialog open. */
-  open?: "foto" | "kartu" | "keluar" | null;
+  open?: "foto" | "keluar" | null;
   /**
    * Navigator WAM (23 Des 2026): no kelompok, game, points or awards, so no Kelompokku tile, Klasemen, Mozaik, Misi or
    * Riwayat poin row (the room stays in its row). The page puts "Navigator WAM" in `line` where the job title goes.
@@ -68,10 +64,10 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, hotel = null, figure = null, card = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, hotel = null, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
-  const [sheet, setSheet] = useState<"foto" | "kartu" | null>(open === "foto" || open === "kartu" ? open : null);
+  const [sheet, setSheet] = useState<"foto" | null>(open === "foto" ? open : null);
 
   return <ScreenContent>
     {/* No top bar on Saya (owner, 24 Dec 2026): the profile card leads, Pengaturan is its gear at the right, the camera sits on the avatar. */}
@@ -97,7 +93,6 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       </button>
       <IconButton variant="tonal" icon={Settings} label={t("screen.settings")} href={mainWamPath.settings} className={css2.profileGear} />
       </div>
-      {card && <FigureCardTile card={card} onOpen={() => setSheet("kartu")} />}
       {!navigator && isBod && <div className={css2.pairTiles}>
         <Link href="/wam2026/bod" className={css2.miniTile}>
           <span className={css2.miniLabel}>DATA BOD</span>
@@ -117,6 +112,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {hotel && <Row icon={<Hotel />} title={hotel} sub={t("hotel.rowSub")} href={mainWamPath.hotel} />}
         {/* Kelompokku: the team card (roles, tagline) is reached from here now that the two tiles are gone (owner, 23 Des). */}
         {!navigator && !isBod && <Row icon={<Users />} title={t("peserta.me.myGroup")} value={groupName ?? undefined} sub={groupSize ? t("peserta.me.groupSize", { n: groupSize }) : undefined} href="/wam2026/saya/kelompok" />}
+        {/* One's own character card is in here too, first (owner, 31 Dec 2026), not under the profile card. */}
         <Row icon={<IdCard />} title={t("peserta.tokoh.title")} sub={t("peserta.tokoh.rowSub")} href={mainWamPath.characters} />
         <Row icon={<TrainFront />} title={t("screen.travel")} href={mainWamPath.travel()} />
         <Row icon={<Shirt />} title={t("dresscode.screen")} value={t("dresscode.me.sub", { n: DRESSCODE_ACTIVITIES.length })} href={mainWamPath.dresscode()} />
@@ -147,7 +143,6 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
 
     {demo && <ScreenSection><DemoSwitch role={demo} /></ScreenSection>}
 
-    {card && <FigureCardSheet card={card} open={sheet === "kartu"} onClose={() => setSheet(null)} />}
     <ProfileSheet open={sheet === "foto"} onClose={() => setSheet(null)} name={name} fullName={fullName} line={line} photo={photo} />
   </ScreenContent>;
 }

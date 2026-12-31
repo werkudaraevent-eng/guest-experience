@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 /**
- * GET: one person's profile for Tokoh teman, the same view as a roommate's (only the published answers). 401 without a
+ * GET: one person's profile for Kartu tokoh, the same view as a roommate's (only the published answers). 401 without a
  * session; 404 for anyone without a card, not active, or unknown: one answer for all.
  */
 export async function GET(_request: Request, { params }: Params) {
