@@ -1,17 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
-import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
-import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
-import { mainWamPath } from "@/lib/routes";
+import { Banner, Button, cx, EmptyState, GroupBadge, Pill, Sheet } from "@/components/main-wam/ui";
+import { noScoresYet, sortStandings, standingTotal, type DetailedStanding, type GroupStanding } from "@/lib/main-wam/klasemen";
 import css from "../v2.module.css";
+import { Members, PointSources } from "./AsalPoin";
 import own from "./klasemen.module.css";
-
-type Member = GroupStanding["members"][number];
 
 /**
  * Standings with their place: a tie shares the place and the next one skips (1, 1, 3). While every kelompok
@@ -29,35 +25,24 @@ export function rankedStandings(groups: readonly GroupStanding[]): (GroupStandin
 
 const points = (group: Pick<GroupStanding, "scores">) => standingTotal(group).toLocaleString("id-ID");
 
-/** A kelompok's people by name (nama panggilan), for its sheet. */
-export const membersByName = (members: readonly Member[]): Member[] =>
-  [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
-
-/** The rapor's rows, in the order the games are played. */
-const SOURCES = [
-  ["gts", "Games on Board"],
-  ["karaoke", "Werkudara Got Talent: Karaoke Night"],
-  ["bingo", "BNS Bingo Thriller"],
-  ["wahana", "Jatim Park Time Bank Race"],
-  ["misi", "Misi"],
-  ["momen", "Momen"],
-  ["karbon", "Jejak karbon"],
-] as const;
-
 /**
  * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). Owner, 24 Dec 2026: a podium for the top 3 (2nd left,
  * 1st centre and tallest with the trophy, 3rd right). Owner, 26 Dec 2026: under it, in the same card, the
  * full list of every kelompok (the top 3 too), with the viewer's own kelompok marked.
  * Each kelompok shows its photo, or its standard picture until it has one (GroupBadge; owner, 26 Dec 2026).
  * Before any point there is no podium: the kelompok are listed in their own order without a place.
- * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
- * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
+ * Every podium step and table row is a button that opens a sheet with that kelompok: where its points come from, then
+ * its members with what each brought (owner, 31 Dec 2026; before that members only). No roles, no MBTI there. Whose
+ * points a viewer sees is decided on the server (`detail.people`); without them the sheet lists the members by name.
  * While the ranking switch is off a peserta gets an empty state; BOD and Panitia (`canPeek`) always see the
  * whole screen, with no note about it (owner, 26 Dec 2026).
  * `photos` is id → profile photo address, read on the server with the page.
  */
-export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
+export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: DetailedStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  // From the rapor, which already shows the sources: only what each member brought.
+  const [membersOnly, setMembersOnly] = useState(false);
+  const open = (id: string, members = false) => { setMembersOnly(members); setOpenId(id); };
   const ranked = rankedStandings(groups);
   const scored = ranked.length > 0 && ranked[0].rank !== null;
   const podium = scored ? ranked.slice(0, 3) : [];
@@ -91,8 +76,8 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                         type="button"
                         className={cx(own.step, own[`place${Math.min(place, 3)}`])}
                         aria-haspopup="dialog"
-                        aria-label={`Peringkat ${place}, ${g.name}, ${points(g)} poin. Lihat anggota`}
-                        onClick={() => setOpenId(g.id)}
+                        aria-label={`Peringkat ${place}, ${g.name}, ${points(g)} poin. Lihat asal poin`}
+                        onClick={() => open(g.id)}
                       >
                         <span className={own.stepHead}>
                           {place === 1 && <Trophy aria-hidden className={own.stepIcon} />}
@@ -123,8 +108,8 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                       type="button"
                       className={cx(own.tableRow, mine && own.mine)}
                       aria-haspopup="dialog"
-                      aria-label={`${g.rank !== null ? `Peringkat ${g.rank}, ` : ""}${g.name}${mine ? ", kelompokmu" : ""}, ${points(g)} poin. Lihat anggota`}
-                      onClick={() => setOpenId(g.id)}
+                      aria-label={`${g.rank !== null ? `Peringkat ${g.rank}, ` : ""}${g.name}${mine ? ", kelompokmu" : ""}, ${points(g)} poin. Lihat asal poin`}
+                      onClick={() => open(g.id)}
                     >
                       {scored && <span className={own.colRank}>{g.rank}</span>}
                       <span className={own.colTeam}>
@@ -155,49 +140,23 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
             <span className={own.raporTotalValue}>{points(myGroup)}</span>
             <span className={own.raporTotalLabel}>poin total{myRank ? ` · peringkat ${myRank} dari ${groups.length}` : ""}</span>
           </div>
-          <dl className={own.raporList}>
-            {SOURCES.map(([key, label]) => (
-              <div key={key} className={own.raporRow}>
-                <dt>{label}</dt>
-                <dd>{myGroup.scores[key].toLocaleString("id-ID")}</dd>
-              </div>
-            ))}
-            {/* Only while a vote counts in the Klasemen. */}
-            {myGroup.scores.vote !== 0 && (
-              <div className={own.raporRow}>
-                <dt>Vote</dt>
-                <dd>{myGroup.scores.vote.toLocaleString("id-ID")}</dd>
-              </div>
-            )}
-            {/* Only once its juara umum are known; opens the result of every match. */}
-            {myGroup.scores.olympics !== 0 && (
-              <div className={own.raporRow}>
-                <dt><Link href={mainWamPath.olympicsResults} className={own.raporLink}>{EVENT_NAME}<ChevronRight aria-hidden /></Link></dt>
-                <dd>{myGroup.scores.olympics.toLocaleString("id-ID")}</dd>
-              </div>
-            )}
-            {/* Points from the panitia outside the sources above, so the rows always add up to the total. */}
-            {myGroup.scores.adjustment !== 0 && (
-              <div className={own.raporRow}>
-                <dt>Penyesuaian</dt>
-                <dd>{myGroup.scores.adjustment.toLocaleString("id-ID")}</dd>
-              </div>
-            )}
-          </dl>
+          <PointSources id="rapor" scores={myGroup.scores} detail={myGroup.detail} />
+          {myGroup.detail?.people && <Button variant="secondary" block aria-haspopup="dialog" onClick={() => open(myGroup.id, true)}>Lihat sumbangan anggota</Button>}
         </section>
         )}
       </div>
 
       <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.name ?? ""} subtitle={opened ? `Kelompok ${opened.number} · ${opened.members.length} anggota` : undefined} flush>
-        {opened && (opened.members.length > 0
-          ? <List as="ul" plain label={`Anggota ${opened.name}`}>
-              {membersByName(opened.members).map(member => (
-                <li key={member.id}>
-                  <ListRow leading={<Avatar name={member.name} photo={photos[member.id] ?? null} size={40} />} title={member.name} sub={member.department || undefined} />
-                </li>
-              ))}
-            </List>
-          : <p className={own.empty}>Anggota kelompok ini belum diisi panitia.</p>)}
+        {/* One block: the sheet's body is a flex column, where a List (overflow hidden) shrinks and loses its last members. */}
+        {opened && <div className={own.sheet}>
+          {!membersOnly && <div className={own.sheetPart}>
+            <p className={own.raporTotal}><span className={own.raporTotalValue}>{points(opened)}</span><span className={own.raporTotalLabel}>poin total</span></p>
+            <PointSources id="asal" scores={opened.scores} detail={opened.detail} earned />
+          </div>}
+          {opened.members.length > 0
+            ? <Members group={opened} photos={photos} />
+            : <p className={own.empty}>Anggota kelompok ini belum diisi panitia.</p>}
+        </div>}
       </Sheet>
     </ScreenContent>
   );

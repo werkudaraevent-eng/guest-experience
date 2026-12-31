@@ -200,6 +200,7 @@ export const enMomen: Record<keyof typeof idMomen, string> = {
   "srv.momen.cannotJpeg": "This browser cannot save photos as JPEG. Try another browser.",
   "srv.momen.tooBig": "This photo is too big to send. Try another photo.",
   "srv.momen.notFound": "Photo not found.",
+  "srv.momen.commentsTooOften": "You have sent a lot of comments in these 10 minutes. Wait a few minutes, then send again.",
   "srv.momen.tooOften": "Too often in a short time. Try again in a few minutes.",
   "srv.momen.ownPhoto": "This is your own photo. Delete it from Photo options.",
   "srv.momen.needNote": "Write a note for the reason Other.",

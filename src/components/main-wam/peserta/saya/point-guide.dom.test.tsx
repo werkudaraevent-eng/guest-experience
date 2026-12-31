@@ -25,7 +25,7 @@ describe("Panduan misi", () => {
     expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Rata-rata anggota"]);
     expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "Rata-rata anggota"]);
     expect(row("Posting Instan")).toEqual(["Posting InstanPaling banyak 30 sehari", "+5", "Rata-rata anggota"]);
-    expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "Rata-rata anggota"]);
+    expect(row("Status rasa syukur")).toEqual(["Status rasa syukurJeda 45 menit", "+10 sampai +50", "Rata-rata anggota"]);
     expect(row("Reaksi di Momen")).toEqual(["Reaksi di MomenPaling banyak 30 sehari, digabung dengan komentar", "+2", "Rata-rata anggota"]);
     expect(row("Komentar di Momen")).toEqual(["Komentar di MomenSekali tiap foto rekan", "+5", "Rata-rata anggota"]);
     expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "Rata-rata anggota"]);

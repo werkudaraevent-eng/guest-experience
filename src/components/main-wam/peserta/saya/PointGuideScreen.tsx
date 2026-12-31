@@ -21,6 +21,7 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
   // Done alone: whole for the person, the average of all members for the team (owner, 26 Dec 2026).
   const alone = (value: string) => ({ mine: value, team: t("poin.guide.average") });
   const gratitude = rules.gratitudeMin === rules.gratitudeMax ? plus(rules.gratitudeMax) : t("poin.how.gratitudeValue", { min: number(lang, rules.gratitudeMin), max: number(lang, rules.gratitudeMax) });
+  const pause = rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined;
   const steps = [
     [t("poin.guide.step1"), t("poin.guide.step1Text")],
     [t("poin.guide.step2"), t("poin.guide.step2Text")],
@@ -33,9 +34,9 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
   const sources: Source[] = [
     { name: t("poin.guide.misiKelompok"), mine: t("poin.guide.split"), team: t("poin.guide.whole") },
     { name: t("poin.guide.misiMandiri"), ...alone(t("poin.guide.whole")) },
-    ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined, ...alone(plus(rules.momenPoints)) }] : []),
+    ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: pause, ...alone(plus(rules.momenPoints)) }] : []),
     ...(instanEarns(rules) > 0 ? [{ name: t("poin.kind.instan"), note: t("poin.guide.daily", { max: number(lang, rules.instanDailyMax) }), ...alone(plus(instanEarns(rules))) }] : []),
-    ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), ...alone(gratitude) }] : []),
+    ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), note: pause, ...alone(gratitude) }] : []),
     ...(reaction > 0 ? [{ name: t("poin.guide.reaction"), note: perDay, ...alone(plus(reaction)) }] : []),
     ...(comment > 0 ? [{ name: t("poin.guide.comment"), note: reaction > 0 ? t("poin.guide.perPhoto") : `${t("poin.guide.perPhoto")}. ${perDay}`, ...alone(plus(comment)) }] : []),
     ...(rules.karbonPoints > 0 ? [{ name: t("poin.kind.karbon"), note: t("poin.guide.once"), ...alone(plus(rules.karbonPoints)) }] : []),

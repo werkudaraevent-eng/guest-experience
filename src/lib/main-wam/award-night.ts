@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EMPTY_SCORES, type GroupScores, type GroupStanding } from "./klasemen";
+import { EMPTY_SCORES, type DetailedStanding, type GroupDetail, type GroupScores, type GroupStanding } from "./klasemen";
 import { raceOf } from "./klasemen-race";
 
 /*
@@ -57,14 +57,18 @@ export const placeLabel = (rank: number): string => (rank <= 3 ? `Juara ${rank}`
 
 /* ── The locked scores ────────────────────────────────────────────────────────────────────────── */
 
-export type LockedGroup = { id: string; number: number; name: string; scores: GroupScores };
+/** `detail`: how the points came about, kept with the lock so the explanation matches the locked total. A lock from before 31 Dec 2026 has none. */
+export type LockedGroup = { id: string; number: number; name: string; scores: GroupScores; detail?: GroupDetail };
 export type ScoreSnapshot = { groups: LockedGroup[]; karaoke: string[] };
 
-export const snapshotOf = (groups: readonly GroupStanding[], karaoke: readonly { id: string }[]): ScoreSnapshot =>
-  ({ groups: groups.map(({ id, number, name, scores }) => ({ id, number, name, scores })), karaoke: karaoke.map(item => item.id) });
+export const snapshotOf = (groups: readonly DetailedStanding[], karaoke: readonly { id: string }[]): ScoreSnapshot =>
+  ({ groups: groups.map(({ id, number, name, scores, detail }) => ({ id, number, name, scores, ...(detail ? { detail } : {}) })), karaoke: karaoke.map(item => item.id) });
 
+const ownSchema = z.object({ gts: z.number(), misi: z.number(), momen: z.number(), karbon: z.number() });
+const detailSchema = z.object({ members: z.number(), misiTogether: z.number(), sums: ownSchema, people: z.record(z.string(), ownSchema.partial()).optional() });
 const snapshotSchema = z.object({
-  groups: z.array(z.object({ id: z.string().min(1), number: z.number(), name: z.string(), scores: z.record(z.string(), z.number()) })).min(1),
+  // A detail that cannot be read is left out: the locked points still show.
+  groups: z.array(z.object({ id: z.string().min(1), number: z.number(), name: z.string(), scores: z.record(z.string(), z.number()), detail: detailSchema.optional().catch(undefined) })).min(1),
   karaoke: z.array(z.string()).default([]),
 });
 /** Null when it cannot be read: never guess a final score. A score a later version added counts 0. */

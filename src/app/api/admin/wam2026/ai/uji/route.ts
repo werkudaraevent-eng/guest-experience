@@ -1,3 +1,4 @@
+import { parsePostScores, postPrompt, postVerdict, postVerdictLabels } from "@/lib/main-wam/kualitas";
 import { requireApiAdmin } from "@/lib/server/admin-session";
 import { askAssistant } from "@/lib/server/ai/assistant";
 import { checkOrigin, handle, success } from "@/lib/server/http";
@@ -20,14 +21,20 @@ export function POST(request: Request) {
       return success({ putusan: "ragu", skor: 50, alasan: ["Pilih foto uji terlebih dahulu."] });
     }
     const bytes = new Uint8Array(await photo.arrayBuffer());
+    const post = taskKey === "momen_kualitas";
     const answer = await askAssistant({
       instructions: systemPrompt,
-      prompt: `Tugas: ${taskKey}\nInstruksi: ${title}`,
+      prompt: post ? postPrompt({ caption: title, cardText: null, gallery: true, previous: [] }) : `Tugas: ${taskKey}\nInstruksi: ${title}`,
       images: [{ data: bytes, mediaType: photo.type || "image/jpeg" }],
-      maxOutputTokens: 300,
+      maxOutputTokens: post ? 1_500 : 300,
     });
     if (!answer.ok) {
       return success({ putusan: "ragu", skor: 50, alasan: ["Penyedia AI di Super Admin belum siap atau menolak permintaan."] });
+    }
+    if (post) {
+      const scores = parsePostScores(answer.text);
+      if (!scores) return success({ putusan: "Belum dinilai", skor: 0, alasan: ["Jawaban AI tidak berisi skor. Posting seperti ini tetap mendapat poin."] });
+      return success({ putusan: postVerdictLabels[postVerdict(scores, autoPassPct, reviewPct)], skor: Math.max(scores.spam, scores.ai), alasan: [scores.reason, `Skor spam ${scores.spam}, skor buatan AI ${scores.ai}.`].filter(Boolean) });
     }
     return success(parseVerdictJson(answer.text, autoPassPct, reviewPct));
   });

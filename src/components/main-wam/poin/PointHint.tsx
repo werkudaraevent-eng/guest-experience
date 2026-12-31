@@ -15,13 +15,13 @@ import css from "./point-hint.module.css";
  * and nothing shows when there is nothing to earn. Caption style, wraps (never cut).
  */
 
-/** The Momen note: the post's points (or when they come back, during the pause) and the gratitude bonus. Null: nothing to say. */
-export function momenHintText(t: Translate, lang: Lang, rules: PointRules, nextAt: string | null, now: Date): string | null {
-  const bonus = rules.gratitudeMax > 0;
+/** The Momen note: the post's points (or when they come back, during the pause) and the gratitude bonus (left out during its own pause). Null: nothing to say. */
+export function momenHintText(t: Translate, lang: Lang, rules: PointRules, nextAt: string | null, now: Date, bonusNextAt: string | null = null): string | null {
+  const ahead = (at: string | null): at is string => at !== null && Number.isFinite(Date.parse(at)) && Date.parse(at) > now.getTime();
+  const bonus = rules.gratitudeMax > 0 && !ahead(bonusNextAt);
   const max = number(lang, rules.gratitudeMax);
   if (rules.momenPoints <= 0) return bonus ? t("poin.hint.gratitudeOnly", { max }) : null;
-  const pause = nextAt !== null && Number.isFinite(Date.parse(nextAt)) && Date.parse(nextAt) > now.getTime();
-  if (pause) {
+  if (ahead(nextAt)) {
     const time = hhmm(nextAt, lang);
     return bonus ? t("poin.hint.momenPause", { time, max }) : t("poin.hint.momenPauseOnly", { time });
   }
@@ -29,10 +29,10 @@ export function momenHintText(t: Translate, lang: Lang, rules: PointRules, nextA
   return bonus ? t("poin.hint.momen", { n, max }) : t("poin.hint.momenOnly", { n });
 }
 
-export function MomenPointHint({ rules, nextAt, now, className }: { rules: PointRules; nextAt: string | null; now: Date; className?: string }) {
+export function MomenPointHint({ rules, nextAt, bonusNextAt = null, now, className }: { rules: PointRules; nextAt: string | null; bonusNextAt?: string | null; now: Date; className?: string }) {
   const t = useT();
   const { lang } = useLang();
-  const text = momenHintText(t, lang, rules, nextAt, now);
+  const text = momenHintText(t, lang, rules, nextAt, now, bonusNextAt);
   return text ? <p className={cx(css.hint, className)} data-point-hint="momen"><Trophy aria-hidden />{text}</p> : null;
 }
 

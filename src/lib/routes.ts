@@ -1077,6 +1077,8 @@ export const mainWamAdminApi = {
   testReset: `${MAIN_WAM_ADMIN_API}/reset-uji`,
   /** GET: Pemantau's two tables. POST {key, action, from}: hide one post or comment, or show it again. */
   monitor: `${MAIN_WAM_ADMIN_API}/pemantau`,
+  /** POST {key, as: "wajar" | "spam" | "ai"}: what a post is, and with that whether it earns points. */
+  monitorJudge: `${MAIN_WAM_ADMIN_API}/pemantau/nilai`,
   /** GET: every point of one person. */
   monitorPerson: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/pemantau/orang/${enc(employeeId)}`,
   /** GET: small pictures of the rows on screen, by their keys ("foto:<id>"). */

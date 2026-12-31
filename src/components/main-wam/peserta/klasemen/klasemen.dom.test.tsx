@@ -1,11 +1,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { EMPTY_SCORES, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { EMPTY_SCORES, type DetailedStanding, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { TeamPhotosProvider } from "@/components/main-wam/ui";
-import { KlasemenScreen, membersByName, rankedStandings } from "./KlasemenScreen";
+import { membersByName } from "./AsalPoin";
+import { KlasemenScreen, rankedStandings } from "./KlasemenScreen";
 
-/* Klasemen WAM: a kelompok row opens a sheet with its members only (owner, 24 Dec 2026). */
+/* Klasemen WAM: a kelompok row opens where its points come from and what each member brought (owner, 31 Dec 2026). */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026/klasemen" }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
@@ -32,14 +33,14 @@ const groups: GroupStanding[] = [
 const rowOf = (name: RegExp) => within(screen.getByRole("list", { name: "Peringkat semua kelompok" })).getByRole("button", { name });
 
 describe("Klasemen WAM", () => {
-  it("makes every kelompok row a button and opens a sheet with its members by name, nothing else", () => {
+  it("makes every kelompok row a button and opens a sheet with its sources and, without the points per person, its members by name", () => {
     render(<KlasemenScreen canPeek={false} revealed groups={groups} myGroupId={null} photos={{ p1: "https://example.test/rani.jpg" }} />);
     expect(screen.queryByRole("dialog", { name: "OPUS" })).toBeNull();
     const row = rowOf(/OPUS/);
     expect(row.getAttribute("type")).toBe("button");
     expect(row.getAttribute("aria-haspopup")).toBe("dialog");
     // Still the ranking: place, name and total in the button's name.
-    expect(row.getAttribute("aria-label")).toBe("Peringkat 1, OPUS, 40 poin. Lihat anggota");
+    expect(row.getAttribute("aria-label")).toBe("Peringkat 1, OPUS, 40 poin. Lihat asal poin");
 
     fireEvent.click(row);
     const sheet = screen.getByRole("dialog", { name: "OPUS" });
@@ -52,8 +53,8 @@ describe("Klasemen WAM", () => {
     expect(items[1].textContent).toContain("Pemasaran");
     expect(items[2].textContent).toContain("Wulan");
     expect(items[1].querySelector("img")?.getAttribute("src")).toBe("https://example.test/rani.jpg");
-    // Members only: no points, roles or MBTI in the sheet, and no row in it is pressable.
-    expect(sheet.textContent).not.toMatch(/Spot|Misi|poin|Peran|MBTI/);
+    // No points per person, roles or MBTI among the members, and no row in it is pressable.
+    expect(people.textContent).not.toMatch(/poin|Peran|MBTI/);
     expect(within(people).queryByRole("button")).toBeNull();
   });
 
@@ -79,9 +80,9 @@ describe("Klasemen WAM", () => {
     const steps = within(podium).getAllByRole("button");
     // HAIKU and NEON tie at 50: both 1st (kelompok order), OPUS 3rd; the next place after a tie skips.
     expect(steps.map(step => step.getAttribute("aria-label"))).toEqual([
-      "Peringkat 1, HAIKU, 50 poin. Lihat anggota",
-      "Peringkat 1, NEON, 50 poin. Lihat anggota",
-      "Peringkat 3, OPUS, 30 poin. Lihat anggota",
+      "Peringkat 1, HAIKU, 50 poin. Lihat asal poin",
+      "Peringkat 1, NEON, 50 poin. Lihat asal poin",
+      "Peringkat 3, OPUS, 30 poin. Lihat asal poin",
     ]);
     // 2nd left, 1st centre, 3rd right: the grid slots, not the DOM order.
     const slots = within(podium).getAllByRole("listitem").map(item => item.className);
@@ -93,12 +94,12 @@ describe("Klasemen WAM", () => {
     const table = screen.getByRole("list", { name: "Peringkat semua kelompok" });
     const rows = within(table).getAllByRole("button");
     expect(rows.map(row => row.getAttribute("aria-label"))).toEqual([
-      "Peringkat 1, HAIKU, 50 poin. Lihat anggota",
-      "Peringkat 1, NEON, 50 poin. Lihat anggota",
-      "Peringkat 3, OPUS, 30 poin. Lihat anggota",
-      "Peringkat 4, CARBON, 10 poin. Lihat anggota",
-      "Peringkat 5, ASTRA, 5 poin. Lihat anggota",
-      "Peringkat 6, LUNA, 0 poin. Lihat anggota",
+      "Peringkat 1, HAIKU, 50 poin. Lihat asal poin",
+      "Peringkat 1, NEON, 50 poin. Lihat asal poin",
+      "Peringkat 3, OPUS, 30 poin. Lihat asal poin",
+      "Peringkat 4, CARBON, 10 poin. Lihat asal poin",
+      "Peringkat 5, ASTRA, 5 poin. Lihat asal poin",
+      "Peringkat 6, LUNA, 0 poin. Lihat asal poin",
     ]);
     for (const button of [...steps, ...rows]) {
       expect(button.getAttribute("type")).toBe("button");
@@ -112,7 +113,7 @@ describe("Klasemen WAM", () => {
 
   it("marks the viewer's own kelompok in the list, in words, and only that one", () => {
     render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t4" />);
-    expect(rowOf(/kelompokmu/).getAttribute("aria-label")).toBe("Peringkat 1, NEON, kelompokmu, 50 poin. Lihat anggota");
+    expect(rowOf(/kelompokmu/).getAttribute("aria-label")).toBe("Peringkat 1, NEON, kelompokmu, 50 poin. Lihat asal poin");
     expect(screen.getAllByText("Kelompokmu")).toHaveLength(1);
   });
 
@@ -131,9 +132,9 @@ describe("Klasemen WAM", () => {
     const adjusted = six.map(group => group.id === "t1" ? { ...group, scores: { ...group.scores, adjustment: -20 } } : group);
     const { rerender } = render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t1" />);
     const rapor = () => screen.getByRole("region", { name: "Rapor OPUS" });
-    expect(within(rapor()).queryByText("Penyesuaian")).toBeNull();
+    expect(within(rapor()).queryByText("Penyesuaian panitia")).toBeNull();
     rerender(<KlasemenScreen canPeek={false} revealed groups={adjusted} myGroupId="t1" />);
-    expect(within(rapor()).getByText("Penyesuaian").nextElementSibling?.textContent).toBe("-20");
+    expect(within(rapor()).getByText("Penyesuaian panitia").nextElementSibling?.textContent).toBe("-20");
     const sum = within(rapor()).getAllByRole("definition").reduce((total, item) => total + Number(item.textContent), 0);
     expect(sum).toBe(10);
   });
@@ -145,8 +146,46 @@ describe("Klasemen WAM", () => {
     expect(screen.getByText("Belum ada poin")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Tiga besar" })).toBeNull();
     const rows = within(screen.getByRole("list", { name: "Daftar kelompok" })).getAllByRole("button");
-    expect(rows.map(row => row.getAttribute("aria-label"))).toEqual(six.map(group => `${group.name}, 0 poin. Lihat anggota`));
+    expect(rows.map(row => row.getAttribute("aria-label"))).toEqual(six.map(group => `${group.name}, 0 poin. Lihat asal poin`));
     expect(screen.queryByText(/Peringkat/)).toBeNull();
+  });
+
+  /** OPUS: 100 together and 90 + 30 alone by three people, so 30 + 10; the panitia took 5 away. */
+  const explained: DetailedStanding = {
+    ...groups[0], scores: { ...EMPTY_SCORES, bingo: 100, gts: 30, momen: 10, adjustment: -5 },
+    detail: { members: 3, misiTogether: 0, sums: { gts: 90, misi: 0, momen: 30, karbon: 0 }, people: { p1: { gts: 90, momen: 10 }, p3: { momen: 20 } } },
+  };
+  const amounts = (root: HTMLElement) => within(root).getAllByRole("definition").map(item => Number(item.textContent));
+
+  it("explains the total: what counts in full, what is divided by the members, and what each of them brought", () => {
+    render(<KlasemenScreen canPeek={false} revealed groups={[explained]} myGroupId={null} />);
+    fireEvent.click(rowOf(/OPUS/));
+    const sheet = screen.getByRole("dialog", { name: "OPUS" });
+    expect(sheet.textContent).toContain("135poin total");
+    // Only sources with points, and they add up to the total.
+    expect(within(sheet).getAllByRole("term").map(item => item.textContent)).toEqual(["BNS Bingo Thriller", "Games on Board90 poin : 3 orang", "Momen30 poin : 3 orang", "Penyesuaian panitia"]);
+    expect(amounts(sheet)).toEqual([100, 30, 10, -5]);
+    expect(amounts(sheet).reduce((sum, value) => sum + value, 0)).toBe(135);
+    // Most first; who has nothing yet is last, in words.
+    expect(within(within(sheet).getByRole("list", { name: "Sumbangan anggota OPUS" })).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      expect.stringContaining("RaniPemasaranGames on Board 90, Momen 10+33,3dari 100 poin"),
+      expect.stringContaining("WulanKeuanganMomen 20+6,7dari 20 poin"),
+      expect.stringContaining("bimaBelum ada poin"),
+    ]);
+  });
+
+  it("shows the same parts in the rapor, with a button to what each member brought only where that may be seen", () => {
+    const { rerender } = render(<KlasemenScreen canPeek={false} revealed groups={[explained]} myGroupId="g1" />);
+    const rapor = screen.getByRole("region", { name: "Rapor OPUS" });
+    expect(amounts(rapor).reduce((sum, value) => sum + value, 0)).toBe(135);
+    fireEvent.click(within(rapor).getByRole("button", { name: "Lihat sumbangan anggota" }));
+    const sheet = screen.getByRole("dialog", { name: "OPUS" });
+    expect(within(sheet).getByText("Sumbangan anggota")).toBeTruthy();
+    // The rapor already shows the sources, so they are not said twice.
+    expect(within(sheet).queryAllByRole("definition")).toHaveLength(0);
+    rerender(<KlasemenScreen canPeek={false} revealed groups={[{ ...explained, detail: { ...explained.detail!, people: undefined } }]} myGroupId="g1" />);
+    expect(screen.queryByRole("button", { name: "Lihat sumbangan anggota" })).toBeNull();
+    expect(document.body.textContent).not.toContain("dari 100 poin");
   });
 
   it("sorts members by name regardless of case", () => {

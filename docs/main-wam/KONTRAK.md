@@ -805,6 +805,19 @@ tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klas
 dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun. Tidak ada layar peserta atau layar TV yang menjelaskan kapan
 Klasemen dibuka; tempatnya dibiarkan kosong (pemilik, 26 Des 2026: "tidak usah disebutkan karena biarkan saja kosong").
 
+## Klasemen: dari mana poinnya dan sumbangan tiap anggota (31 Des 2026, permintaan pemilik)
+
+Pemilik: "kita harus tambahkan alasan kenapa point akhirnya segitu agar kontribusi tiap peserta terlihat juga". Menggantikan aturan
+24 Des (lembar kelompok hanya berisi anggota, tanpa poin). Cara menghitung tidak berubah.
+
+- **Lembar kelompok** (ketuk podium atau baris) dan **Rapor kelompokku** (`AsalPoin.tsx`): "Dikerjakan bersama" masuk utuh, "Dikerjakan sendiri"
+  jumlah poin anggota dibagi banyaknya anggota ("1.800 poin : 10 orang"), lalu "Penyesuaian panitia" bila ada. Barisnya selalu pas dengan total (`scoreParts`).
+- **Sumbangan anggota**: tiap orang, dari yang terbanyak: poin yang ia kumpulkan sendiri dan hasil baginya (satu desimal). Yang 0 tertulis "Belum ada poin".
+  Hasil kerja bersama tidak dibagi ke orang, juga Misi kelompok ke pengirim fotonya. Poin Games on Board dari orang yang pindah kelompok tertulis "Anggota yang sudah pindah".
+- **Siapa yang melihat** (pemilik, 31 Des 2026: "Hanya kelompoknya sendiri"): poin per orang hanya untuk anggota kelompoknya, serta BOD dan Panitia untuk semua kelompok. Peserta lain melihat asal poinnya dan nama anggotanya saja. Disaring di server (`standingsFor`), jadi poin orang lain tidak pernah dikirim ke HP.
+- **Tidak bocor:** angkanya dari hitungan Klasemen yang sama, jadi Karaoke tetap 0 sampai podium, game latihan tetap 0, dan Vote hanya satu baris "Vote". `groupStandings` tidak membawa rincian per orang; hanya `detailedStandings` untuk halaman ini.
+- **Kunci skor** ikut menyimpan rinciannya di `scores_snapshot` (tanpa migrasi). Kunci dari sebelum ini tidak punya rincian: tampil daftar sumber biasa dan nama anggota.
+
 ## Gambar standar dan foto tiap kelompok (26 Des 2026, permintaan pemilik)
 
 Pemilik: selama foto tim belum ada, pakai gambar standar yang cocok dengan nama model AI tim itu, supaya layar visual, Vote, dan
@@ -1437,7 +1450,21 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 ## Bonus rasa syukur: jawaban AI dan posting beruntun (30 Des 2026, permintaan pemilik)
 
 - **Jawaban AI**: jatahnya 1.000 token (dulu 120, termasuk "berpikir" model), dan skornya tetap terbaca walau alasannya terpotong. Jawaban tanpa skor dan skor di bawah batas dicatat di log server (`[poin] rasa syukur`), tanpa isi statusnya.
-- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 1 menit tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
+- **Posting beruntun**: posting Timeline ke-3 dan seterusnya dari orang yang sama dalam 10 menit (sejak 31 Des 2026; sebelumnya 1 menit) tidak mendapat bonus dan tidak ditanyakan ke AI (`gratitudeBurst`, dihitung dari jam server menerima foto). Fotonya tetap tampil dan poin postingnya tetap mengikuti jeda biasa. Foto yang tertahan tanpa sinyal lalu terkirim bersamaan ikut terhitung beruntun.
+- **Jeda bonus** (31 Des 2026, pemilik minta penahan "medium"): sesudah mendapat bonus, orang yang sama baru bisa mendapat bonus lagi setelah jeda posting (`momenCooldownMin`, bawaan 60 menit; `gratitudeEarns`). Dihitung sendiri dari bonus terakhir, jadi posting yang poinnya masih dalam jeda tetap bisa mendapat bonus. Diperiksa sebelum dan sesudah AI menjawab. Selama jeda, keterangan di kamera tidak menjanjikan bonus. Bonus yang sudah diberikan tidak diubah.
+- **Komentar**: paling banyak 10 per orang per 10 menit (dulu 40), dihitung per blok 10 menit jam server; yang ditolak tetap ada di kolom tulisnya.
+
+## Kualitas posting: spam dan buatan AI tanpa poin (31 Des 2026, permintaan pemilik)
+
+Pemilik: "tetap bisa spam posting tapi kita harus mengetahui postingan yang berkualitas dan mana yang spam dan ai, jadi jika terdeteksi ai kontennya tidak usah di kasih point". Kode: `src/lib/main-wam/kualitas.ts`, `src/lib/server/main-wam/momen/kualitas.ts` (`judgePost`), `awardMomenPost`. Migrasi `202612310020_main_wam_kualitas_posting.sql`.
+
+- **Yang dinilai**: tiap posting Timeline baru, sekali, sesudah jawaban ke HP terkirim. Instan, foto bukti misi, dan posting lama tidak dinilai. Yang dikirim ke AI: fotonya, caption, tulisan kartu Teks, asal foto (kamera atau galeri), dan salinan kecil sampai 3 posting terakhir orang itu dalam 24 jam. Nama tidak dikirim.
+- **Hasil**: dua skor 0 sampai 100 (spam, buatan AI). Skor tertinggi dari ambang tahan (bawaan 85) ke atas: **Spam** atau **Buatan AI**, tanpa poin. Dari ambang ragu (50): **Ragu**, poin tetap diberikan dan panitia memeriksa. Di bawahnya: **Berkualitas**. Prompt dan kedua ambang diatur di Admin, Verifikasi AI, "Kualitas posting Momen", dan bisa dicoba dengan foto sendiri di sana.
+- **AI tidak bisa memastikan foto buatan AI** dari tampilannya. Karena itu skor 85 ke atas diminta hanya bila ada bukti yang terlihat (tanda air, sisa jawaban chatbot); selebihnya masuk Ragu.
+- **Kalau ragu atau gagal, poin tetap diberikan**: AI mati, tidak menjawab, jawaban tanpa skor, hasil tidak tersimpan, atau migrasi belum jalan (sebelum itu AI tidak ditanya).
+- **Poin yang ditahan** memakai catatan penarik yang sama dengan postingan tersembunyi (`ditarik:<id foto>`), dengan `note` "Terdeteksi sebagai spam" atau "Terdeteksi buatan AI" (`HELD_NOTES`). Posting dan bonus syukurnya ditarik, postingnya tetap tampil, dan jedanya tidak terpakai: posting wajar berikutnya langsung mendapat poin. Menampilkan lagi foto yang disembunyikan tidak mengembalikan poin yang ditahan (`returnPhotoPoints`).
+- **Panitia yang memutuskan** (`judgePemantau`): di Pemantau tiap postingan bisa ditandai wajar, spam, atau buatan AI. Wajar mengembalikan poin dan bonusnya persis seperti semula. Siapa dan kapan tersimpan di `mw_post_checks`, dan kata panitia mengalahkan AI.
+- **Peserta** membaca "Poin ditahan, terbaca sebagai spam" (atau buatan AI) dengan "Keliru? Kabari panitia." di Rincian poin. Tanpa notifikasi.
 
 ## Pemantau: semua konten dan poin dalam tabel (31 Des 2026, permintaan pemilik)
 

@@ -6,12 +6,14 @@ import { AdminApiError, errorMessage } from "@/components/admin/shared/api";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { ConsoleButton, Pill } from "@/components/console";
 import { Notice } from "@/components/ui";
-import { contentKindLabels, decisionsFor, hideReasonsOf, stateCell, type ContentRow, type DecisionRequest, type HideReason } from "@/lib/main-wam/admin/pemantau";
+import { contentKindLabels, decisionsFor, hideReasonsOf, judgementsFor, stateCell, type ContentRow, type DecisionRequest, type HideReason, type Judgement } from "@/lib/main-wam/admin/pemantau";
+import type { PostDecision } from "@/lib/main-wam/kualitas";
 import { adminWhen } from "@/lib/main-wam/modul/admin";
 import { moderationReasonLabels } from "@/lib/main-wam/panitia/moderation";
 import { MODERATION_NOTE_MAX } from "@/lib/main-wam/panitia/schemas";
 import { mainWamAdminApi } from "@/lib/routes";
 import { PointCell } from "./PointCell";
+import { VerdictPill } from "./VerdictPill";
 import css from "./pemantau.module.css";
 
 type Decide = (request: DecisionRequest) => Promise<void>;
@@ -20,8 +22,8 @@ type Decide = (request: DecisionRequest) => Promise<void>;
  * One post as people see it (owner, 31 Dec 2026: "ada terlihat postingannya dan bisa kita sembunyikan juga kontennya"):
  * the whole picture, all of the words, its comments, and Sembunyikan, Tampilkan lagi or Hapus. A comment opens with the post it is on.
  */
-export function PostSheet({ row, content, live, onPerson, onPost, onDecide, onReload, onClose }: {
-  row: ContentRow; content: readonly ContentRow[]; live: boolean; onPerson: (id: string) => void; onPost: (key: string) => void; onDecide: Decide; onReload: () => void; onClose: () => void;
+export function PostSheet({ row, content, live, onPerson, onPost, onDecide, onJudge, onReload, onClose }: {
+  row: ContentRow; content: readonly ContentRow[]; live: boolean; onPerson: (id: string) => void; onPost: (key: string) => void; onDecide: Decide; onJudge: (judgement: Judgement) => Promise<void>; onReload: () => void; onClose: () => void;
 }) {
   const parent = row.on ? content.find(item => item.key === row.on) : undefined;
   const comments = content.filter(item => item.on === row.key).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -38,6 +40,7 @@ export function PostSheet({ row, content, live, onPerson, onPost, onDecide, onRe
         {row.title && <strong>{row.title}</strong>}
         {(row.text || !row.title) && <p className={css.caption}>{row.text || <span className={css.none}>Tanpa caption</span>}</p>}
         <dl className={css.facts}><div><dt>Poin</dt><dd><PointCell row={row} /></dd></div></dl>
+        {(row.kind === "timeline" || row.check) && <Quality row={row} onJudge={onJudge} />}
         <DecideRow row={row} onDecide={onDecide} onReload={onReload} />
         {parent && <section className={css.section}>
           <h3>Di postingan {parent.person}</h3>
@@ -56,6 +59,33 @@ export function PostSheet({ row, content, live, onPerson, onPost, onDecide, onRe
       </div>
     </div>
   </Sheet>;
+}
+
+const judgeWords: Record<PostDecision, { verb: string; said: string }> = {
+  wajar: { verb: "Tandai wajar", said: "Ditandai wajar" }, spam: { verb: "Tandai spam", said: "Ditandai spam" }, ai: { verb: "Tandai buatan AI", said: "Ditandai buatan AI" },
+};
+
+/** What the AI made of the post, what the panitia said, and the points that hang on it. Each mark can be changed again, so none asks first. */
+function Quality({ row, onJudge }: { row: ContentRow; onJudge: (judgement: Judgement) => Promise<void> }) {
+  const [busy, setBusy] = useState<PostDecision | null>(null);
+  const [error, setError] = useState("");
+  const { check, held = 0 } = row;
+  const choices = judgementsFor(row);
+  async function mark(as: PostDecision) {
+    if (busy) return;
+    setBusy(as); setError("");
+    try { await onJudge({ key: row.key, as }); }
+    catch (problem) { setError(errorMessage(problem)); }
+    finally { setBusy(null); }
+  }
+  return <section className={css.section} aria-label="Penilaian">
+    <div className={css.byline}><h3>Penilaian</h3><VerdictPill row={row} /></div>
+    {check?.verdict && <p className={css.note}>AI: {check.reason || "Tanpa alasan."} Skor spam {check.spam ?? 0}, skor buatan AI {check.ai ?? 0}.</p>}
+    {check?.decision && <p className={css.note}>{judgeWords[check.decision.as].said} oleh {check.decision.by ?? "super admin"}, {adminWhen(check.decision.at)}.</p>}
+    {held > 0 && <p className={css.note}>{held.toLocaleString("id-ID")} poin ditahan. Postingannya tetap tampil.</p>}
+    {error && <Notice tone="error">{error}</Notice>}
+    {choices.length > 0 && <div className={css.buttons}>{choices.map(as => <ConsoleButton key={as} disabled={busy !== null} onClick={() => void mark(as)}>{busy === as ? "Menyimpan" : `${judgeWords[as].verb}${as === "wajar" && held > 0 ? ", kembalikan poin" : ""}`}</ConsoleButton>)}</div>}
+  </section>;
 }
 
 function Large({ row, live }: { row: ContentRow; live: boolean }) {

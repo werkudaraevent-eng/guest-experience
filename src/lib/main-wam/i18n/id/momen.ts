@@ -199,6 +199,7 @@ export const idMomen = {
   "srv.momen.cannotJpeg": "Browser ini belum dapat menyimpan foto sebagai JPEG. Coba browser lain.",
   "srv.momen.tooBig": "Foto ini terlalu besar untuk dikirim. Coba foto lain.",
   "srv.momen.notFound": "Foto tidak ditemukan.",
+  "srv.momen.commentsTooOften": "Komentarmu sudah banyak dalam 10 menit ini. Tunggu beberapa menit, lalu kirim lagi.",
   "srv.momen.tooOften": "Terlalu sering dalam waktu singkat. Coba lagi beberapa menit lagi.",
   "srv.momen.ownPhoto": "Ini fotomu sendiri. Hapus lewat Pilihan foto.",
   "srv.momen.needNote": "Tulis catatan untuk alasan Lainnya.",

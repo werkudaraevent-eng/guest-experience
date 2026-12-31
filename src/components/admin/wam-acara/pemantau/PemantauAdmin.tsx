@@ -7,14 +7,16 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { ConsoleButton, FilterChips, Pill, SearchField, SegmentedControl } from "@/components/console";
 import { Notice } from "@/components/ui";
 import {
-  applyDecision, CONTENT_KINDS, CONTENT_STATES, contentKindLabels, contentStateLabels, filterContent, firstDirection, inGroup, matches, POINT_PARTS, pointText, sortPeople, stateCell,
-  type ContentFilter, type ContentKind, type ContentRow, type ContentState, type DecisionRequest, type Direction, type PemantauData, type PersonDetail, type PersonRow, type PersonSort,
+  applyDecision, CONTENT_KINDS, CONTENT_STATES, contentKindLabels, contentStateLabels, filterContent, firstDirection, inGroup, matches, POINT_PARTS, hasQuality, pointText, sortPeople, stateCell,
+  type ContentFilter, type ContentKind, type ContentRow, type ContentState, type DecisionRequest, type Direction, type Judgement, type PemantauData, type PersonDetail, type PersonRow, type PersonSort, type QualityFilter,
 } from "@/lib/main-wam/admin/pemantau";
+import { POST_VERDICTS, postVerdictLabels } from "@/lib/main-wam/kualitas";
 import { adminWhen } from "@/lib/main-wam/modul/admin";
 import { wibTime } from "@/lib/main-wam/rundown";
 import { mainWamAdminApi } from "@/lib/routes";
 import { PointCell } from "./PointCell";
 import { PostSheet } from "./PostSheet";
+import { VerdictPill } from "./VerdictPill";
 import css from "./pemantau.module.css";
 
 const number = (value: number) => value.toLocaleString("id-ID");
@@ -63,6 +65,11 @@ export function PemantauAdmin({ initial, sample }: { initial: PemantauData | nul
     void reload();
   }, [sample, reload]);
 
+  const judge = useCallback(async (judgement: Judgement) => {
+    if (!sample) await adminRequest(mainWamAdminApi.monitorJudge, { method: "POST", body: JSON.stringify(judgement) });
+    await reload();
+  }, [sample, reload]);
+
   const open = openId ? data?.people.find(person => person.id === openId) ?? null : null;
   const post = postKey ? data?.content.find(row => row.key === postKey) ?? null : null;
   const openPost = useCallback((key: string) => { setDone(""); setPostKey(key); }, []);
@@ -88,7 +95,7 @@ export function PemantauAdmin({ initial, sample }: { initial: PemantauData | nul
     {data && tab === "peserta" && <PeopleTable data={data} onOpen={openPerson} />}
     {data && tab === "konten" && <AllContent data={data} onOpen={openPerson} onPost={openPost} live={!sample} />}
     {data && open && !post && <PersonSheet key={open.id} person={open} content={data.content} version={data.at} part={part} onPart={setPart} onPost={setPostKey} onClose={close} sample={sample} />}
-    {data && post && <PostSheet key={post.key} row={post} content={data.content} live={!sample} onPerson={openPerson} onPost={setPostKey} onDecide={decide} onReload={reload} onClose={closePost} />}
+    {data && post && <PostSheet key={post.key} row={post} content={data.content} live={!sample} onPerson={openPerson} onPost={setPostKey} onDecide={decide} onJudge={judge} onReload={reload} onClose={closePost} />}
   </div>;
 }
 
@@ -153,11 +160,12 @@ const Zero = ({ value }: { value: number }) => <span className={value ? undefine
 /* ── Semua konten ─────────────────────────────────────────────────────────────────────────────── */
 
 function AllContent({ data, onOpen, onPost, live }: { data: PemantauData; onOpen: (id: string) => void; onPost: (key: string) => void; live: boolean }) {
-  const [filter, setFilter] = useState<ContentFilter>({ kind: "semua", state: "semua", group: "semua", query: "" });
+  const [filter, setFilter] = useState<ContentFilter>({ kind: "semua", state: "semua", group: "semua", query: "", quality: "semua" });
   const set = (change: Partial<ContentFilter>) => setFilter(now => ({ ...now, ...change }));
   // The counts on the chips follow the other filters.
   const inScope = useMemo(() => filterContent(data.content, { ...filter, kind: "semua" }), [data.content, filter]);
-  const rows = useMemo(() => filterContent(inScope, { ...filter, state: "semua", group: "semua", query: "" }), [inScope, filter]);
+  const qualities = useMemo(() => filterContent(data.content, { ...filter, quality: "semua" }), [data.content, filter]);
+  const rows = useMemo(() => filterContent(inScope, { ...filter, state: "semua", group: "semua", query: "", quality: "semua" }), [inScope, filter]);
   return <>
     <FilterChips<ContentKind | "semua"> label="Jenis konten" value={filter.kind} onChange={kind => set({ kind })} chips={[
       { value: "semua", label: "Semua", count: inScope.length }, ...CONTENT_KINDS.map(kind => ({ value: kind, label: contentKindLabels[kind], count: inScope.filter(row => row.kind === kind).length })),
@@ -169,10 +177,14 @@ function AllContent({ data, onOpen, onPost, live }: { data: PemantauData; onOpen
         <option value="semua">Semua status</option>
         {CONTENT_STATES.map(state => <option key={state} value={state}>{contentStateLabels[state]}</option>)}
       </select>
+      <select className={css.select} aria-label="Penilaian" value={filter.quality} onChange={event => set({ quality: event.target.value as QualityFilter })}>
+        <option value="semua">Semua penilaian</option>
+        {([...POST_VERDICTS, "belum"] as const).map(quality => <option key={quality} value={quality}>{quality === "belum" ? "Belum dinilai" : postVerdictLabels[quality]} ({number(qualities.filter(row => hasQuality(row, quality)).length)})</option>)}
+      </select>
     </div>
-    <ContentTable key={`${filter.kind}|${filter.state}|${filter.group}|${filter.query}`} rows={rows} onOpen={onOpen} onPost={onPost} live={live}
+    <ContentTable key={`${filter.kind}|${filter.state}|${filter.group}|${filter.quality}|${filter.query}`} rows={rows} onOpen={onOpen} onPost={onPost} live={live}
       empty={data.content.length ? "Tidak ada konten yang cocok. Ubah saringannya." : "Belum ada peserta yang mengirim konten."} />
-    <p className={css.note}>Ketuk satu baris untuk melihat postingannya, menyembunyikannya, atau menghapusnya. Postingan yang disembunyikan tidak memberi poin. Poin bertanda tim masuk ke kelompok, bukan ke total pribadi. Poin komentar dan reaksi dihitung sekali per hari, lihat rincian orangnya. Isi vote, nilai Karaoke, dan jawaban Silent Meeting rahasia, jadi tidak ada di sini.</p>
+    <p className={css.note}>Ketuk satu baris untuk melihat postingannya, menyembunyikannya, atau menghapusnya. Postingan yang disembunyikan, spam, atau buatan AI tidak memberi poin. Penilaian Ragu tetap mendapat poin dan sebaiknya kamu periksa. Poin bertanda tim masuk ke kelompok, bukan ke total pribadi. Poin komentar dan reaksi dihitung sekali per hari, lihat rincian orangnya. Isi vote, nilai Karaoke, dan jawaban Silent Meeting rahasia, jadi tidak ada di sini.</p>
   </>;
 }
 
@@ -202,7 +214,7 @@ function ContentTable({ rows, onOpen, onPost, live, empty, person = true }: { ro
   return <>
     <div className={css.tableWrap}>
       <table className={`${css.table} ${css.content}`} aria-label="Konten">
-        <thead><tr><th scope="col">Isi</th>{person && <th scope="col">Peserta</th>}<th scope="col">Jenis</th><th scope="col">Status</th><th scope="col" className={css.num}>Poin</th><th scope="col">Waktu</th></tr></thead>
+        <thead><tr><th scope="col">Isi</th>{person && <th scope="col">Peserta</th>}<th scope="col">Jenis</th><th scope="col">Status</th><th scope="col">Penilaian</th><th scope="col" className={css.num}>Poin</th><th scope="col">Waktu</th></tr></thead>
         <tbody>
           {visible.map(row => <tr key={row.key} className={css.clickable} onClick={() => onPost(row.key)}>
             <td className={css.what}><button type="button" className={css.post} onClick={event => { event.stopPropagation(); onPost(row.key); }}>
@@ -212,8 +224,9 @@ function ContentTable({ rows, onOpen, onPost, live, empty, person = true }: { ro
               <span className={css.words}>{row.title && <strong>{row.title}</strong>}{row.text ? <span>{row.text}</span> : !row.title && <span className={css.none}>Tanpa caption</span>}</span>
             </button></td>
             {person && <td className={css.who}>{onOpen ? <button type="button" className={css.name} onClick={event => { event.stopPropagation(); onOpen(row.personId); }}>{row.person}</button> : row.person}<small>{row.group ?? "Di luar kelompok"}</small></td>}
-            <td>{contentKindLabels[row.kind]}</td>
+            <td className={css.kind}>{contentKindLabels[row.kind]}</td>
             <td><Pill tone={stateCell(row).tone}>{stateCell(row).label}</Pill></td>
+            <td className={css.verdict}><VerdictPill row={row} /></td>
             <td className={css.num} data-label="Poin"><PointCell row={row} /></td>
             <td><span className={css.when}>{adminWhen(row.at)}</span></td>
           </tr>)}
