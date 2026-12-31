@@ -20,9 +20,10 @@ import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } fro
 import type { MomenStackProps } from "./MomenStack";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
 import { saveOf } from "./saveFile";
-import { openSeenQueue, TIMELINE_SEEN_KEY } from "./seenSender";
+import { openSeenQueue, seenHere, TIMELINE_SEEN_KEY } from "./seenSender";
 import { timelineSent } from "./timelineSent";
 import { momenQueue } from "./upload/sender";
+import { useHoldPost, useWriteAbove } from "./useKeepPost";
 import css from "./momen-timeline.module.css";
 
 /** The longest comment the server takes (commentBodySchema). */
@@ -61,7 +62,7 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
  * "…" at the top right of the photo: Simpan foto, and Laporkan foto (M04) or, on one's own post, Hapus foto. A reported post
  * makes way for one line with "Tampilkan lagi"; the server leaves it out at the next visit.
  * Instan (photos of its own, never in this list) opens from a small stack at the bottom right: the photos of others not seen
- * yet with a red count, else the newest ones, else a camera. A post counts as seen once half of it was on the screen.
+ * yet with a red count, else a camera (a photo already seen never comes back there). A post counts as seen once half of it was on the screen.
  * The list stays current in place: the server's newer answer for this screen (KeepScreen) goes over it, and a post this phone
  * sent is read as soon as the server has it. Back from the camera the screen stands at its top, where that post is.
  */
@@ -93,6 +94,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
   useEffect(() => { if (stale) noteChange("POST"); }, [stale, props.items]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const [given, setGiven] = useState<Record<string, ReactionCount[]>>({});
   const reactionRuns = useRef(new Map<string, number>());
@@ -213,11 +215,16 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, [pickerFor]);
 
-  // The typing bar takes the focus when it opens, and closes the same way as the pop-up.
+  // Marks of Instan that reached the server after this screen was asked for: its corner is read again.
+  useEffect(() => (isDemo ? undefined : seenHere.onSaved(() => router.refresh())), [isDemo, router]);
+
+  // The typing bar takes the focus when it opens, and closes the same way as the pop-up. The page stays at the post it writes to.
   const writeId = writeFor?.id ?? null;
   useEffect(() => {
-    if (writeId) inputRef.current?.focus();
+    if (writeId) inputRef.current?.focus({ preventScroll: true });
   }, [writeId]);
+  useWriteAbove({ active: writeId, barRef, rowRef: writeTriggerRef, roomRef: wrapRef, items });
+  useHoldPost({ active: commentFor?.id ?? null, feedRef, items });
   useEffect(() => {
     if (!writeFor) return;
     const onDown = (event: PointerEvent) => {
@@ -361,7 +368,8 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
     openInstan();
   }
 
-  const peek = props.peek ?? null;
+  // The corner without what this phone has just seen, when the server's answer does not know it yet.
+  const peek = props.peek ? { unseen: Math.max(0, props.peek.unseen - props.peek.ids.filter(seenHere.has).length), thumbs: props.peek.thumbs.filter(photo => !seenHere.has(photo.id)) } : null;
   const shown = gone.size ? items.filter(photo => !gone.has(photo.id)) : items;
 
   return (
@@ -371,7 +379,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
         <Button size="m" icon={<Plus />} href={mainWamPath.camera()}>{t("momen.photoShort")}</Button>
       </ShellActions>
 
-      <div className={css.wrap}>
+      <div className={css.wrap} ref={wrapRef}>
         {shown.length === 0 ? (
           <EmptyState
             icon={<Images />}

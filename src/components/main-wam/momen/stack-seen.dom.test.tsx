@@ -17,6 +17,7 @@ vi.mock("./upload/QueueRunner", () => ({ MomenQueueRunner: () => null }));
 const request = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ data: { items: [], next: null, total: 0, sessions: null, migrated: true }, message: "" }));
 vi.mock("@/components/pra-wam/api", () => ({ praWamRequest: (...args: unknown[]) => request(...args), errorText: () => "Gagal." }));
 const { MomenStack } = await import("./MomenStack");
+const { seenHere } = await import("./seenSender");
 
 const now = new Date("2027-01-05T10:05:00+07:00");
 const props = {
@@ -34,6 +35,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.useFakeTimers();
   window.localStorage.clear();
+  seenHere.clear();
   request.mockClear();
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200 });
   vi.stubGlobal("fetch", fetchMock);
@@ -92,6 +94,22 @@ describe("the stack marks photos seen the moment they are in front", () => {
     expect(screen.getByRole("group", { name: /^Foto ke-1 dari 2 foto baru/ })).toBeTruthy();
     await tick(0);
     expect(sentIds()[0]).toContain(A);
+  });
+});
+
+describe("opened again in the same visit", () => {
+  it("leaves out what was in front before, also when the page's answer is an old one (Back) and the marks were sent", async () => {
+    const first = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    fireEvent.keyDown(screen.getByRole("region", { name: "Momen" }), { key: "ArrowRight" });
+    await tick(3000);
+    first.unmount();
+    expect(window.localStorage.getItem(SEEN_KEY)).toBeNull();
+    const second = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    expect(screen.getByRole("group", { name: /^Foto ke-1 dari 1 foto baru/ })).toBeTruthy();
+    await tick(3000);
+    second.unmount();
+    render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    expect(screen.getByRole("heading", { name: "Kamu sudah lihat semua" })).toBeTruthy();
   });
 });
 

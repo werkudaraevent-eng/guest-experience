@@ -6,6 +6,7 @@ import type { FeedPhoto, InstanPeek } from "@/lib/main-wam/momen/types";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 const pushMock = vi.fn();
+const refreshMock = vi.fn();
 const requestMock = vi.fn(async (): Promise<unknown> => ({ data: {} }));
 vi.mock("@/components/pra-wam/api", () => ({ praWamRequest: (...args: unknown[]) => (requestMock as (...a: unknown[]) => unknown)(...args), errorText: () => "Gagal." }));
 
@@ -13,7 +14,7 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: pushMock, back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: pushMock, back: vi.fn(), refresh: refreshMock }),
   usePathname: () => "/wam2026/momen",
 }));
 
@@ -27,6 +28,7 @@ vi.mock("./upload/sender", () => ({
 }));
 
 const { timelineSent } = await import("./timelineSent");
+const { openSeenQueue, seenHere } = await import("./seenSender");
 const { MomenFeed, reactorsLine } = await import("./MomenFeed");
 const { ActionsSlotContext } = await import("@/components/main-wam/shell/ShellSlots");
 
@@ -112,7 +114,7 @@ describe("MomenFeed", () => {
   });
 
   it("opens Instan from the corner stack: its own photos and count, never the Timeline's; still there with none; gone before the migration", () => {
-    const peek = { unseen: 1, thumbs: [post("i")] };
+    const peek = { unseen: 1, thumbs: [post("i")], ids: ["i"] };
     const { rerender } = renderFeed({ peek });
     fireEvent.click(screen.getByRole("button", { name: "Buka Momen Instan, 1 foto belum dilihat" }));
     expect(pushMock).toHaveBeenCalledWith("/wam2026/momen/instan");
@@ -122,11 +124,90 @@ describe("MomenFeed", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Buka Momen Instan/ }));
     expect(pushMock).toHaveBeenCalledWith("/dev-preview/wam2026/momen?layar=M01-instan");
 
-    rerender(<ToastProvider><MomenFeed {...baseProps} peek={{ unseen: 0, thumbs: [] }} /></ToastProvider>);
+    rerender(<ToastProvider><MomenFeed {...baseProps} peek={{ unseen: 0, thumbs: [], ids: [] }} /></ToastProvider>);
     expect(screen.getByRole("button", { name: "Buka Momen Instan" })).toBeTruthy();
     // Unseen Timeline posts say nothing about Instan.
     rerender(<ToastProvider><MomenFeed {...baseProps} peek={null} /></ToastProvider>);
     expect(screen.queryByRole("button", { name: /^Buka Momen Instan/ })).toBeNull();
+  });
+
+  it("the corner leaves out what this phone has just seen in Instan, and asks again once the server has the marks", async () => {
+    const peek = { unseen: 3, thumbs: [post("i"), post("j"), post("k")], ids: ["i", "j", "k"] };
+    seenHere.add("i");
+    renderFeed({ peek, demo: undefined as never });
+    expect(screen.getByRole("button", { name: "Buka Momen Instan, 2 foto belum dilihat" })).toBeTruthy();
+    cleanup();
+    seenHere.add("j"); seenHere.add("k");
+    renderFeed({ peek, demo: undefined as never });
+    const corner = screen.getByRole("button", { name: "Buka Momen Instan" });
+    expect(corner.querySelectorAll("[data-pos]")).toHaveLength(1);
+    expect(corner.querySelector("[data-empty]")).toBeTruthy();
+
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200 })));
+    refreshMock.mockClear();
+    const { queue: marks, close } = openSeenQueue();
+    marks.add("00000000-0000-4000-8000-000000000001");
+    await act(async () => { await marks.flush(); });
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    close();
+    seenHere.clear();
+    vi.unstubAllGlobals();
+  });
+
+  describe("the page stays at the post that is commented on", () => {
+    /* A page of one column: post i starts at i * 700; its "Tulis komentar" ends 20 above the next one. The screen is 800 high. */
+    const page = { y: 0, keyboard: 0, order: ["a", "b"] };
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, scale: 1 }) as EventTarget & { offsetTop: number; scale: number; height?: number };
+    Object.defineProperty(viewport, "height", { get: () => 800 - page.keyboard });
+    const scrollBy = vi.fn((to: { top: number }) => { page.y += to.top; });
+    const topOf = (id: string) => page.order.indexOf(id) * 700 - page.y;
+    beforeEach(() => {
+      Object.assign(page, { y: 0, keyboard: 0, order: ["a", "b"] });
+      scrollBy.mockClear();
+      vi.stubGlobal("visualViewport", viewport);
+      vi.stubGlobal("scrollBy", scrollBy);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const box = (top: number, bottom: number) => ({ top, bottom, height: bottom - top, left: 0, right: 0, width: 0, x: 0, y: top }) as DOMRect;
+        if (this.tagName === "FORM") { const bottom = 800 - Number.parseInt(this.style.bottom || "0", 10); return box(bottom - 70, bottom); }
+        const id = this.closest<HTMLElement>("[data-photo]")?.dataset.photo;
+        if (!id) return box(0, 0);
+        return this.hasAttribute("data-photo") ? box(topOf(id), topOf(id) + 676) : box(topOf(id) + 620, topOf(id) + 680);
+      });
+    });
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+    const keyboard = (height: number) => act(() => { page.keyboard = height; viewport.dispatchEvent(new Event("resize")); });
+
+    it("the typing bar stands on the keyboard with that post right above it, also after the phone moved the page or a post came in", () => {
+      page.y = 100;
+      const { rerender } = renderFeed();
+      fireEvent.click(within(screen.getAllByRole("article")[0]).getByRole("button", { name: /Tulis komentar/ }));
+      const bar = screen.getByRole("form", { name: "Tulis komentar untuk Rani" });
+      expect(scrollBy).not.toHaveBeenCalled(); // the row is in view and there is no keyboard: nothing moves
+      keyboard(300);
+      expect(bar.style.bottom).toBe("300px");
+      expect(topOf("a") + 680).toBe(800 - 300 - 70);
+      act(() => { page.y += 300; window.dispatchEvent(new Event("scroll")); });
+      expect(topOf("a") + 680).toBe(430);
+      page.order = ["c", "a", "b"];
+      rerender(<ToastProvider><MomenFeed {...baseProps} items={[post("c"), ...baseProps.items]} nowIso="2027-01-05T10:06:00+07:00" /></ToastProvider>);
+      expect(topOf("a") + 680).toBe(430);
+      keyboard(0);
+      expect(bar.style.bottom).toBe("0px");
+    });
+
+    it("the comments' sheet: that post is still at the same place when it closes; then the page is the person's again", () => {
+      page.y = 650;
+      renderFeed();
+      fireEvent.click(within(screen.getAllByRole("article")[0]).getByRole("button", { name: /^Lihat semua/ }));
+      act(() => { page.y += 336; window.dispatchEvent(new Event("scroll")); });
+      expect(page.y).toBe(650);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Komentar" })).getByRole("button", { name: "Tutup" }));
+      act(() => { page.y += 336; window.dispatchEvent(new Event("scroll")); });
+      expect(page.y).toBe(650);
+      fireEvent.pointerDown(document.body);
+      act(() => { page.y += 200; window.dispatchEvent(new Event("scroll")); });
+      expect(page.y).toBe(850);
+    });
   });
 
   it("Muat lagi brings the older posts, and is gone on the last page", async () => {

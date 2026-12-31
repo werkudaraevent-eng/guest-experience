@@ -63,8 +63,8 @@ export type PhotoComment = {
   mine: boolean;
 };
 
-/** The corner of the Timeline that opens Instan: up to three small photos, and how many of others the person has not seen. */
-export type InstanPeek = { unseen: number; thumbs: FeedPhoto[] };
+/** The corner of the Timeline that opens Instan: up to three small photos, and how many of others the person has not seen (`ids`: the first of them). None unseen: no photos. */
+export type InstanPeek = { unseen: number; thumbs: FeedPhoto[]; ids: string[] };
 
 /** One page of a view; `next` continues it (null at the end); `total` on the first page. */
 export type FeedPage = { items: FeedPhoto[]; next: string | null; total: number | null };

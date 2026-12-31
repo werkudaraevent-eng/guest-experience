@@ -571,9 +571,10 @@ describe("view addresses per size (audit L5, R3)", () => {
 describe("the corner of the Timeline that opens Instan", () => {
   it("asks for Instan photos only, by when they were shared, and is not there before the migration", async () => {
     const { instanPeek } = await import("./instan");
-    expect(await instanPeek(context())).toEqual({ unseen: 0, thumbs: [] });
+    // Everything seen: no picture of a photo already seen, so it is not read either.
+    expect(await instanPeek(context())).toEqual({ unseen: 0, thumbs: [], ids: [] });
     const reads = rpcCalls.filter(call => call.name.startsWith("mw_photo_feed"));
-    expect(reads.map(call => [call.name, call.args.p_view, call.args.p_unseen])).toEqual([["mw_photo_feed", "instan", true], ["mw_photo_feed", "instan", false]]);
+    expect(reads.map(call => [call.name, call.args.p_view, call.args.p_unseen])).toEqual([["mw_photo_feed", "instan", true]]);
     feedError = { code: "P0001", message: "MW_FEED_VIEW" };
     expect(await instanPeek(context())).toBeNull();
   });
