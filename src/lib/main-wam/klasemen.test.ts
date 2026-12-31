@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_SCORES, noScoresYet, sortStandings, standingTotal } from "./klasemen";
+import { EMPTY_SCORES, noScoresYet, sortStandings, standingsFor, standingTotal, type DetailedStanding } from "./klasemen";
 
 const group = (number: number, scores: Partial<typeof EMPTY_SCORES> = {}) => ({ number, scores: { ...EMPTY_SCORES, ...scores } });
 
@@ -16,5 +16,25 @@ describe("Klasemen kelompok", () => {
     expect(standingTotal(b)).toBe(160);
     expect(sortStandings([a, b]).map(g => g.number)).toEqual([2, 1]);
     expect(noScoresYet([a, b])).toBe(false);
+  });
+});
+
+describe("whose points a viewer sees", () => {
+  const detailed = (id: string): DetailedStanding => ({
+    id, number: 1, name: id, members: [{ id: `${id}-1`, name: "Rani", department: "" }], scores: { ...EMPTY_SCORES, momen: 20 },
+    detail: { members: 1, misiTogether: 0, sums: { gts: 0, misi: 0, momen: 20, karbon: 0 }, people: { [`${id}-1`]: { momen: 20 } } },
+  });
+  const groups = [detailed("a"), detailed("b")];
+  const seen = (viewer: Parameters<typeof standingsFor>[1]) => standingsFor(groups, viewer).map(item => !!item.detail?.people);
+
+  it("is their own kelompok; BOD and Panitia see every one, and someone without a kelompok none", () => {
+    expect(seen({ all: false, groupId: "b" })).toEqual([false, true]);
+    expect(seen({ all: true, groupId: null })).toEqual([true, true]);
+    expect(seen({ all: false, groupId: null })).toEqual([false, false]);
+  });
+
+  it("leaves the sums of another kelompok, so its total is still explained", () => {
+    expect(standingsFor(groups, { all: false, groupId: "b" })[0].detail).toEqual({ members: 1, misiTogether: 0, sums: groups[0].detail!.sums });
+    expect(groups[0].detail?.people).toBeDefined();
   });
 });

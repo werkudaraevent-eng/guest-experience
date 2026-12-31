@@ -47,6 +47,13 @@ export function sortStandings<T extends Pick<GroupStanding, "scores" | "number">
 /** Nothing scored yet (every kelompok at 0). */
 export const noScoresYet = (groups: readonly Pick<GroupStanding, "scores">[]): boolean => groups.every(group => standingTotal(group) === 0);
 
+/**
+ * What one viewer may see of each person's points (owner, 31 Dec 2026: "Hanya kelompoknya sendiri"): their own kelompok's,
+ * and everyone's for BOD and Panitia (`all`). Of another kelompok only the sums stay. Done on the server, before anything is sent.
+ */
+export const standingsFor = (groups: readonly DetailedStanding[], viewer: { all: boolean; groupId: string | null }): DetailedStanding[] =>
+  groups.map(group => (viewer.all || group.id === viewer.groupId || !group.detail ? group : { ...group, detail: { members: group.detail.members, misiTogether: group.detail.misiTogether, sums: group.detail.sums } }));
+
 /* ── Why a total is what it is ────────────────────────────────────────────────────────────────── */
 
 export type TogetherSource = "karaoke" | "bingo" | "wahana" | "misi" | "vote" | "olympics";

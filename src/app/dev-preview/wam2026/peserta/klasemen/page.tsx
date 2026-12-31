@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 // The frame (theme) first, so its reset comes before the screen's styles, as the app's layout does.
 import { Frame } from "../Frame";
 import { KlasemenScreen } from "@/components/main-wam/peserta/klasemen/KlasemenScreen";
-import { EMPTY_SCORES, OWN_SOURCES, teamAverage, type DetailedStanding, type GroupDetail } from "@/lib/main-wam/klasemen";
+import { EMPTY_SCORES, OWN_SOURCES, standingsFor, teamAverage, type DetailedStanding, type GroupDetail } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** Klasemen WAM with the six sample kelompok (dev-preview): ?tampil=terkunci (a peserta before the ranking is open), ?poin=nol (no points yet), ?orang=tutup (without each person's points). */
+/** Klasemen WAM with the six sample kelompok (dev-preview): ?tampil=terkunci (a peserta before the ranking is open), ?poin=nol (no points yet), ?orang=semua (each person's points of every kelompok, as BOD and Panitia see them). */
 export default async function PreviewKlasemen({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -24,13 +24,13 @@ export default async function PreviewKlasemen({ searchParams }: { searchParams: 
       people[member.id] = own;
       for (const key of OWN_SOURCES) sums[key] += own[key];
     });
-    const detail: GroupDetail = { members: size, misiTogether, sums, ...(params.orang === "tutup" ? {} : { people }) };
+    const detail: GroupDetail = { members: size, misiTogether, sums, people };
     const average = (key: keyof typeof sums) => teamAverage(sums[key], size);
     return { id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })),
       detail, scores: { ...EMPTY_SCORES, gts: average("gts"), karaoke, bingo, wahana, misi: misiTogether + average("misi"), momen: average("momen"), karbon: average("karbon"), adjustment: params.poin === "nol" ? 0 : [0, 0, 50, 0, 0, 0][index] } };
   });
   const locked = params.tampil === "terkunci";
   return <Frame path="/wam2026/klasemen" now={previewTime({ waktu: "pemaparan" })}>
-    <KlasemenScreen canPeek={!locked} revealed={false} groups={locked ? [] : groups} myGroupId={groups[2]?.id ?? null} />
+    <KlasemenScreen canPeek={!locked} revealed={false} groups={locked ? [] : standingsFor(groups, { all: params.orang === "semua", groupId: groups[2]?.id ?? null })} myGroupId={groups[2]?.id ?? null} />
   </Frame>;
 }

@@ -814,7 +814,7 @@ Pemilik: "kita harus tambahkan alasan kenapa point akhirnya segitu agar kontribu
   jumlah poin anggota dibagi banyaknya anggota ("1.800 poin : 10 orang"), lalu "Penyesuaian panitia" bila ada. Barisnya selalu pas dengan total (`scoreParts`).
 - **Sumbangan anggota**: tiap orang, dari yang terbanyak: poin yang ia kumpulkan sendiri dan hasil baginya (satu desimal). Yang 0 tertulis "Belum ada poin".
   Hasil kerja bersama tidak dibagi ke orang, juga Misi kelompok ke pengirim fotonya. Poin Games on Board dari orang yang pindah kelompok tertulis "Anggota yang sudah pindah".
-- **Siapa yang melihat:** semua yang bisa membuka Klasemen, seperti Peringkat di Misi (sakelar yang sama). Diputuskan di server (`klasemen/page.tsx`): tanpa `detail.people`, lembar hanya memuat nama anggota.
+- **Siapa yang melihat** (pemilik, 31 Des 2026: "Hanya kelompoknya sendiri"): poin per orang hanya untuk anggota kelompoknya, serta BOD dan Panitia untuk semua kelompok. Peserta lain melihat asal poinnya dan nama anggotanya saja. Disaring di server (`standingsFor`), jadi poin orang lain tidak pernah dikirim ke HP.
 - **Tidak bocor:** angkanya dari hitungan Klasemen yang sama, jadi Karaoke tetap 0 sampai podium, game latihan tetap 0, dan Vote hanya satu baris "Vote". `groupStandings` tidak membawa rincian per orang; hanya `detailedStandings` untuk halaman ini.
 - **Kunci skor** ikut menyimpan rinciannya di `scores_snapshot` (tanpa migrasi). Kunci dari sebelum ini tidak punya rincian: tampil daftar sumber biasa dan nama anggota.
 
