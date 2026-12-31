@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/main-wam/ui";
 import type { BingoBoard } from "@/lib/main-wam/bingo";
 import { BingoControlScreen } from "../bingo/BingoControlScreen";
 import { BingoScreen } from "../bingo/BingoScreen";
+import { WahanaControlScreen } from "../wahana/WahanaControlScreen";
 
 /* Wahana di luar daftar on the BNS screens: what a kelompok reads and sends, and the panitia's one queue. Invented names. */
 const calls = vi.hoisted(() => ({ sent: [] as [string, unknown][] }));
@@ -18,10 +19,16 @@ vi.mock("@/components/main-wam/peserta/request", async original => ({
   ...(await original<object>()),
   mwRequest: async (url: string, init: { json?: { name?: string } } = {}) => {
     calls.sent.push([url, init.json]);
+    if (url.endsWith("/kelola/wahana?status=sah")) return { data: [RIDE], message: "" };
+    if (url.endsWith("/kelola/wahana")) return { data: { ...CONTROL, queue: [RIDE] }, message: "Persetujuan dibatalkan." };
+    if (url.endsWith("?status=sah")) return { data: { venue: "bns", items: [FREE] }, message: "" };
     return { data: url.endsWith("/kirim") ? { ...LIVE, photos: [photo(init.json!.name!, "ditinjau")] } : url.endsWith("/kelola/bingo") ? { mode: "nyata", hours: HOURS, items: [], reasons: [], sahCells: 0, groups: 1 } : url.includes("/kelola/") ? { venue: "bns", items: [] } : {}, message: "Foto disetujui." };
   },
 }));
 const photo = (name: string, status: FreePhoto["status"], note = ""): FreePhoto => ({ id: name, name, sender: "Arunika", status, note, at: "2027-01-06T18:20:00+07:00" });
+const FREE = { id: "f1", name: "Kora Kora", groupLabel: "Kelompok 3 SAMUDRA", sender: "Arunika", at: "2027-01-06T18:20:00+07:00", photoUrl: null };
+const RIDE = { id: "w1", rideName: "Scream Tower", points: 150, groupLabel: "Kelompok 1 OPUS", riderName: "Bestari", photographerName: "Arunika", at: "2027-01-07T10:20:00+07:00", photoUrl: null };
+const CONTROL = { sample: false, ready: true, rides: [], queue: [] };
 const LIVE: FreeView = { ...sampleFreeView("bns"), sample: false, points: 0, photos: [] };
 const HOURS = { startsAt: "2027-01-06T16:40:00+07:00", endsAt: "2027-01-06T19:40:00+07:00" };
 const board: BingoBoard = {
@@ -99,7 +106,7 @@ it("puts them in the panitia's one queue, counted together", async () => {
   expect(screen.getByText("Perlu dicek (1)")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /Setujui/ }));
   await waitFor(() => expect(screen.getByText("Perlu dicek (0)")).toBeTruthy());
-  expect(calls.sent[0][1]).toEqual({ id: "f1", status: "sah" });
+  expect(calls.sent.find(([, body]) => body)![1]).toEqual({ id: "f1", status: "sah" });
 });
 
 it("lets the panitia close the game there, after a question", async () => {
@@ -110,4 +117,35 @@ it("lets the panitia close the game there, after a question", async () => {
   expect(calls.sent).toEqual([]);
   fireEvent.click(screen.getAllByRole("button", { name: "Tutup game" }).at(-1)!);
   await waitFor(() => expect(calls.sent[0]?.[1]).toEqual({ action: "tutup" }));
+});
+
+describe("taking an approval back", () => {
+  const taps = () => screen.getAllByRole("button", { name: "Batalkan persetujuan" });
+
+  it("Jatim Park: reads the approved photos when that list opens, asks, then puts the photo back in the queue", async () => {
+    render(<ToastProvider><WahanaControlScreen initial={CONTROL} free={{ venue: "jtp1", items: [] }} /></ToastProvider>);
+    expect(calls.sent).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: "Disetujui" }));
+    expect(await screen.findByText("Scream Tower")).toBeTruthy();
+    expect(await screen.findByText("Kora Kora")).toBeTruthy();
+    fireEvent.click(taps()[1]);
+    expect(screen.getByText(/Foto Scream Tower milik Kelompok 1 OPUS tidak dihitung lagi/)).toBeTruthy();
+    expect(calls.sent.filter(([, body]) => body)).toEqual([]);
+    fireEvent.click(taps().at(-1)!);
+    await waitFor(() => expect(screen.queryByText("Scream Tower")).toBeNull());
+    expect(calls.sent.filter(([, body]) => body).map(([, body]) => body)).toEqual([{ action: "batal", submissionId: "w1" }]);
+    expect(screen.getByText("Perlu dicek (1)")).toBeTruthy();
+    const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
+    expect(result.violations.map(violation => violation.id)).toEqual([]);
+  });
+
+  it("BNS: the photos outside the board are there too", async () => {
+    render(<ToastProvider><BingoControlScreen initial={{ mode: "nyata", hours: HOURS, items: [], reasons: [], sahCells: 0, groups: 1 }} free={{ venue: "bns", items: [] }} /></ToastProvider>);
+    fireEvent.click(await screen.findByRole("radio", { name: "Disetujui (1)" }));
+    await screen.findByText("Kora Kora");
+    fireEvent.click(taps()[0]);
+    fireEvent.click(taps().at(-1)!);
+    await waitFor(() => expect(screen.queryByText("Kora Kora")).toBeNull());
+    expect(calls.sent.filter(([, body]) => body).map(([, body]) => body)).toEqual([{ id: "f1", status: "ditinjau" }]);
+  });
 });

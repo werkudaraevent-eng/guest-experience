@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
   carbonFilled, DEFAULT_POINT_RULES, gratitudeBurst, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
+  isWithdrawn, NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, WITHDRAWAL_NOTES, withdrawnRef, type PointHistoryRow, type PointKind, type PointParts, type PointRules, type Withdrawal,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
 import { wibDate } from "@/lib/main-wam/rundown";
@@ -153,7 +153,7 @@ export async function awardInstan(employeeId: string, photoId: string, now = new
   try {
     const { data, error } = await db().from("mw_point_entries").select("points").eq("employee_id", employeeId).eq("kind", "instan").gte("created_at", new Date(`${wibDate(now.toISOString())}T00:00:00+07:00`).toISOString());
     if (error) return;
-    const earned = ((data ?? []) as { points: number }[]).reduce((sum, row) => sum + row.points, 0);
+    const earned = ((data ?? []) as { points: number }[]).reduce((sum, row) => sum + Math.max(0, row.points), 0); // one hidden by panitia still counts for the day's cap
     await addEntry(employeeId, "instan", photoId, instanEarns(rules, earned), "Posting Instan");
   } catch { /* the Instan stays, without points */ }
 }
@@ -162,9 +162,34 @@ export function scheduleInstanPoints(employeeId: string, photoId: string): void 
   try { after(() => awardInstan(employeeId, photoId)); } catch { /* not inside a request */ }
 }
 
+const PHOTO_KINDS = ["momen", "gratitude", "instan"];
+
 /** The photo is gone (its owner deleted it): its own points go with it. */
 export async function revokePhotoPoints(photoId: string): Promise<void> {
-  try { await db().from("mw_point_entries").delete().in("kind", ["momen", "gratitude", "instan"]).eq("ref", photoId); } catch { /* the ledger stays as it was */ }
+  try { await db().from("mw_point_entries").delete().in("kind", PHOTO_KINDS).in("ref", [photoId, withdrawnRef(photoId)]); } catch { /* the ledger stays as it was */ }
+}
+
+/**
+ * Panitia hid or deleted the photo (its points are taken back, with the reason for Rincian poin) or show it again (null:
+ * they return). The entry that takes back carries the time of the one it undoes, so the pause between posts stays as it
+ * was. Repeating it changes nothing. False: not done.
+ */
+export async function withdrawPhotoPoints(photoId: string, why: Withdrawal | null): Promise<boolean> {
+  const ref = withdrawnRef(photoId);
+  try {
+    if (!why) return !(await db().from("mw_point_entries").delete().in("kind", PHOTO_KINDS).eq("ref", ref)).error;
+    const { data, error } = await db().from("mw_point_entries").select("employee_id,kind,points,created_at").in("kind", PHOTO_KINDS).eq("ref", photoId);
+    if (error) return mwMissing(error as DbError); // no ledger yet: there is nothing to take back
+    const note = WITHDRAWAL_NOTES[why];
+    let done = true;
+    for (const row of (data ?? []) as { employee_id: string; kind: string; points: number; created_at: string }[]) {
+      const { error: failed } = await db().from("mw_point_entries").insert({ ...row, points: -row.points, ref, note });
+      if (failed && failed.code !== "23505") { console.error("main-wam: poin postingan tersembunyi gagal ditarik", failed.code); done = false; }
+    }
+    // Hidden before it was deleted: the entries are there, with the other reason.
+    if (why === "dihapus") await db().from("mw_point_entries").update({ note }).in("kind", PHOTO_KINDS).eq("ref", ref);
+    return done;
+  } catch { return false; }
 }
 
 /**
@@ -201,18 +226,18 @@ const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari pan
  */
 export async function pointHistory(employeeId: string): Promise<{ rows: PointHistoryRow[]; total: number; parts: PointParts; migrated: boolean }> {
   const [{ data, error }, missions, totals] = await Promise.all([
-    db().from("mw_point_entries").select("id,kind,points,note,mission_id,created_at").eq("employee_id", employeeId).order("created_at", { ascending: false }).limit(300),
+    db().from("mw_point_entries").select("id,kind,points,note,mission_id,ref,created_at").eq("employee_id", employeeId).order("created_at", { ascending: false }).limit(300),
     allMissions(),
     pointTotals(),
   ]);
   if (error) return { rows: [], total: 0, parts: { ...NO_POINT_PARTS }, migrated: !mwMissing(error as DbError) };
   const byId = new Map(missions.data.map(mission => [mission.id, mission]));
-  const list = ((data ?? []) as { id: string; kind: string; points: number; note: string | null; mission_id: string | null; created_at: string }[])
+  const list = ((data ?? []) as { id: string; kind: string; points: number; note: string | null; mission_id: string | null; ref?: string | null; created_at: string }[])
     .filter(row => (POINT_KINDS as readonly string[]).includes(row.kind) && !(row.mission_id && byId.get(row.mission_id)?.scope === "kelompok"));
   const rows = list.map(row => {
     const kind = row.kind as PointKind;
     const label = kind === "misi" ? (row.mission_id && byId.get(row.mission_id)?.title) || "Misi" : kind === "manual" ? row.note?.trim() || LABELS.manual : LABELS[kind];
-    return { id: row.id, kind, points: row.points, label, at: row.created_at };
+    return { id: row.id, kind, points: row.points, label, at: row.created_at, ...(isWithdrawn(row.ref) ? { withdrawn: row.note === WITHDRAWAL_NOTES.dihapus ? "dihapus" as const : "disembunyikan" as const } : {}) };
   });
   const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
   const mine = totals.data.get(employeeId);

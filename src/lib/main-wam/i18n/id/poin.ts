@@ -44,6 +44,8 @@ export const idPoin = {
   "poin.kind.karbon": "Jejak karbon",
   "poin.kind.interaksi": "Reaksi dan komentar",
   "poin.kind.instan": "Posting Instan",
+  "poin.withdrawn.disembunyikan": "Postingan disembunyikan panitia",
+  "poin.withdrawn.dihapus": "Postingan dihapus panitia",
 
   // Keterangan satu baris di fitur
   "poin.hint.momen": "+{n} poin tiap posting · bonus sampai +{max} kalau statusmu berisi rasa syukur",

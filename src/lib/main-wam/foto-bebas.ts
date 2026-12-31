@@ -97,10 +97,12 @@ export const FREE_REJECT_REASONS = [
   "Wahana ini sudah ada di daftar aplikasi.",
   "Wahana ini sudah pernah dikirim kelompokmu.",
   "Foto buram atau gelap. Ambil ulang.",
+  "Foto tidak pantas. Kirim foto lain.",
 ] as const;
+/** `status` "ditinjau" takes an approval back: the photo waits again, without points (owner, 31 Dec 2026). */
 export const freeReviewSchema = z.object({
   id: z.uuid("Foto tidak dikenali."),
-  status: z.enum(["sah", "ditolak"]),
+  status: z.enum(["sah", "ditolak", "ditinjau"]),
   note: z.string().trim().max(200, "Alasan terlalu panjang.").optional(),
 }).strict().refine(value => value.status !== "ditolak" || !!value.note, { message: "Pilih alasan.", path: ["note"] });
 export type FreeReviewInput = z.infer<typeof freeReviewSchema>;

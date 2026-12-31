@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, X } from "lucide-react";
+import { Check, RotateCcw, X } from "lucide-react";
 import { Banner, Button, Sheet } from "@/components/main-wam/ui";
 import css from "./review.module.css";
 
@@ -35,6 +35,18 @@ export function ReviewCard({ photo, alt, title, team, children, busy, approving,
     </div>
   </section>;
 }
+
+/** A photo already approved: whose it is, and the way to take the approval back. The screen asks first (UNDO_ASK). */
+export function ApprovedCard({ photo, alt, title, team, children, busy, undoing, onUndo }: {
+  photo: string | null; alt: string; title: string; team: string; children?: ReactNode; busy: boolean; undoing: boolean; onUndo: () => void;
+}) {
+  return <section className={css.card} aria-label={`${team}, ${title}`}>
+    <ReviewPhoto photo={photo} alt={alt} />
+    <div className={css.words}><h2 className={css.title}>{title}</h2><p className={css.team}>{team}</p>{children}</div>
+    <Button block variant="secondary" icon={<RotateCcw />} loading={undoing} disabled={busy && !undoing} onClick={onUndo}>Batalkan persetujuan</Button>
+  </section>;
+}
+export const UNDO_ASK = { title: "Batalkan persetujuan foto ini?", confirmLabel: "Batalkan persetujuan", cancelLabel: "Tidak jadi" } as const;
 
 /** The photo whole; a tap opens it large. A private photo behind a short-lived storage address: a plain <img>. */
 export function ReviewPhoto({ photo, alt }: { photo: string | null; alt: string }) {

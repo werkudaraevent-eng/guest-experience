@@ -144,6 +144,7 @@ export const WAHANA_REJECT_REASONS = [
   "Orangnya tidak terlihat di foto.",
   "Wahananya tidak terlihat di foto.",
   "Foto bukan di wahana ini.",
+  "Foto tidak pantas. Kirim foto lain.",
 ] as const;
 
 export const wahanaControlSchema = z.discriminatedUnion("action", [
@@ -153,6 +154,8 @@ export const wahanaControlSchema = z.discriminatedUnion("action", [
     status: z.enum(["sah", "ditolak"]),
     note: z.string().trim().max(200, "Catatan maksimal 200 karakter.").optional(),
   }).strict(),
+  // An approved photo back to the queue: its points and its place on the TV go at once (owner, 31 Dec 2026).
+  z.object({ action: z.literal("batal"), submissionId: z.uuid("Foto tidak dikenali.") }).strict(),
   z.object({ action: z.literal("aktif"), rideId: z.uuid("Wahana tidak dikenali."), active: z.boolean() }).strict(),
 ]);
 export type WahanaControlInput = z.infer<typeof wahanaControlSchema>;

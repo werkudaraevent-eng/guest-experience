@@ -131,9 +131,9 @@ export async function confirmFreePhoto(context: MainWamContext, venue: FreeVenue
 
 /* ── Panitia ──────────────────────────────────────────────────────────────────────────────────── */
 
-/** The photos of one place that wait, oldest first; null before the migration. */
-export async function freeQueue(venue: FreeVenue): Promise<FreeQueue | null> {
-  const waiting: Result = await db().from("mw_free_photos").select(`${COLUMNS},group_id,file_key`).eq("venue", venue).eq("status", "ditinjau").order("created_at", { ascending: true }).limit(200);
+/** The photos of one place that wait, oldest first, or the approved ones, newest first; null before the migration. */
+export async function freeQueue(venue: FreeVenue, status: "ditinjau" | "sah" = "ditinjau"): Promise<FreeQueue | null> {
+  const waiting: Result = await db().from("mw_free_photos").select(`${COLUMNS},group_id,file_key`).eq("venue", venue).eq("status", status).order("created_at", { ascending: status === "ditinjau" }).limit(200);
   if (waiting.error && mwMissing(waiting.error)) return null;
   const rows = must<Row & { group_id: string; file_key: string }>(waiting);
   if (!rows.length) return { venue, items: [] };
@@ -148,12 +148,13 @@ export async function freeQueue(venue: FreeVenue): Promise<FreeQueue | null> {
   };
 }
 
-/** One decision on a waiting photo; 409 when another panitia was faster. */
+/** One decision on a waiting photo, or an approval taken back; 409 when another panitia was faster. */
 export async function reviewFreePhoto(context: MainWamContext, venue: FreeVenue, input: FreeReviewInput, now = Date.now()): Promise<FreeQueue | null> {
+  const undo = input.status === "ditinjau";
   const updated = must<{ id: string }>(await db().from("mw_free_photos")
-    .update({ status: input.status, review_note: input.status === "ditolak" ? input.note : null, reviewed_by: context.viewer.id, reviewed_at: new Date(now).toISOString() })
-    .eq("id", input.id).eq("venue", venue).eq("status", "ditinjau").select("id"));
-  if (!updated.length) throw new ServiceError(409, "Foto ini sudah diperiksa panitia lain.");
+    .update({ status: input.status, review_note: input.status === "ditolak" ? input.note : null, reviewed_by: undo ? null : context.viewer.id, reviewed_at: undo ? null : new Date(now).toISOString() })
+    .eq("id", input.id).eq("venue", venue).eq("status", undo ? "sah" : "ditinjau").select("id"));
+  if (!updated.length) throw new ServiceError(409, undo ? "Persetujuan foto ini sudah dibatalkan." : "Foto ini sudah diperiksa panitia lain.");
   return freeQueue(venue);
 }
 

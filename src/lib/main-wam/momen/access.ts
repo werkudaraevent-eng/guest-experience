@@ -31,3 +31,6 @@ export const canDelete = (viewer: Pick<MainWamViewer, "id">, photo: Pick<MwPhoto
 
 /** Laporkan: a photo the person sees that is not their own. */
 export const canReport = (viewer: Viewer, photo: Photo, now = new Date()) => photo.ownerId !== viewer.id && canSee(viewer, photo, now);
+
+/** Audit M3: a photo nominated for Awarding cannot be deleted (its votes and the BOD's approval would go). */
+export const NOMINATED_PHOTO = "Foto ini masuk nominasi Awarding, jadi tidak bisa dihapus.";

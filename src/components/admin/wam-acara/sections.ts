@@ -1,4 +1,4 @@
-import { Armchair, Bot, Camera, FileUp, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
+import { Armchair, Bot, Camera, FileUp, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Table2, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -9,7 +9,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  * read this list. A tab-only page (`owner`) sits in the menu under its owner (Isi acara, Modul acara).
  * Its name is WAM_EVENT_ADMIN_LABEL, one constant.
  */
-export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
+export type WamAcaraSectionKey = "ringkasan" | "pemantau" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
   | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan" | "lab";
 export type WamAcaraSection = {
@@ -27,6 +27,7 @@ export type WamAcaraSection = {
 
 export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "ringkasan", label: "Ringkasan", group: "Ikhtisar", href: mainWamAdminPath.home, icon: LayoutDashboard, summary: "Mode acara, modul yang aktif, dan jalan ke setiap bagian." },
+  { key: "pemantau", label: "Pemantau", group: "Ikhtisar", href: mainWamAdminPath.monitor, icon: Table2, summary: "Tabel poin tiap peserta dengan rinciannya, dan tabel semua konten yang mereka kirim." },
   { key: "pengaturan", label: "Pengaturan", group: "Persiapan", href: mainWamAdminPath.settings, icon: SlidersHorizontal, summary: "Mode acara, penguji, modul yang aktif, dan tema WAM 2026." },
   { key: "panitia", label: "Panitia WAM", group: "Persiapan", href: mainWamAdminPath.committee, icon: UsersRound, summary: "Siapa panitia acara WAM, dengan seksinya. Terpisah dari panitia Pra WAM." },
   { key: "isi", label: "Isi acara", group: "Untuk peserta", href: mainWamAdminPath.rundown, icon: ListChecks, summary: "Rundown, kamar, perjalanan, panduan, dan info acara." },

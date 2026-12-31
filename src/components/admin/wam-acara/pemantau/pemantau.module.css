@@ -1,0 +1,113 @@
+/* Admin WAM 2026 → Pemantau. Console tokens only (--cs-*). Dense tables on a laptop, short rows on a phone. */
+.stack { display: grid; gap: 14px; min-width: 0; }
+.stack > * { min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fresh { display: flex; align-items: center; gap: 12px; margin-left: auto; color: var(--cs-muted); font-size: 13px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tools > label { flex: 0 1 20rem; }
+.select { min-height: 44px; max-width: 100%; padding: 0 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font-size: 14px; }
+.select:focus-visible, .sort:focus-visible, .name:focus-visible, .post:focus-visible, .link:focus-visible, .large:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.phoneOnly { display: none; }
+.count { margin-left: auto; color: var(--cs-muted); font-size: 13px; }
+.note { margin: 0; color: var(--cs-muted); font-size: 13px; line-height: 1.5; max-width: 78ch; }
+.empty { margin: 0; padding: 28px 16px; color: var(--cs-muted); font-size: 14px; text-align: center; }
+
+.tableWrap { overflow: clip; border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-surface); }
+.table { width: 100%; border-collapse: collapse; color: var(--cs-text); font-size: 14px; }
+.table th, .table td { padding: 8px 10px; text-align: left; vertical-align: middle; font-weight: 400; overflow-wrap: anywhere; }
+.table thead th { position: sticky; top: 0; z-index: 1; background: var(--cs-surface-2); color: var(--cs-muted); font-size: 12px; font-weight: 700; line-height: 1.25; overflow-wrap: normal; }
+.table tbody th, .table tbody td { border-top: 1px solid var(--cs-line); }
+.table tbody tr:hover { background: var(--cs-hover); }
+.table small { display: block; margin-top: 1px; color: var(--cs-muted); font-size: 12px; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table tfoot th, .table tfoot td { border-top: 1px solid var(--cs-line); background: var(--cs-surface-2); font-weight: 700; }
+.clickable { cursor: pointer; }
+.sort { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.sort:hover, th[aria-sort] .sort { color: var(--cs-text); }
+.num .sort { justify-content: flex-end; width: 100%; }
+.name { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.total { font-size: 15px; font-weight: 800 !important; }
+.none { color: var(--cs-muted); }
+.earned { font-weight: 700; }
+.when { white-space: nowrap; color: var(--cs-muted); font-size: 13px; }
+.people tbody th { min-width: 11rem; }
+
+.what { width: 40%; }
+.post { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.thumb { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--cs-fill); color: var(--cs-muted); }
+.thumb img { display: block; width: 56px; height: 56px; object-fit: cover; }
+.words { min-width: 0; }
+.words strong { display: block; }
+.words > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--cs-muted); font-size: 13px; }
+
+.facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
+.facts dt { color: var(--cs-muted); font-size: 12px; }
+.facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.facts .big { font-size: 22px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.facts small { margin-left: 8px; color: var(--cs-muted); font-size: 13px; font-weight: 500; }
+.section { display: grid; gap: 8px; }
+.section h3 { margin: 6px 0 0; color: var(--cs-text); font-size: 16px; font-weight: 700; }
+.lines .source { white-space: nowrap; }
+.lines .detail { width: 60%; }
+.link { padding: 0; border: 0; background: none; color: var(--cs-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
+
+/* One post: the picture beside what was written, one under the other on a phone. */
+.postView { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 28px; }
+.postView[data-photo] { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+.large { display: grid; place-items: center; min-height: 16rem; overflow: hidden; border-radius: 14px; background: var(--cs-fill); color: var(--cs-muted); font-size: 13px; }
+.large img { display: block; width: 100%; max-height: 70svh; object-fit: contain; }
+.about { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.caption { margin: 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+.hiddenNote { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cs-bad-bg); color: var(--cs-bad-fg); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.decide { display: grid; gap: 12px; justify-items: start; }
+.form { display: grid; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--cs-line); border-radius: 14px; }
+.form label { display: grid; gap: 4px; color: var(--cs-muted); font-size: 13px; font-weight: 600; }
+.form input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 16px; font-weight: 400; }
+.form input:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.buttons > .link { padding: 8px 10px 8px 0; }
+.comments { display: grid; margin: 0; padding: 0; list-style: none; }
+.comments li { display: grid; gap: 6px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--cs-line); font-size: 14px; }
+.comments p { margin: 0; overflow-wrap: anywhere; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--cs-muted); font-size: 13px; }
+.byline .name { color: var(--cs-text); }
+
+/* By the room the table has (the sidebar folds): first the last column goes, then the parts, which a row opens anyway. */
+.area { container-type: inline-size; display: grid; gap: 14px; }
+@container (max-width: 1080px) {
+  .last { display: none; }
+  .phoneOnly { display: block; }
+}
+@container (max-width: 900px) {
+  .part { display: none; }
+}
+@media (max-width: 720px) {
+  .tools > label { flex: 1 1 100%; }
+  .tools .select { flex: 1 1 9rem; min-width: 0; padding: 0 6px; font-size: 16px; }
+  .fresh { width: 100%; margin-left: 0; justify-content: space-between; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .table, .table tbody, .table tfoot { display: block; }
+  .table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px; border-top: 1px solid var(--cs-line); }
+  .table tbody tr:first-child { border-top: 0; }
+  .table tbody th, .table tbody td, .table tfoot th, .table tfoot td { padding: 0; border-top: 0; }
+  .table .num { text-align: left; }
+  .table td[data-label]::before { content: attr(data-label) " "; color: var(--cs-muted); font-size: 12px; font-weight: 600; }
+  .table .num small { display: inline; margin-left: 6px; }
+  .table tfoot tr { justify-content: space-between; background: var(--cs-surface-2); }
+  .people tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .people tbody th { grid-area: 1 / 1; min-width: 0; }
+  .people .total { grid-area: 1 / 2; justify-self: end; font-size: 17px; }
+  .people .total::before { display: none; }
+  .people .team { grid-area: 2 / 1; color: var(--cs-muted); font-size: 13px; }
+  .people .num:not(.total) { grid-area: 2 / 2; justify-self: end; font-size: 13px; }
+  .postView[data-photo] { grid-template-columns: minmax(0, 1fr); }
+  .large img { max-height: 56svh; }
+  .what, .who { flex: 1 1 100%; width: auto; }
+  .who small { display: inline; margin-left: 8px; }
+  .lines tr { position: relative; padding-right: 84px; }
+  .lines tbody .detail { flex: 1 1 100%; width: auto; }
+  .lines .source { order: -1; font-weight: 600; }
+  .lines tbody .num { position: absolute; top: 12px; right: 12px; }
+}
