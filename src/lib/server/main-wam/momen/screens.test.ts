@@ -8,11 +8,14 @@ import type { MwSession } from "@/lib/main-wam/types";
  * Beranda and Agenda ("modul mati tidak meninggalkan jejak").
  */
 
-const state = vi.hoisted(() => ({ sessions: [] as MwSession[] }));
+const state = vi.hoisted(() => ({ sessions: [] as MwSession[], unseen: [] as unknown[], all: [] as unknown[] }));
 vi.mock("../read", () => ({ allSessions: async () => ({ data: state.sessions, migrated: true }) }));
 vi.mock("../lang", () => ({ readLang: async () => "id" }));
 vi.mock("./feed", () => ({
-  listFeed: async () => ({ items: [], next: null, total: 0, migrated: true }),
+  listFeed: async (_context: unknown, query: { mode: string }) => {
+    const items = query.mode === "baru" ? state.unseen : state.all;
+    return { items, next: null, total: items.length, migrated: true };
+  },
   sessionCounts: async () => [],
   feedPhotos: async () => [],
   photoRecord: async () => null,
@@ -28,7 +31,23 @@ const context = (ceklis: boolean) => {
   return { viewer: sampleViewers.peserta, settings: { ...settings, modules: { ...settings.modules, ceklis } } };
 };
 
-beforeEach(() => { state.sessions = [prep, day]; });
+beforeEach(() => { state.sessions = [prep, day]; state.unseen = []; state.all = []; });
+
+describe("the Instan screen", () => {
+  const open = () => stackScreen(context(true), {}, NOW, { instan: true });
+
+  it("never brings a seen photo back: with all of them seen the stack is empty and says so", async () => {
+    state.all = [{ id: "a" }, { id: "b" }];
+    expect(await open()).toMatchObject({ mode: "baru", instan: true, items: [], total: 0, anyPhotos: true });
+  });
+
+  it("holds the unseen ones only, and knows when there is no Instan at all", async () => {
+    expect(await open()).toMatchObject({ mode: "baru", items: [], anyPhotos: false });
+    state.all = [{ id: "a" }, { id: "b" }];
+    state.unseen = [{ id: "b" }];
+    expect(await open()).toMatchObject({ mode: "baru", items: [{ id: "b" }], total: 1, anyPhotos: true });
+  });
+});
 
 describe("Momen's sessions follow module Ceklis", () => {
   it("camera: the Persiapan agenda is there only while Ceklis is on", async () => {

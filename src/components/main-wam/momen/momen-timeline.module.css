@@ -3,7 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--mw-space-12);
-  padding: var(--mw-space-8) 0 var(--mw-space-24);
+  /* --write-room: space for the typing bar and the keyboard under the last post (useWriteAbove). */
+  padding: var(--mw-space-8) 0 calc(var(--mw-space-24) + var(--write-room, 0px));
 }
 .feed {
   display: flex;
@@ -286,6 +287,8 @@
   padding: var(--mw-space-12) var(--mw-space-16) calc(var(--mw-space-12) + var(--mw-safe-bottom));
   background: var(--mw-bg);
   border-top: 1px solid var(--mw-outline);
+  /* A drag that starts on the bar does not move the page behind it. */
+  touch-action: none;
 }
 .writeInput {
   flex: 1 1 auto;

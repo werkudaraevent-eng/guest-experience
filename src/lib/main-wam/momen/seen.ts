@@ -26,7 +26,7 @@ export type SeenQueue = {
   has: (id: string) => boolean;
   /** Ids still waiting for the server, oldest first. */
   waiting: () => string[];
-  /** Sends up to one batch; one at a time (a call during a flight does nothing). Never throws. */
+  /** Sends up to one batch; one at a time (a call during a flight does nothing; a last call, `keepalive`, goes out right after it). Never throws. */
   flush: (keepalive?: boolean) => Promise<void>;
 };
 
@@ -34,6 +34,8 @@ export function createSeenQueue(send: SeenSend, storage: SeenStorage | null, key
   const waiting = new Set<string>();
   const sending = new Set<string>();
   let busy = false;
+  /** The screen closed during a flight: what was added since goes out as soon as it lands. */
+  let last = false;
   const save = () => {
     const all = [...sending, ...waiting];
     try { if (all.length) storage?.setItem(key, JSON.stringify(all)); else storage?.removeItem(key); } catch { /* storage may throw (private window): the memory queue still works */ }
@@ -42,7 +44,7 @@ export function createSeenQueue(send: SeenSend, storage: SeenStorage | null, key
     const stored = JSON.parse(storage?.getItem(key) ?? "[]") as unknown;
     if (Array.isArray(stored)) for (const id of stored) if (typeof id === "string" && UUID.test(id) && waiting.size < SEEN_MAX) waiting.add(id.toLowerCase());
   } catch { /* nothing usable stored */ }
-  return {
+  const queue: SeenQueue = {
     add(id) {
       if (waiting.has(id) || sending.has(id)) return;
       waiting.add(id);
@@ -52,7 +54,7 @@ export function createSeenQueue(send: SeenSend, storage: SeenStorage | null, key
     has: id => waiting.has(id) || sending.has(id),
     waiting: () => [...waiting],
     async flush(keepalive = false) {
-      if (busy) return;
+      if (busy) { if (keepalive) last = true; return; }
       const ids = [...waiting].slice(0, SEEN_BATCH);
       if (!ids.length) return;
       busy = true;
@@ -64,6 +66,10 @@ export function createSeenQueue(send: SeenSend, storage: SeenStorage | null, key
       if (!ok) { const rest = [...waiting].filter(id => !ids.includes(id)); waiting.clear(); [...ids, ...rest].forEach(id => waiting.add(id)); }
       save();
       busy = false;
+      const more = last && ok;
+      last = false;
+      if (more) await queue.flush(true);
     },
   };
+  return queue;
 }

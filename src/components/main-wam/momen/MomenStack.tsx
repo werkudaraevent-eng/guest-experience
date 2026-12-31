@@ -21,7 +21,7 @@ import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } fro
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
 import { InstanSentDialog } from "./InstanSentDialog";
 import { instanSent, type InstanSent } from "./instanSent";
-import { openSeenQueue } from "./seenSender";
+import { openSeenQueue, seenHere } from "./seenSender";
 import { saveOf } from "./saveFile";
 import { StackDeck } from "./StackDeck";
 import { MomenQueueRunner } from "./upload/QueueRunner";
@@ -96,16 +96,18 @@ export function MomenStack(props: MomenStackProps) {
   const router = useRouter();
   const toast = useToast();
   const now = useMemo(() => new Date(props.nowIso), [props.nowIso]);
-  // The stack (baru) holds only unseen photos: anything the server still sends as seen (an older database) is left out.
+  // The stack (baru) holds only unseen photos: anything the server still sends as seen (an older database) is left out, and what was in front earlier in this visit (seenHere).
   const [start] = useState(() => {
-    if (mode !== "baru") return { items: props.items, index: props.startIndex };
-    const before = props.items.slice(0, props.startIndex).filter(item => item.seen).length;
-    return { items: props.items.filter(item => !item.seen), index: Math.max(0, props.startIndex - before) };
+    if (mode !== "baru") return { items: props.items, index: props.startIndex, dropped: 0 };
+    const earlier = (item: FeedPhoto) => !props.demo && !item.seen && seenHere.has(item.id);
+    const seen = (item: FeedPhoto) => item.seen || earlier(item);
+    const before = props.items.slice(0, props.startIndex).filter(seen).length;
+    return { items: props.items.filter(item => !seen(item)), index: Math.max(0, props.startIndex - before), dropped: props.items.filter(earlier).length };
   });
   const [items, setItems] = useState(start.items);
   const [next, setNext] = useState(props.next);
   const [index, setIndex] = useState(start.index);
-  const [total, setTotal] = useState(props.total);
+  const [total, setTotal] = useState(Math.max(0, props.total - start.dropped));
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   /** The reactions just given (shown at once, replaced by the server's answer); the photo's own list until then. */
@@ -164,6 +166,7 @@ export function MomenStack(props: MomenStackProps) {
     const queue = seenQueue.current;
     if (!queue || !current || current.seen || marked.current.has(current.id)) return;
     marked.current.add(current.id);
+    seenHere.add(current.id);
     queue.add(current.id);
   }, [current]);
 
@@ -179,7 +182,7 @@ export function MomenStack(props: MomenStackProps) {
       try {
         const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat, sebelum: "b~" }));
         if (!alive) return;
-        const fresh = data.items.filter(item => !item.seen && !marked.current.has(item.id) && !seenQueue.current?.has(item.id));
+        const fresh = data.items.filter(item => !item.seen && !seenHere.has(item.id) && !marked.current.has(item.id) && !seenQueue.current?.has(item.id));
         if (!fresh.length) return;
         setItems(list => { const more = fresh.filter(item => !list.some(other => other.id === item.id)); return more.length ? [...list, ...more] : list; });
         setNext(data.next);
@@ -216,7 +219,7 @@ export function MomenStack(props: MomenStackProps) {
       try {
         const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat: "instan", sebelum: "b~" }));
         if (!alive || swiped.current) return;
-        const fresh = data.items.filter(item => item.id === id || (!item.seen && !seenQueue.current?.has(item.id)));
+        const fresh = data.items.filter(item => item.id === id || (!item.seen && !seenHere.has(item.id) && !seenQueue.current?.has(item.id)));
         if (!fresh.length) return;
         arrived.current = id;
         setItems(fresh);
@@ -243,7 +246,7 @@ export function MomenStack(props: MomenStackProps) {
     try {
       const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat, sesi: session ?? undefined, sebelum: next }));
       // Photos seen meanwhile (this visit, or a mark still queued) do not come back into the stack.
-      const stays = (item: FeedPhoto) => mode !== "baru" || (!item.seen && !seenQueue.current?.has(item.id) && !marked.current.has(item.id));
+      const stays = (item: FeedPhoto) => mode !== "baru" || (!item.seen && !seenHere.has(item.id) && !seenQueue.current?.has(item.id) && !marked.current.has(item.id));
       setItems(list => [...list, ...data.items.filter(item => stays(item) && !list.some(other => other.id === item.id))]);
       setNext(data.next);
       setLoadError(false);

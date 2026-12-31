@@ -55,14 +55,12 @@ export async function instanAmong(ids: readonly string[]): Promise<Set<string>> 
 
 const PEEK_PAGE = 20;
 const PEEK_THUMBS = 3;
-/** The corner of the Timeline that opens Instan: others' photos not seen yet (or the newest ones) and how many. Null before the migration. */
+/** The corner of the Timeline that opens Instan: others' photos not seen yet and how many; a photo already seen is never shown again. Null before the migration. */
 export async function instanPeek(context: MainWamContext): Promise<InstanPeek | null> {
   const fresh = await listFeed(context, { view: "instan", session: null, mode: "baru", limit: PEEK_PAGE });
   if (!fresh.migrated) return null;
   // The person's own unseen Instan lead the list; they are not news to them.
   const others = fresh.items.filter(item => !item.mine);
   const unseen = Math.max(0, fresh.total - (fresh.items.length - others.length));
-  if (others.length) return { unseen, thumbs: others.slice(0, PEEK_THUMBS) };
-  const all = await listFeed(context, { view: "instan", session: null, mode: "semua", limit: PEEK_THUMBS });
-  return { unseen: 0, thumbs: all.items };
+  return { unseen, thumbs: others.slice(0, PEEK_THUMBS), ids: others.map(item => item.id) };
 }

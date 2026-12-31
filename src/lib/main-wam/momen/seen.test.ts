@@ -61,6 +61,22 @@ describe("the seen queue", () => {
     }
   });
 
+  it("a screen that closes during a flight still sends what was added since, right after it", async () => {
+    let land: (ok: boolean) => void = () => undefined;
+    const send = vi.fn<(ids: string[], keepalive: boolean) => Promise<boolean>>().mockImplementationOnce(() => new Promise<boolean>(resolve => { land = resolve; })).mockResolvedValue(true);
+    const storage = memoryStorage();
+    const queue = createSeenQueue(send, storage);
+    queue.add(id(1));
+    const flight = queue.flush();
+    queue.add(id(2));
+    await queue.flush(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    land(true);
+    await flight;
+    expect(send).toHaveBeenLastCalledWith([id(2)], true);
+    expect(storage.data.has(SEEN_KEY)).toBe(false);
+  });
+
   it("sends at most one batch of 100 at a time, one flight at a time, and a mark added during a flight waits for the next", async () => {
     let release: (ok: boolean) => void = () => undefined;
     const send = vi.fn<(ids: string[]) => Promise<boolean>>(() => new Promise<boolean>(resolve => { release = resolve; }));

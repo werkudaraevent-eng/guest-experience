@@ -5,6 +5,21 @@ import { mainWamApi } from "@/lib/routes";
 /** The Timeline keeps its own list on the phone: both screens can be open at once and must not write over each other. */
 export const TIMELINE_SEEN_KEY = "mw-momen-dilihat-timeline";
 
+/** Ids that were in front in Instan since the app was opened, and who wants to know when the server has them. */
+const here = new Set<string>();
+const savedListeners = new Set<() => void>();
+/**
+ * What this phone knows before the server does. An answer read just before a mark arrived, or an old one the browser
+ * shows again on Back, still calls such a photo unseen: Instan and its corner on the Timeline leave it out.
+ */
+export const seenHere = {
+  add: (id: string) => { here.add(id.toLowerCase()); },
+  has: (id: string) => here.has(id.toLowerCase()),
+  clear: () => here.clear(),
+  /** Called each time the server has taken marks of Instan. */
+  onSaved: (listener: () => void) => { savedListeners.add(listener); return () => { savedListeners.delete(listener); }; },
+};
+
 /**
  * The queue of seen photos of one screen, at work until `close`: every few seconds, when the app goes to the background, when
  * the network is back and when the screen closes. A failed send stays queued (and in the phone's storage).
@@ -17,6 +32,7 @@ export function openSeenQueue(key?: string): { queue: SeenQueue; close: () => vo
     try {
       const response = await fetch(mainWamApi.photosSeen, { method: "POST", credentials: "same-origin", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
       noteChange("POST");
+      if (response.ok && key === undefined) savedListeners.forEach(listener => listener());
       return response.ok || refusedForGoodStatus(response.status);
     } catch { return false; }
   }, storage, key);

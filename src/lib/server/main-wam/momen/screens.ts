@@ -60,7 +60,7 @@ export async function stackScreen(
   context: MainWamContext,
   search: Search,
   now = new Date(),
-  options: { feedMode?: "baru" | "semua"; /** The Instan screen: its own photos, the unseen ones first; all of them again once every one was seen. */ instan?: boolean } = {},
+  options: { feedMode?: "baru" | "semua"; /** The Instan screen: its own photos, only the ones not seen yet (decision 30). */ instan?: boolean } = {},
 ): Promise<StackScreen> {
   const { viewer, settings } = context;
   const lang = await readLang();
@@ -102,10 +102,9 @@ export async function stackScreen(
   if (options.instan) {
     const screen = { ...base, instan: true, session: null, sessionTitle: null, startIndex: 0, offset: 0 };
     const fresh = await listFeed(context, { view: "instan", session: null, mode: "baru", limit: STACK_PAGE });
-    const migrated = settings.migrated && fresh.migrated;
-    if (fresh.items.length || !fresh.migrated) return { ...screen, mode: "baru", items: fresh.items, next: fresh.next, total: fresh.total, anyPhotos: fresh.items.length > 0, migrated };
-    const all = await listFeed(context, { view: "instan", session: null, mode: "semua", limit: STACK_PAGE });
-    return { ...screen, mode: "sesi", items: all.items, next: all.next, total: all.total, anyPhotos: all.items.length > 0, migrated };
+    // Nothing new: "Kamu sudah lihat semua" when there are any, "Belum ada foto" when there are none.
+    const anyPhotos = fresh.items.length > 0 || (fresh.migrated && (await listFeed(context, { view: "instan", session: null, mode: "semua", limit: 1 })).items.length > 0);
+    return { ...screen, mode: "baru", items: fresh.items, next: fresh.next, total: fresh.total, anyPhotos, migrated: settings.migrated && fresh.migrated };
   }
   if (session) {
     const page = await listFeed(context, { view, session, mode: "semua", limit: STACK_PAGE });
