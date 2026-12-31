@@ -1,0 +1,44 @@
+/* Cerita tempat: the card and the sheet of a venue. */
+.card, .row {
+  display: flex; width: 100%; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16);
+  background: var(--mw-surface); color: var(--mw-text-1); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.card { flex-direction: column; }
+.row { align-items: center; }
+.card:active, .row:active { background: var(--mw-surface-2); }
+.card:focus-visible, .row:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: 2px; }
+.cover { display: block; flex: none; object-fit: cover; background: var(--mw-surface-2); }
+.card .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.row .cover, .noPhoto { width: 96px; height: auto; min-height: 84px; align-self: stretch; }
+.noPhoto { flex: none; display: flex; align-items: center; justify-content: center; background: var(--mw-surface-2); color: var(--mw-text-2); }
+.noPhoto svg { width: 24px; height: 24px; }
+.text { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--mw-space-4); min-width: 0; padding: var(--mw-space-12) var(--mw-space-16); overflow-wrap: anywhere; }
+.name { font: var(--mw-type-body-strong); }
+.about { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.more { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 4px; font: var(--mw-type-label); color: var(--mw-primary); }
+.more svg { flex: none; width: 16px; height: 16px; }
+
+.kicker { font: var(--mw-type-label); color: var(--mw-text-2); }
+/* Edge to edge in the sheet; the next photo looks round the corner, so it is clear there is more. */
+.gallery {
+  display: flex; gap: var(--mw-space-12); margin: 0 calc(-1 * var(--mw-space-20)); padding: var(--mw-space-8) var(--mw-space-20) var(--mw-space-4); list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--mw-space-20); scrollbar-width: none;
+}
+.gallery::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 88%; min-width: 0; scroll-snap-align: start; }
+.gallery[data-one] .slide { flex-basis: 100%; }
+.photo { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.photo:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: -2px; }
+.photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.caption, .credit, .hint, .body { margin: 0; overflow-wrap: anywhere; }
+.caption { padding-top: var(--mw-space-8); font: var(--mw-type-body-small); color: var(--mw-text-1); }
+.credit, .hint { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.hint { padding-top: var(--mw-space-4); }
+.body { font: var(--mw-type-body); color: var(--mw-text-1); }
+.why { padding: var(--mw-space-16); border-radius: var(--mw-radius-16); background: var(--mw-primary-container); }
+.head { margin: 0 0 var(--mw-space-4); font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+.facts { margin: 0; }
+.facts > div { display: grid; grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: var(--mw-space-12); padding: var(--mw-space-12) 0; border-top: 1px solid var(--mw-outline); }
+.facts > div:first-child { border-top: 0; }
+.facts dt { font: var(--mw-type-label); color: var(--mw-text-2); }
+.facts dd { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }

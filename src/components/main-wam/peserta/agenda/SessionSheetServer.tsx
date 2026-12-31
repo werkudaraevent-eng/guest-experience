@@ -11,6 +11,7 @@ import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
 import { isRecapGame } from "@/lib/main-wam/rekap";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
+import { venuesOfPlace } from "@/lib/main-wam/tempat";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { SessionModuleAction } from "@/components/main-wam/modul/SessionModule";
@@ -22,6 +23,7 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { recapsOnPhones } from "@/lib/server/main-wam/rekap";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
+import { loadVenues } from "@/lib/server/main-wam/tempat";
 import { pasarAccess } from "@/lib/server/main-wam/pasar";
 import { mySpecial } from "@/lib/server/main-wam/kiriman";
 import { myAwardPlan } from "@/lib/server/main-wam/meja-award";
@@ -50,6 +52,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   // Module Peta sekitar hotel: a link in the place row when the place is at the hotel (or "Buka di Maps" for a station); nothing when it is nowhere on the map.
   const found = moduleOn(context.settings.modules, "peta") && data.view.place ? sessionMapLink(data.view.place, (await loadPeta()).places) : null;
   const mapLink = found ? (found.kind === "peta" ? { href: mainWamPath.map({ place: found.placeId }), external: false } : { href: found.url, external: true }) : null;
+  const venues = data.view.place ? venuesOfPlace(data.view.place, await loadVenues()) : [];
   const agenda = behind ? await loadAgenda(context, tab, now) : null;
   const game = gameOfSession(data.view);
   const gameLocked = !!game && (await lockOf(context.settings, game.key, context.viewer)).guide;
@@ -64,7 +67,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const told = pasar || lab ? await pasarAccess(context) : null;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
-    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null} pasarHref={told && pasar ? mainWamPath.pasar : null} labHref={told && lab ? mainWamPath.aiLab : null}
+    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} venues={venues} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null} pasarHref={told && pasar ? mainWamPath.pasar : null} labHref={told && lab ? mainWamPath.aiLab : null}
       gameLocked={gameLocked} recapHref={recap && mainWamPath.gameRecap(recap)}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{

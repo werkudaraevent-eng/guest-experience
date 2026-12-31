@@ -8,10 +8,12 @@ import { gameOfSession } from "@/lib/main-wam/games";
 import { isOlympicsSession } from "@/lib/main-wam/olympics-session";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import type { SessionView } from "@/lib/main-wam/peserta/session";
+import type { Venue } from "@/lib/main-wam/tempat";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent, Stack } from "@/components/main-wam/shell";
 import { Banner, Button, StatusPill } from "@/components/main-wam/ui";
+import { VenueCard } from "@/components/main-wam/tempat/VenueCard";
 import { Checklist } from "../ceklis/Checklist";
 import { DresscodeLink } from "./DresscodeLink";
 import { DresscodeCard } from "../beranda/DresscodeCard";
@@ -30,6 +32,8 @@ export type SessionBodyProps = {
   denahHref: string | null;
   /** Module Peta sekitar hotel: "Lihat di peta" (the place is at the hotel) or "Buka di Maps" (outside, with `external`); null when the place is nowhere on the map. */
   mapLink?: { href: string; external: boolean } | null;
+  /** Cerita tempat: the venues this session is at. */
+  venues?: Venue[];
   /** `seat`: Mejamu of Award Night (the server's AwardSeatBox), nothing for anyone without a plan. */
   slots: { absen?: ReactNode; action?: ReactNode; photos?: ReactNode; seat?: ReactNode };
   /** The agenda's checklist (module Ceklis), when it has one. */
@@ -60,7 +64,7 @@ export type SessionBodyProps = {
  */
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, gameLocked = false, recapHref = null, openInfo, withTitle = true, invitationHref = null, pasarHref = null, labHref = null }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, venues = [], slots, checklist, gameLocked = false, recapHref = null, openInfo, withTitle = true, invitationHref = null, pasarHref = null, labHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   const awardNight = isAwardNight(view.title);
@@ -81,7 +85,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
           {mapLink && <Button variant="text" size="m" href={mapLink.href} external={mapLink.external} className={own.infoAction}
             aria-label={t(mapLink.external ? "peta.session.openLabel" : "peta.session.seeLabel", { place: view.place })}>{t(mapLink.external ? "peta.session.open" : "peta.session.see")}</Button>}
         </div>}
-        {isStasiunTugu(view.place) && (
+        {isStasiunTugu(view.place) && venues.length === 0 && (
           <figure className={own.landmarkCard}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam */}
             <img src="/wam/stasiun-tugu-pintu-timur.jpg" alt="Stasiun Tugu Yogyakarta Pintu Timur" className={own.landmarkPhoto} />
@@ -90,6 +94,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         )}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
+      {venues.map(venue => <VenueCard key={venue.id} venue={venue} />)}
       {invitationHref && awardNight && !cancelled && (
         <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href={invitationHref}>
           Undangan Awarding Night khusus untukmu. Buka di sini.

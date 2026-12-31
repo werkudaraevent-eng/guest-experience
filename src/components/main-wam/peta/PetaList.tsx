@@ -5,6 +5,7 @@ import { useLang, useT } from "@/components/main-wam/i18n";
 import { Button, EmptyState } from "@/components/main-wam/ui";
 import { formatDistance } from "@/lib/main-wam/peta/geo";
 import type { PlacedPlace } from "@/lib/main-wam/peta/places";
+import type { Venue } from "@/lib/main-wam/tempat";
 import { CATEGORY_ICON } from "./icons";
 import { OutsideRows } from "./PetaSheets";
 import css from "./peta.module.css";
@@ -13,8 +14,9 @@ import css from "./peta.module.css";
  * The list view of the map: every place of the chosen category, nearest first, with the walking minutes (80 m a minute). It needs
  * no map file, so it works while the map loads, when it fails, and offline. Below it "Di luar peta" (the station) with its Arah.
  */
-export function PetaList({ places, online, onPick, onAll }: {
+export function PetaList({ places, venues, online, onPick, onAll }: {
   places: PlacedPlace[];
+  venues?: Venue[];
   online: boolean;
   onPick: (id: string) => void;
   /** Offered when the chosen category has no place: go back to "Semua". */
@@ -41,7 +43,7 @@ export function PetaList({ places, online, onPick, onAll }: {
     <section className={css.outside} aria-label={t("peta.outside.title")}>
       <h2 className={css.outsideTitle}>{t("peta.outside.title")}</h2>
       <p className={css.outsideBody}>{t("peta.outside.body")}</p>
-      <OutsideRows online={online} />
+      <OutsideRows online={online} venues={venues} />
     </section>
   </div>;
 }

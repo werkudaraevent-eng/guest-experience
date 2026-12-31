@@ -1453,3 +1453,13 @@ Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-ha
 - **Tidak ada di sini**: isi vote, nilai Karaoke, dan jawaban Silent Meeting (rahasia); berkas AI Lab dan lembar The Pasar Loop (milik tim, ada di layarnya sendiri).
 - **Dibaca per 1.000 baris** sampai habis (`readAllPages`). Poin yang gagal dibaca menggagalkan halaman, bukan tampil 0; jenis konten yang gagal dibaca disebut di atas tabel. Data dibaca ulang lewat Muat ulang, atau saat kembali ke halaman sesudah lebih dari 1 menit; tidak ada penanya berkala.
 - **API** (`/api/admin/wam2026/pemantau`, `/orang/{id}`, `/foto`, `/foto/{key}`), semuanya `requireApiAdmin()`; `POST /pemantau` `{key, action, from, reason?, note?}` dengan `action` `sembunyikan`, `tampilkan`, atau `hapus`. Foto dibuka lewat alamat R2 berumur pendek, paling banyak 60 per permintaan. Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/admin/pemantau` (`?isi=kosong`).
+
+## Cerita tempat (31 Des 2026, permintaan pemilik)
+
+- **Isi**: tiap tempat di Agenda punya foto berketerangan yang bisa diperbesar, deskripsi pendek, "Kenapa kita ke sini", dan "Yang perlu diketahui". Teks dan foto adalah data (`mw_venues`, migrasi `202612310010`), tidak ada di repo ini, dan bisa diperbaiki tanpa rilis.
+- **Persetujuan**: tempat baru tersimpan `published = false` dan tidak terlihat siapa pun sampai diubah menjadi `true`.
+- **Letak**: Detail sesi (`VenueCard`, di bawah jam dan tempat), serta Sekitar hotel pada pin yang sama (`map_place_id`), pin Hotel, dan "Di luar peta". Hotel memakai kartu kecil di Detail sesi karena menjadi tempat separuh Agenda.
+- **Mengenali tempat** (`venuesOfPlace`): hanya nama lengkap atau `aliases`. "A dan B" menjadi dua kartu. Rute ("A ke B") dan tempat yang belum pasti ("Dekat ... (TBC)") tidak mendapat kartu. Kalau panitia mengganti nama tempat di Admin, tambahkan nama barunya ke `aliases`.
+- **Foto** disimpan di R2 dan dibuka lewat alamat yang dipakai ulang 6 jam, supaya HP tidak mengunduh ulang. Pembuat dan lisensinya tampil di bawah foto. Foto yang sama dengan soal Guess the Spot tidak dipakai.
+- **Kalau gagal** (migrasi belum jalan, baris rusak, database tidak menjawab, foto tidak termuat), layarnya tampil seperti sebelum fitur ini ada.
+- Pratinjau: `/dev-preview/wam2026/tempat` (`?layar=peta`, `?pin=hotel`).
