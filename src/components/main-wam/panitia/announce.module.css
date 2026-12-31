@@ -11,6 +11,13 @@
 .hint { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .testRow { display: flex; flex-direction: column; gap: var(--mw-space-8); }
 
+/* Sebut nama: a chip per field, and how it reads for one recipient. */
+.nameRow { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.nameChips { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.example { display: flex; flex-direction: column; gap: var(--mw-space-4); padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.example b { font: var(--mw-type-body-strong); }
+.exampleBody { font: var(--mw-type-body-small); white-space: pre-wrap; }
+
 /* The picker sheet: the search, the count and the chosen chips stay in view while the list scrolls under them. */
 .sheet { height: min(85dvh, calc(var(--mw-vvh, 100dvh) - 24px)); }
 .sheet > :first-child { height: 100%; }

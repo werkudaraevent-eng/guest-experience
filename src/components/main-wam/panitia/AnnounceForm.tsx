@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BellOff, Building2, Clock, ListChecks, Megaphone, Send, ShieldCheck, Smartphone, Trash2, UserCheck, Users } from "lucide-react";
+import { BellOff, Building2, Clock, ListChecks, Megaphone, Send, ShieldCheck, Smartphone, Trash2, UserCheck, UserPlus, Users } from "lucide-react";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
 import { useT } from "@/components/main-wam/i18n";
-import { ActionBar, Banner, Button, ConfirmDialog, IconBox, List, ListRow, Pill, SectionHeader, Sheet, SwitchRow, Text, TextField, useToast, type IconProp } from "@/components/main-wam/ui";
+import { ActionBar, Banner, Button, ConfirmDialog, FilterChip, IconBox, List, ListRow, Pill, SectionHeader, Sheet, SwitchRow, Text, TextField, useToast, type IconProp } from "@/components/main-wam/ui";
 import { clockMinutes, dayClock, formatMinutes, parseClock } from "@/lib/main-wam/panitia/format";
 import { audiencePeople, reachOf, sortPeople, type DeliveryResult } from "@/lib/main-wam/panitia/recipients";
+import { NAME_SLOT, hasNameSlot, namedNote, namelessNote, noteHasName, withoutName } from "@/lib/name-slot";
 import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, announceSchema, type AnnounceInput } from "@/lib/main-wam/panitia/schemas";
 import { wibDate, wibInstant } from "@/lib/main-wam/rundown";
 import { mainWamPath } from "@/lib/routes";
@@ -52,7 +53,8 @@ export type AnnouncePreview = {
  * K06 Kirim pengumuman: Judul (60), Isi (300), Penerima (Semua · N orang, Departemen tertentu,
  * Panitia saja, Pilih orang), a reach line ("Menjangkau N orang · M dengan notifikasi HP aktif · K
  * hanya di lonceng", with "Lihat siapa"), "Sematkan di Beranda" until a time, "Kirim tes ke saya" (a
- * push to the panitia's own phones only), and Kirim, which asks "Kirim ke N orang?" first (it cannot
+ * push to the panitia's own phones only), "Sebut nama" (puts "{nama}" in front of the title or the text;
+ * each recipient reads their own nama panggilan there, with an example under it), and Kirim, which asks "Kirim ke N orang?" first (it cannot
  * be taken back) and then says what reached the phones: "Terkirim ke N perangkat · gagal M · tanpa
  * perangkat K". Under it, what panitia sent lately and by whom ("dikirim Dimas · 10.28"): a sent one
  * can be taken off Beranda or removed. KONTRAK §9 #45.
@@ -89,7 +91,19 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
   const audience = useMemo(() => audiencePeople(people, choice), [people, type, departments, chosen]); // eslint-disable-line react-hooks/exhaustive-deps -- `choice` is built from these three
   const reach = reachOf(audience);
   const pinAt = pin ? pinInstant(until, now) : null;
+  // Sebut nama: the example reads as the first recipient sees it (the panitia's own name while nobody is chosen).
+  const example = noteHasName({ title, body }) ? { name: sortPeople(audience)[0]?.name ?? me } : null;
   const names = (ids: readonly string[]) => sortPeople(ids.flatMap(id => byId.get(id) ?? []));
+
+  function toggleName(field: "title" | "body") {
+    // The text keeps the case it was typed in, so the body opens with a sentence of its own.
+    const [text, set, max, opening] = field === "title" ? [title, setTitle, ANNOUNCE_TITLE_MAX, `${NAME_SLOT}, `] as const : [body, setBody, ANNOUNCE_BODY_MAX, `Halo ${NAME_SLOT}. `] as const;
+    const rest = text.startsWith(opening) ? text.slice(opening.length) : text;
+    const next = hasNameSlot(rest) ? withoutName(rest) : rest === text ? opening + text.trimStart() : rest;
+    const fits = Array.from(next).length <= max;
+    if (fits) set(next);
+    setErrors(current => ({ ...current, [field]: fits ? "" : t("announce.name.full") }));
+  }
 
   function input(): { value: AnnounceInput; choice: ChoiceInput | null } | null {
     const audienceInput = type === "departemen" ? { type, departments: [...departments] } : type === "orang" ? { type, ids: chosen } : { type };
@@ -122,7 +136,7 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
       const answer = await api.announce(choice ? { ...value, choice } : value);
       setConfirming(false);
       // What it just reached stays on the line of the sent list for this session (no column stores it).
-      setSent(current => [{ id: answer.id, title: value.title, body: value.body, at: new Date().toISOString(), by: me ?? null, audience: answer.audience, pinnedUntil: value.pinnedUntil, ...(answer.delivery ? { delivery: answer.delivery } : {}) }, ...current]);
+      setSent(current => [{ id: answer.id, ...namelessNote({ title: value.title, body: value.body }), at: new Date().toISOString(), by: me ?? null, audience: answer.audience, pinnedUntil: value.pinnedUntil, ...(answer.delivery ? { delivery: answer.delivery } : {}) }, ...current]);
       setResult({ count: answer.count, delivery: answer.delivery, choice: !!choice });
       setTitle(""); setBody(""); setPin(false); setType("semua"); setChosen([]); setDepartments(new Set()); setErrors({});
       setDraft(defaultChoiceDraft(now)); setChoiceErrors({});
@@ -136,7 +150,8 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
 
   async function sendTest() {
     if (testing) return;
-    if (title.trim().length < 2) { setErrors(current => ({ ...current, title: announceSchema.shape.title.safeParse(title).error?.issues[0]?.message ?? "" })); document.getElementById("mw-judul")?.focus(); return; }
+    const wrong = announceSchema.shape.title.safeParse(title).error?.issues[0]?.message;
+    if (wrong) { setErrors(current => ({ ...current, title: wrong })); document.getElementById("mw-judul")?.focus(); return; }
     setTesting(true);
     try {
       const answer = await api.announceTest({ title: title.trim(), body: body.trim() });
@@ -187,7 +202,22 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
       {!migrated && <Banner tone="info" title={t("announce.waiting.title")}>{t("announce.waiting.body")}</Banner>}
       <TextField id="mw-judul" label={t("announce.title")} value={title} onChange={event => { setTitle(event.target.value); setErrors(current => ({ ...current, title: "" })); }}
         showCount countMax={ANNOUNCE_TITLE_MAX} maxLength={ANNOUNCE_TITLE_MAX} error={errors.title || undefined} autoComplete="off" enterKeyHint="next" />
-      <TextField multiline rows={4} label={t("announce.body")} value={body} onChange={event => setBody(event.target.value)} showCount countMax={ANNOUNCE_BODY_MAX} maxLength={ANNOUNCE_BODY_MAX} error={errors.body || undefined} />
+      <TextField multiline rows={4} label={t("announce.body")} value={body} onChange={event => { setBody(event.target.value); setErrors(current => ({ ...current, body: "" })); }} showCount countMax={ANNOUNCE_BODY_MAX} maxLength={ANNOUNCE_BODY_MAX} error={errors.body || undefined} />
+      <div className={own.nameRow} role="group" aria-labelledby="mw-sebut-nama">
+        <span id="mw-sebut-nama" className={own.fieldLabel}>{t("announce.name")}</span>
+        <div className={own.nameChips}>
+          <FilterChip icon={hasNameSlot(title) ? undefined : UserPlus} selected={hasNameSlot(title)} onClick={() => toggleName("title")}>{t("announce.name.title")}</FilterChip>
+          <FilterChip icon={hasNameSlot(body) ? undefined : UserPlus} selected={hasNameSlot(body)} onClick={() => toggleName("body")}>{t("announce.name.body")}</FilterChip>
+        </div>
+        {example
+          ? <div className={own.example}>
+            <span className={own.hint}>{t("announce.name.example", { name: example.name })}</span>
+            <b>{namedNote({ title, body }, example.name).title.trim() || t("announce.fallbackTitle")}</b>
+            {body.trim() && <span className={own.exampleBody}>{namedNote({ title, body }, example.name).body.trim()}</span>}
+            <span className={own.hint}>{t("announce.name.each", { slot: NAME_SLOT })}</span>
+          </div>
+          : <p className={own.hint}>{t("announce.name.hint")}</p>}
+      </div>
       <ChoiceFields draft={draft} errors={choiceErrors} onChange={next => { setDraft(next); setChoiceErrors({}); }} />
       <fieldset className={css.radios} aria-describedby={errors.audience ? "mw-penerima-galat" : undefined}>
         <legend>{t("announce.audience")}</legend>

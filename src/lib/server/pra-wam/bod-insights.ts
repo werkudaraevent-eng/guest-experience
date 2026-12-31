@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutName } from "@/lib/name-slot";
 import { OUTSIDE_ROOM, wibDate } from "@/lib/pra-wam/appraisal";
 import { adoptionBy, checkInMix, officeDaysAround, roomUse, type Adoption, type CheckInWay, type RoomUse } from "@/lib/pra-wam/bod";
 import { sessionKinds, type SessionKind } from "@/lib/pra-wam/sessions";
@@ -81,7 +82,7 @@ export async function bodInsights(viewer: Member, now = new Date()): Promise<Bod
     const latestRows = latest ? receipts.filter(row => row.announcement_id === latest.id) : [];
     announcementSummary = {
       sent: sent.length, recipients: receipts.length, read: receipts.filter(row => row.read_at).length,
-      latest: latest ? { title: latest.title, at: latest.created_at, recipients: latestRows.length, read: latestRows.filter(row => row.read_at).length } : null,
+      latest: latest ? { title: withoutName(latest.title), at: latest.created_at, recipients: latestRows.length, read: latestRows.filter(row => row.read_at).length } : null,
     };
   }
 

@@ -81,7 +81,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       return { path: mainWamPath.attendanceTablet(), peran: "panitia", body: <TabletPreview data={data} rows={data.rows} variant={varian as TabletVariant} /> };
     },
     // K06 Kirim pengumuman. ?varian=memuat, terkirim (toast), riwayat (the sent list), pilih (Pilih orang, the picker open with a few chosen),
-    // banyak (40 chosen, picker open), cari (picker searching), tanpa-hp (nobody has a phone on), siapa (who is bell only), hasil (what a send reached),
+    // banyak (40 chosen, picker open), cari (picker searching), tanpa-hp (nobody has a phone on), siapa (who is bell only), hasil (what a send reached), nama (Sebut nama on in the title),
     // hasil-gagal (some phones failed), hasil-tanpa-kunci (the server has no push keys).
     k06: () => {
       if (varian === "memuat") return { path: mainWamPath.announce, peran: "panitia", body: <AnnounceSkeleton /> };
@@ -95,6 +95,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
         banyak: { type: "orang" as const, open: "pilih" as const, chosen: everyone.slice(0, 40) },
         cari: { type: "orang" as const, open: "pilih" as const, chosen: everyone.slice(30, 33), query: "coe" },
         "tanpa-hp": { type: "orang" as const, chosen: everyone.slice(0, 12), title: "Kumpul di pos", body: "Bawa kartu nama dan botol minum." },
+        nama: { title: "{nama}, bus berangkat 10 menit lagi", body: "Kumpul di lobi sekarang, ya. Bawa kartu nama dan botol minum." },
         siapa: { type: "orang" as const, chosen: everyone.slice(0, 20), open: "siapa" as const },
         hasil: { open: "hasil" as const, result: { count: 122, delivery: reached(Math.round((122 - bell) * 1.3), 3) } },
         "hasil-gagal": { open: "hasil" as const, result: { count: 122, delivery: reached(80, 11) } },

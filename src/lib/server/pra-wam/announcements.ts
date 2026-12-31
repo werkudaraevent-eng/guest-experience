@@ -1,4 +1,6 @@
 import "server-only";
+import { namedNote, namelessNote } from "@/lib/name-slot";
+import { callName } from "@/lib/pra-wam/call-name";
 import { praWamPath } from "@/lib/routes";
 import { cache } from "react";
 import { managesSessions } from "@/lib/pra-wam/roles";
@@ -124,7 +126,8 @@ export async function myNotifications(member: Member): Promise<{ items: Notifica
   const { data, error: noteError } = await client.from("pw_announcements").select("id,kind,title,body,session_id,created_at,audience_label").in("id", ids).order("created_at", { ascending: false }).limit(100);
   if (noteError) databaseError(noteError);
   const items = (data ?? []).map(row => ({
-    id: row.id, kind: row.kind, title: row.title, body: row.body, sessionId: row.session_id, createdAt: row.created_at,
+    // The inbox is shared with WAM 2026, whose announcements may hold "{nama}".
+    ...namedNote({ id: row.id, title: row.title, body: row.body }, callName({ fullName: member.name, nickname: member.nickname })), kind: row.kind, sessionId: row.session_id, createdAt: row.created_at,
     ...(row.audience_label === HOD_NOTE_LABEL ? { hod: true, ...(row.session_id ? {} : { link: { href: praWamPath.appraisal(), label: "Buka Book" } }) } : {}),
     readAt: receipts?.find(receipt => receipt.announcement_id === row.id)?.read_at ?? null,
   }));
@@ -159,7 +162,7 @@ export async function sentAnnouncements(viewer: Member): Promise<{ items: SentAn
     migrated: true,
     items: data.map(row => {
       const mine = (receipts ?? []).filter(receipt => receipt.announcement_id === row.id);
-      return { id: row.id, title: row.title, body: row.body, audienceLabel: row.audience_label, createdAt: row.created_at, recipients: mine.length, read: mine.filter(receipt => receipt.read_at).length };
+      return { ...namelessNote({ id: row.id, title: row.title, body: row.body }), audienceLabel: row.audience_label, createdAt: row.created_at, recipients: mine.length, read: mine.filter(receipt => receipt.read_at).length };
     }),
   };
 }

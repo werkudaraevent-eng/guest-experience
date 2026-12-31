@@ -24,6 +24,7 @@ const sendNote = vi.fn(async (input: { to: { people: string[] } }) => input.to.p
 vi.mock("./notes", () => ({
   sendMainWamNote: (input: { to: { people: string[] } }) => sendNote(input), trySendMainWamNote: (input: { to: { people: string[] } }) => sendNote(input),
   mainWamAudience: async () => ["p1", "p9"],
+  forReader: async <T,>(_me: string, items: T[]) => items,
 }));
 vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false }));
 

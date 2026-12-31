@@ -1,6 +1,7 @@
 import "server-only";
 import type { AnnounceInput } from "@/lib/main-wam/panitia/schemas";
 import type { DeliveryResult, Recipient } from "@/lib/main-wam/panitia/recipients";
+import { namedNote, namelessNote } from "@/lib/name-slot";
 import { closesAtProblem } from "@/lib/main-wam/pilihan";
 import { mainWamPath } from "@/lib/routes";
 import { peopleWithPhone, pushPublicKey, sendPush } from "../../pra-wam/push";
@@ -22,7 +23,8 @@ import { waitingUpdate } from "./rundown";
  * Kirim pengumuman (K06): to everyone, some departments, or panitia only, through
  * fondasi's one inbox (sendMainWamNote: lonceng + push; a panitia's announcement always reaches the
  * phone, also in jam tenang). "Sematkan di Beranda" pins it until a time. The panitia see what was
- * sent and by whom ("dikirim Dimas · 10.28"), unpin it, or remove it.
+ * sent and by whom ("dikirim Dimas · 10.28"), unpin it, or remove it. "{nama}" in its text is each
+ * recipient's nama panggilan, on the phone and in the app (31 Dec 2026, name-slot.ts).
  */
 
 export type AudienceCounts = {
@@ -78,7 +80,7 @@ async function sentAnnouncements(limit = 20): Promise<{ migrated: boolean; sent:
     sent: rows.map(row => {
       const note = Array.isArray(row.mw_notes) ? row.mw_notes[0] : row.mw_notes;
       return {
-        id: row.id, title: row.title, body: row.body, at: row.created_at, by: row.created_by ? people.get(row.created_by)?.name ?? null : null, audience: row.audience_label, pinnedUntil: note?.pinned_until ?? null,
+        ...namelessNote({ id: row.id, title: row.title, body: row.body }), at: row.created_at, by: row.created_by ? people.get(row.created_by)?.name ?? null : null, audience: row.audience_label, pinnedUntil: note?.pinned_until ?? null,
         ...(withChoice.has(row.id) ? { choice: true } : {}),
       };
     }),
@@ -173,7 +175,8 @@ export async function sendAnnouncement(context: MainWamContext, input: AnnounceI
  */
 export async function sendAnnouncementTest(context: MainWamContext, input: { title: string; body: string }): Promise<{ sent: number; failed: number; phones: number }> {
   if (!pushPublicKey()) throw new ServiceError(503, "Notifikasi HP belum disiapkan di server.");
-  const result = await sendPush([context.viewer.id], { title: input.title, body: input.body, url: mainWamPath.notifications, tag: "tes-pengumuman", kind: "tes" }, "pengumuman", new Date(), { ttl: 600, urgency: "high" });
+  const { title, body } = namedNote({ title: input.title, body: input.body }, context.viewer.name);
+  const result = await sendPush([context.viewer.id], { title, body, url: mainWamPath.notifications, tag: "tes-pengumuman", kind: "tes" }, "pengumuman", new Date(), { ttl: 600, urgency: "high" });
   if (!result.phones) throw new ServiceError(404, "Belum ada HP yang aktif untuk akunmu. Aktifkan dulu di Saya → Pengaturan → Notifikasi.");
   return { sent: result.sent, failed: result.failed, phones: result.phones };
 }

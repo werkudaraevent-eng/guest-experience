@@ -3,6 +3,7 @@ import {
   answerProblem, choiceClosed, closesAtProblem, optionView, CHOICE_EDIT_MAX_DAYS, CHOICE_MODES,
   type ChoiceAnswerInput, type ChoiceEditInput, type ChoiceInput, type ChoiceMode, type ChoiceResult, type ChoiceView,
 } from "@/lib/main-wam/pilihan";
+import { namelessNote } from "@/lib/name-slot";
 import { dayWord, wibDate, wibTime } from "@/lib/main-wam/rundown";
 import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../config";
@@ -13,7 +14,7 @@ import { readNewColumns } from "./kolom-baru";
 import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
 import { mainWamHidden } from "../main-wam-visibility";
-import { mainWamAudience, sendMainWamNote, trySendMainWamNote } from "./notes";
+import { forReader, mainWamAudience, sendMainWamNote, trySendMainWamNote } from "./notes";
 import { mainWamPeople } from "./people";
 
 /*
@@ -173,7 +174,7 @@ async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migr
   const forAll = all.error ? [] : basesOf(all.data);
   const mayAnswer = forAll.length > 0 && (await testing(context) || await isPeserta(me));
   const received = basesOf(sent.data).filter(base => !base.forAll);
-  return { migrated: true, bases: mayAnswer ? [...forAll, ...received] : received };
+  return { migrated: true, bases: await forReader(me, mayAnswer ? [...forAll, ...received] : received) };
 }
 
 export async function isPeserta(id: string): Promise<boolean> {
@@ -297,7 +298,7 @@ function baseOfResult(row: ResultRow): Base {
   const announcement = one(row.pw_announcements);
   return {
     ...added(row),
-    id: row.announcement_id, title: announcement?.title ?? "", body: announcement?.body ?? "", mode: modeOf(row.mode), maxPicks: row.max_picks,
+    ...namelessNote({ id: row.announcement_id, title: announcement?.title ?? "", body: announcement?.body ?? "" }), mode: modeOf(row.mode), maxPicks: row.max_picks,
     closesAt: row.closes_at, closedAt: row.closed_at, createdAt: row.created_at, createdBy: row.created_by, audience: announcement?.audience_label ?? "",
   };
 }

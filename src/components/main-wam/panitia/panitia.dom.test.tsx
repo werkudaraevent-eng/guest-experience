@@ -315,6 +315,46 @@ describe("Kirim pengumuman (K06)", () => {
     expect(api.navigate).toHaveBeenCalledWith(mainWamPath.committee);
   });
 
+  it("Sebut nama: puts the name in front, shows how one recipient reads it, and lists it as sent without a name", async () => {
+    const api = fakeApi();
+    withApi(api, <AnnounceForm {...announceSample} sent={[]} now="2027-01-05T10:28:00+07:00" />);
+    const title = screen.getByLabelText("Judul") as HTMLInputElement;
+    const chip = screen.getByRole("button", { name: "Nama di judul" });
+    // Only a name is not a title.
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+    expect(screen.getByText("Tulis judulnya juga, bukan hanya nama.")).toBeTruthy();
+    fireEvent.click(chip);
+    expect([title.value, chip.getAttribute("aria-pressed")]).toEqual(["", "false"]);
+    fireEvent.change(title, { target: { value: "bus berangkat sekarang" } });
+    fireEvent.click(chip);
+    expect([title.value, chip.getAttribute("aria-pressed")]).toEqual(["{nama}, bus berangkat sekarang", "true"]);
+    // In the text it opens as its own sentence, and comes off again without touching what was typed.
+    const body = screen.getByLabelText("Isi") as HTMLTextAreaElement;
+    fireEvent.change(body, { target: { value: "Kumpul di lobi." } });
+    fireEvent.click(screen.getByRole("button", { name: "Nama di isi" }));
+    expect(body.value).toBe("Halo {nama}. Kumpul di lobi.");
+    fireEvent.click(screen.getByRole("button", { name: "Nama di isi" }));
+    expect(body.value).toBe("Kumpul di lobi.");
+    const name = screen.getByText(/^Contoh yang dibaca /).textContent!.replace("Contoh yang dibaca ", "");
+    expect(screen.getByText(`${name}, bus berangkat sekarang`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Kirim" }));
+    const result = await screen.findByRole("dialog", { name: "Pengumuman terkirim" });
+    expect(api.announce).toHaveBeenCalledWith(expect.objectContaining({ title: "{nama}, bus berangkat sekarang" }));
+    fireEvent.click(within(result).getByRole("button", { name: "Selesai" }));
+    expect(screen.getByText("Bus berangkat sekarang")).toBeTruthy();
+  });
+
+  it("Sebut nama: says when the title has no room for a name, and keeps what was typed", () => {
+    withApi(fakeApi(), <AnnounceForm {...announceSample} sent={[]} now="2027-01-05T10:28:00+07:00" />);
+    const long = "x".repeat(55);
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Nama di judul" }));
+    expect(screen.getByText("Tidak cukup tempat untuk nama. Pendekkan dulu.")).toBeTruthy();
+    expect((screen.getByLabelText("Judul") as HTMLInputElement).value).toBe(long);
+  });
+
   it("goes from a sent announcement straight to Hapus, and Batal hands focus back (afterModal removed)", async () => {
     const api = fakeApi();
     withApi(api, <AnnounceForm {...announceSample} now="2027-01-05T10:28:00+07:00" />);

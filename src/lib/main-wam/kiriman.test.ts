@@ -22,7 +22,7 @@ describe("Kiriman spesial", () => {
     expect(fillName("{nama}, selamat datang di kamarmu", "Rani")).toBe("Rani, selamat datang di kamarmu");
     expect(withoutName("{nama}, selamat datang di kamarmu")).toBe("Selamat datang di kamarmu");
     expect(withoutName("Selamat datang, {nama}!")).toBe("Selamat datang!");
-    expect(withoutName("Halo {nama}, kartumu sudah tiba")).toBe("Halo kartumu sudah tiba");
+    expect(withoutName("Halo {nama}, kartumu sudah tiba")).toBe("Halo, kartumu sudah tiba");
     expect(withoutName("Kartumu sudah tiba")).toBe("Kartumu sudah tiba");
   });
 

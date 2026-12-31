@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withoutName } from "../../name-slot";
 import { choiceInputSchema } from "../pilihan";
 import { PHOTO_STATUSES } from "../types";
 
@@ -37,10 +38,14 @@ export const ANNOUNCE_TITLE_MAX = 60;
 export const ANNOUNCE_BODY_MAX = 300;
 /** "Pilih orang": far above the event's ±120 people; it only bounds what one request can carry. */
 export const ANNOUNCE_PEOPLE_MAX = 2000;
-/** POST mainWamApi.announcements: Kirim pengumuman (K06). */
-export const announceSchema = z.object({
-  title: z.string().trim().min(1, "Judul wajib diisi.").min(2, "Judul terlalu pendek.").max(ANNOUNCE_TITLE_MAX, `Judul paling panjang ${ANNOUNCE_TITLE_MAX} karakter.`),
+/** What is written, for the send and for its test. "{nama}" may stand in both (name-slot.ts); a title needs words besides it. */
+export const announceTextSchema = z.object({
+  title: z.string().trim().min(1, "Judul wajib diisi.").min(2, "Judul terlalu pendek.").max(ANNOUNCE_TITLE_MAX, `Judul paling panjang ${ANNOUNCE_TITLE_MAX} karakter.`)
+    .refine(title => title.length < 2 || withoutName(title).length > 1, "Tulis judulnya juga, bukan hanya nama."),
   body: z.string().trim().max(ANNOUNCE_BODY_MAX, `Isi paling panjang ${ANNOUNCE_BODY_MAX} karakter.`).default(""),
+});
+/** POST mainWamApi.announcements: Kirim pengumuman (K06). */
+export const announceSchema = announceTextSchema.extend({
   audience: z.discriminatedUnion("type", [
     z.object({ type: z.literal("semua") }),
     z.object({ type: z.literal("departemen"), departments: z.array(z.string().trim().min(1).max(120)).min(1, "Pilih departemennya.").max(50) }),
