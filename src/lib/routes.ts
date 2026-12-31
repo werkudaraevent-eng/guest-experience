@@ -1073,7 +1073,7 @@ export const mainWamAdminApi = {
   tester: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/penguji/${enc(employeeId)}`,
   /** GET: what Reset hasil uji would clear; POST: clear it (mode uji only). */
   testReset: `${MAIN_WAM_ADMIN_API}/reset-uji`,
-  /** GET: Pemantau's two tables. */
+  /** GET: Pemantau's two tables. POST {key, action, from}: hide one post or comment, or show it again. */
   monitor: `${MAIN_WAM_ADMIN_API}/pemantau`,
   /** GET: every point of one person. */
   monitorPerson: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/pemantau/orang/${enc(employeeId)}`,

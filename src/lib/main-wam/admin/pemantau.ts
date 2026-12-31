@@ -1,10 +1,13 @@
+import { z } from "zod";
 import type { ConsoleTone } from "@/components/console/types";
 import { FREE_MAX, FREE_POINTS } from "../foto-bebas";
+import { MODERATION_NOTE_MAX } from "../panitia/schemas";
 import type { PersonPoints } from "../poin-hitung";
 
 /*
  * Admin WAM 2026 → Pemantau (owner, 31 Dec 2026: watch all content and points, and each peserta's points in detail, as
- * tables). Two tables: the points per person, and everything people sent. Read only. Pure: shared by the server, the
+ * tables; later that day: see the post itself and hide it). Two tables: the points per person, and everything people sent.
+ * The one thing it changes is whether a post or comment is shown (decisionSchema). Pure: shared by the server, the
  * page and the tests.
  *   - Personal points are countPoints' (poin-hitung.ts), the same number as Rincian poin on the phone.
  *   - What a kelompok earns together (Misi kelompok, BNS, Jatim Park) is marked "tim": it is not in a person's total.
@@ -42,9 +45,9 @@ export const CONTENT_KINDS = ["timeline", "instan", "komentar", "misi", "bns", "
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 export const contentKindLabels: Record<ContentKind, string> = { timeline: "Timeline", instan: "Instan", komentar: "Komentar", misi: "Bukti misi", bns: "BNS", jatim: "Jatim Park" };
 
-export const CONTENT_STATES = ["tampil", "menunggu", "ditolak", "disembunyikan"] as const;
+export const CONTENT_STATES = ["tampil", "menunggu", "ditolak", "disembunyikan", "dihapus"] as const;
 export type ContentState = (typeof CONTENT_STATES)[number];
-export const contentStateLabels: Record<ContentState, string> = { tampil: "Tampil atau sah", menunggu: "Menunggu ditinjau", ditolak: "Ditolak", disembunyikan: "Disembunyikan" };
+export const contentStateLabels: Record<ContentState, string> = { tampil: "Tampil atau sah", menunggu: "Menunggu ditinjau", ditolak: "Ditolak", disembunyikan: "Disembunyikan", dihapus: "Dihapus panitia" };
 
 export type ContentRow = {
   /** Where it is stored and its id: "foto:<uuid>". Also what its picture is asked for with. */
@@ -63,7 +66,40 @@ export type ContentRow = {
   team?: boolean;
   /** Sent while the game was in practice: it counts for nothing. */
   practice?: boolean;
+  /** A comment: the key of the post it is on. */
+  on?: string;
+  /** While hidden: who hid it (null: the super admin, or the third report), when, and why. */
+  hidden?: { by: string | null; at: string | null; reason: string };
 };
+
+/* ── Hiding ───────────────────────────────────────────────────────────────────────────────────── */
+
+export const HIDE_REASONS = ["tidak_pantas", "data_pribadi", "keberatan", "spam"] as const;
+export type HideReason = (typeof HIDE_REASONS)[number];
+/** What a kind of content can be given as the reason (the panitia's own lists: panitia/schemas.ts). */
+export const hideReasonsOf = (kind: ContentKind): HideReason[] => (kind === "komentar" ? ["tidak_pantas", "data_pribadi", "spam"] : ["tidak_pantas", "data_pribadi", "keberatan"]);
+
+/**
+ * What can be done with a row here: a post or comment is hidden or shown again. A proof (Misi, BNS, Jatim Park) is not:
+ * its status decides its points, so it is judged on its own page.
+ */
+export function decisionFor(row: Pick<ContentRow, "kind" | "state">): "sembunyikan" | "tampilkan" | null {
+  if (row.kind !== "timeline" && row.kind !== "instan" && row.kind !== "komentar") return null;
+  if (row.state === "disembunyikan") return "tampilkan";
+  return row.state === "tampil" || (row.state === "menunggu" && row.kind !== "komentar") ? "sembunyikan" : null;
+}
+
+const DECIDABLE = /^(foto|komentar):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** POST mainWamAdminApi.monitor: `from` is the state the admin saw, so a decision someone else made first is not undone. */
+export const decisionSchema = z.object({
+  key: z.string().regex(DECIDABLE, "Konten ini tidak bisa disembunyikan dari sini."),
+  action: z.enum(["sembunyikan", "tampilkan"]),
+  from: z.enum(["tampil", "menunggu", "disembunyikan"]),
+  reason: z.enum(HIDE_REASONS).nullable().default(null),
+  note: z.string().trim().max(MODERATION_NOTE_MAX, `Catatan paling panjang ${MODERATION_NOTE_MAX} karakter.`).default(""),
+});
+export type Decision = z.infer<typeof decisionSchema>;
+export type DecisionRequest = z.input<typeof decisionSchema>;
 
 /** Which picture a key stands for. */
 export const PHOTO_SOURCES = ["foto", "misi", "bns", "jatim", "bebas"] as const;
@@ -165,6 +201,7 @@ export const filterContent = (rows: readonly ContentRow[], filter: ContentFilter
 export function stateCell(row: Pick<ContentRow, "kind" | "state">): { label: string; tone: ConsoleTone } {
   if (row.state === "menunggu") return { label: "Menunggu", tone: "warn" };
   if (row.state === "disembunyikan") return { label: "Disembunyikan", tone: "bad" };
+  if (row.state === "dihapus") return { label: "Dihapus", tone: "bad" };
   if (row.state === "ditolak") return { label: "Ditolak", tone: "bad" };
   return { label: row.kind === "misi" ? "Disetujui" : row.kind === "bns" || row.kind === "jatim" ? "Sah" : "Tampil", tone: "ok" };
 }

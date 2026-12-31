@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FREE_MAX, FREE_POINTS } from "../foto-bebas";
-import { filterContent, freeEach, inGroup, onceEach, parsePhotoKey, partsOf, sortPeople, type ContentRow, type PersonRow } from "./pemantau";
+import { decisionFor, decisionSchema, filterContent, freeEach, inGroup, onceEach, parsePhotoKey, partsOf, sortPeople, type ContentRow, type PersonRow } from "./pemantau";
 
 const person = (id: string, name: string, extra: Partial<PersonRow> = {}): PersonRow => ({ id, name, department: "", groupId: null, group: null, total: 0, parts: partsOf(undefined), content: 0, lastAt: null, ...extra });
 const names = (rows: PersonRow[]) => rows.map(row => row.id).join("");
@@ -46,5 +46,19 @@ describe("Pemantau, points for a kelompok", () => {
   it("reads only the keys it knows", () => {
     expect(parsePhotoKey("foto:00000000-0000-4000-8000-000000000001")).toEqual({ source: "foto", id: "00000000-0000-4000-8000-000000000001" });
     for (const bad of ["vote:00000000-0000-4000-8000-000000000001", "foto:1", ""]) expect(parsePhotoKey(bad)).toBeNull();
+  });
+});
+
+describe("Pemantau, hiding", () => {
+  it("hides what is shown, shows what is hidden, and leaves proofs and deleted comments alone", () => {
+    expect(decisionFor({ kind: "timeline", state: "tampil" })).toBe("sembunyikan");
+    expect(decisionFor({ kind: "instan", state: "menunggu" })).toBe("sembunyikan");
+    expect(decisionFor({ kind: "komentar", state: "disembunyikan" })).toBe("tampilkan");
+    for (const row of [{ kind: "komentar", state: "dihapus" }, { kind: "bns", state: "tampil" }, { kind: "misi", state: "tampil" }, { kind: "jatim", state: "menunggu" }] as const) expect(decisionFor(row)).toBeNull();
+  });
+  it("takes only the key of a post or comment", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const ok = (key: string) => decisionSchema.safeParse({ key, action: "sembunyikan", from: "tampil" }).success;
+    expect([ok(`foto:${id}`), ok(`komentar:${id}`), ok(`bns:${id}`), ok("foto:1")]).toEqual([true, true, false, false]);
   });
 });

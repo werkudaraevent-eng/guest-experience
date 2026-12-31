@@ -140,8 +140,30 @@ export async function moderatePhotoBy(by: string, id: string, input: ModerateInp
   }
   // Tampilkan lagi for a photo that was never hidden: nothing changed for the uploader.
   if (!result?.out_owner || (input.action === "tampilkan" && input.from === "tampil")) return;
-  await trySendMainWamNote({
-    kind: "momen", title: "Momen", body: ownerNotice[input.action], to: { people: [result.out_owner], label: "Pengunggah" },
-    link: mainWamPath.moments({ foto: id }), by, photoHidden: input.action !== "tampilkan",
-  });
+  await tellOwner(result.out_owner, id, input.action, by);
+}
+
+const tellOwner = (owner: string, id: string, action: ModerateInput["action"], by: string | null) => trySendMainWamNote({
+  kind: "momen", title: "Momen", body: ownerNotice[action], to: { people: [owner], label: "Pengunggah" },
+  link: mainWamPath.moments({ foto: id }), by, photoHidden: action !== "tampilkan",
+});
+
+/**
+ * Sembunyikan or Tampilkan lagi by the super admin, who signs in without an account of their own: mw_moderate_photo
+ * asks for a person, so the same change is written here as a comment's is (only while the photo still has the status they
+ * saw, else 409), and the log says "Super admin" in its reason.
+ */
+export async function moderatePhotoAsSuper(id: string, input: ModerateInput): Promise<void> {
+  if (input.action === "hapus" || (input.action === "sembunyikan") === (input.from === "disembunyikan")) throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
+  const reason = ["Super admin", moderationReason(input.reason, input.note)].filter(Boolean).join(" · ").slice(0, 300);
+  const values = input.action === "sembunyikan" ? { status: "disembunyikan", hidden_by: null, hidden_at: new Date().toISOString(), hidden_reason: reason }
+    : { status: "tampil", hidden_by: null, hidden_at: null, hidden_reason: "" };
+  const { data, error } = await db().from("mw_photos").update(values).eq("id", id).eq("status", input.from).select("id,owner_id");
+  if (error) { if (mwMissing(error)) throw waitingUpdate(); databaseError(error); }
+  const row = ((data ?? []) as { owner_id: string }[])[0];
+  if (!row) throw new ServiceError(409, "Foto ini baru saja ditangani panitia lain, atau sudah dihapus. Muat ulang.");
+  const { count } = await db().from("mw_photo_reports").select("photo_id", { count: "exact", head: true }).eq("photo_id", id);
+  const { error: logError } = await db().from("mw_moderation_log").insert({ photo_id: id, owner_id: row.owner_id, action: input.action, from_status: input.from, reason, reports: count ?? 0, acted_by: null });
+  if (logError) databaseError(logError);
+  await tellOwner(row.owner_id, id, input.action, null);
 }

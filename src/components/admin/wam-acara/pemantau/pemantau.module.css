@@ -6,7 +6,7 @@
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tools > label { flex: 0 1 20rem; }
 .select { min-height: 44px; max-width: 100%; padding: 0 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font-size: 14px; }
-.select:focus-visible, .sort:focus-visible, .name:focus-visible, .thumb:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.select:focus-visible, .sort:focus-visible, .name:focus-visible, .post:focus-visible, .link:focus-visible, .large:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
 .phoneOnly { display: none; }
 .count { margin-left: auto; color: var(--cs-muted); font-size: 13px; }
 .note { margin: 0; color: var(--cs-muted); font-size: 13px; line-height: 1.5; max-width: 78ch; }
@@ -34,9 +34,9 @@
 .people tbody th { min-width: 11rem; }
 
 .what { width: 40%; }
-.what > div { display: flex; align-items: center; gap: 12px; }
-.thumb { flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 8px; background: var(--cs-fill); color: var(--cs-muted); }
-.thumb img { display: block; width: 44px; height: 44px; object-fit: cover; }
+.post { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.thumb { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--cs-fill); color: var(--cs-muted); }
+.thumb img { display: block; width: 56px; height: 56px; object-fit: cover; }
 .words { min-width: 0; }
 .words strong { display: block; }
 .words > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
@@ -46,11 +46,32 @@
 .facts dt { color: var(--cs-muted); font-size: 12px; }
 .facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
 .facts .big { font-size: 22px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.facts small { margin-left: 8px; color: var(--cs-muted); font-size: 13px; font-weight: 500; }
 .section { display: grid; gap: 8px; }
 .section h3 { margin: 6px 0 0; color: var(--cs-text); font-size: 16px; font-weight: 700; }
 .lines .source { white-space: nowrap; }
 .lines .detail { width: 60%; }
-.detail a { color: var(--cs-primary); font-weight: 600; white-space: nowrap; }
+.link { padding: 0; border: 0; background: none; color: var(--cs-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
+
+/* One post: the picture beside what was written, one under the other on a phone. */
+.postView { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 28px; }
+.postView[data-photo] { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+.large { display: grid; place-items: center; min-height: 16rem; overflow: hidden; border-radius: 14px; background: var(--cs-fill); color: var(--cs-muted); font-size: 13px; }
+.large img { display: block; width: 100%; max-height: 70svh; object-fit: contain; }
+.about { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.caption { margin: 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+.hiddenNote { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cs-bad-bg); color: var(--cs-bad-fg); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.decide { display: grid; gap: 12px; justify-items: start; }
+.form { display: grid; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--cs-line); border-radius: 14px; }
+.form label { display: grid; gap: 4px; color: var(--cs-muted); font-size: 13px; font-weight: 600; }
+.form input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 16px; font-weight: 400; }
+.form input:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.comments { display: grid; margin: 0; padding: 0; list-style: none; }
+.comments li { display: grid; gap: 6px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--cs-line); font-size: 14px; }
+.comments p { margin: 0; overflow-wrap: anywhere; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--cs-muted); font-size: 13px; }
+.byline .name { color: var(--cs-text); }
 
 /* By the room the table has (the sidebar folds): first the last column goes, then the parts, which a row opens anyway. */
 .area { container-type: inline-size; display: grid; gap: 14px; }
@@ -80,6 +101,8 @@
   .people .total::before { display: none; }
   .people .team { grid-area: 2 / 1; color: var(--cs-muted); font-size: 13px; }
   .people .num:not(.total) { grid-area: 2 / 2; justify-self: end; font-size: 13px; }
+  .postView[data-photo] { grid-template-columns: minmax(0, 1fr); }
+  .large img { max-height: 56svh; }
   .what, .who { flex: 1 1 100%; width: auto; }
   .who small { display: inline; margin-left: 8px; }
   .lines tr { position: relative; padding-right: 84px; }

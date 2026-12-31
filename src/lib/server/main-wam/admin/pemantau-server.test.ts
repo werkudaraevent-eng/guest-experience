@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * parts and the lines add up to the total of the Misi page, a long ledger is read whole, and a table that fails is named.
  */
 const state = vi.hoisted(() => ({ rows: {} as Record<string, Record<string, unknown>[]>, errors: {} as Record<string, { code: string; message: string }> }));
+const seen = vi.hoisted(() => ({ actor: null as string | null, writes: [] as { table: string; op: string; values: Record<string, unknown> }[], rpc: [] as Record<string, unknown>[], notes: [] as Record<string, unknown>[] }));
 const people = vi.hoisted(() => new Map<string, { fullName: string; department: string }>());
 
 function chain(table: string) {
@@ -15,20 +16,24 @@ function chain(table: string) {
   query.eq = (column: string, value: unknown) => { tests.push(row => row[column] === value); return query; };
   query.in = (column: string, values: unknown[]) => { tests.push(row => values.includes(row[column])); return query; };
   query.range = (from: number, to: number) => { range = [from, Math.min(to, from + 999)]; return query; };
+  for (const op of ["update", "insert"]) query[op] = (values: Record<string, unknown>) => { seen.writes.push({ table, op, values }); return query; };
   query.then = (resolve: (value: unknown) => void) => {
     const error = state.errors[table] ?? null;
     return Promise.resolve({ data: error ? null : (state.rows[table] ?? []).filter(row => tests.every(test => test(row))).slice(range[0], range[1] + 1), error }).then(resolve);
   };
   return query;
 }
-vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: chain }) }));
+vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: chain, rpc: async (_name: string, values: Record<string, unknown>) => { seen.rpc.push(values); return { data: [{ out_owner: "p1", out_row: null }], error: null }; } }) }));
 vi.mock("../../config", async () => ({ ...(await vi.importActual<typeof import("../../config")>("../../config")), isSupabaseConfigured: () => true }));
 vi.mock("../people", () => ({ mainWamAttendees: async () => ["p1", "p2", "p3", "p4"], mainWamPeople: async () => people }));
 vi.mock("../read", () => ({ listGroupsReal: async () => ({ data: [{ id: "g1", name: "OPUS", members: ["p1", "p2", "p3"].map(employeeId => ({ employeeId })) }], migrated: true }) }));
 vi.mock("../latihan", () => ({ readPractices: async () => ({}) }));
+vi.mock("../../admin-session", () => ({ currentAdmin: async () => (seen.actor ? { kind: "person", employeeId: seen.actor, name: "Contoh" } : { kind: "super", name: "Super admin" }) }));
+vi.mock("../notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { seen.notes.push(note); return 1; } }));
+vi.mock("../poin", () => ({ scheduleInteractionPoints: () => {} }));
 vi.mock("../momen/storage", () => ({ viewAddress: async (key: string, size: string) => `signed:${size}:${key}` }));
 
-const { loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
+const { decidePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
 const { pointTotals } = await import("../misi/read");
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -38,6 +43,7 @@ const entry = (employee_id: string, kind: string, points: number, extra: Record<
 
 beforeEach(() => {
   next = 0;
+  Object.assign(seen, { actor: null, writes: [], rpc: [], notes: [] });
   state.errors = {};
   people.clear();
   for (const [id, fullName] of [["p1", "Contoh Satu"], ["p2", "Contoh Dua"], ["p3", "Contoh Tiga"], ["p4", "Contoh Empat"]]) people.set(id, { fullName, department: "Contoh Dept" });
@@ -118,6 +124,40 @@ describe("pemantauPerson", () => {
     ]));
     expect(lines[0]).toMatchObject({ source: "Misi kelompok", at: null });
     expect(games).toMatchObject([{ detail: "Level 2, tebakan benar, 41 detik", points: 95 }]);
+  });
+});
+
+describe("decidePemantau", () => {
+  const photo = { key: `foto:${uuid(1)}`, action: "sembunyikan", from: "tampil", reason: "tidak_pantas", note: "Contoh" } as const;
+
+  it("goes through the panitia's own step for an admin with an account, and tells the uploader", async () => {
+    seen.actor = "p4";
+    await decidePemantau(photo);
+    expect(seen.rpc).toEqual([{ p_photo: uuid(1), p_action: "sembunyikan", p_from: "tampil", p_by: "p4", p_reason: "Tidak pantas · Contoh" }]);
+    expect(seen.writes).toEqual([]);
+    expect(seen.notes).toHaveLength(1);
+  });
+
+  it("lets the super admin hide a photo, logged as such", async () => {
+    await decidePemantau(photo);
+    expect(seen.rpc).toEqual([]);
+    expect(seen.writes).toMatchObject([
+      { table: "mw_photos", op: "update", values: { status: "disembunyikan", hidden_by: null, hidden_reason: "Super admin · Tidak pantas · Contoh" } },
+      { table: "mw_moderation_log", op: "insert", values: { photo_id: uuid(1), owner_id: "p1", action: "sembunyikan", from_status: "tampil", acted_by: null } },
+    ]);
+    expect(seen.notes).toMatchObject([{ to: { people: ["p1"] }, by: null }]);
+  });
+
+  it("changes nothing when someone else decided first", async () => {
+    await expect(decidePemantau({ ...photo, action: "tampilkan", from: "disembunyikan" })).rejects.toMatchObject({ status: 409 });
+    await expect(decidePemantau({ ...photo, key: `komentar:${uuid(2)}` })).rejects.toMatchObject({ status: 409 });
+    expect(seen.notes).toEqual([]);
+    expect(seen.writes.some(write => write.table === "mw_moderation_log")).toBe(false);
+  });
+
+  it("shows a hidden comment again", async () => {
+    await decidePemantau({ key: `komentar:${uuid(2)}`, action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
+    expect(seen.writes[0]).toMatchObject({ table: "mw_photo_comments", values: { status: "tampil", hidden_by: null } });
   });
 });
 

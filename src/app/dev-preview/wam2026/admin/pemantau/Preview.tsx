@@ -11,7 +11,7 @@ const who = (index: number) => { const [person, , groupId] = PEOPLE[index]; retu
 const CONTENT: ContentRow[] = [
   { key: "foto:1", kind: "timeline", ...who(0), title: "", text: "Terima kasih teman-teman satu kelompok, hari ini seru sekali.", at: "2027-01-06T19:40:00+07:00", state: "tampil", photo: true, points: 55, bonus: 35 },
   { key: "bns:1", kind: "bns", ...who(1), title: "Contoh wahana pertama", text: "", at: "2027-01-06T19:10:00+07:00", state: "menunggu", photo: true, points: 0, team: true },
-  { key: "komentar:1", kind: "komentar", ...who(2), title: "", text: "Keren!", at: "2027-01-06T18:50:00+07:00", state: "disembunyikan", photo: false, points: null },
+  { key: "komentar:1", kind: "komentar", ...who(2), title: "", text: "Keren!", at: "2027-01-06T18:50:00+07:00", state: "disembunyikan", photo: false, points: null, on: "foto:1", hidden: { by: "Contoh Panitia", at: "2027-01-06T19:00:00+07:00", reason: "Spam" } },
   { key: "misi:1", kind: "misi", ...who(0), title: "Contoh misi mandiri", text: "", at: "2027-01-06T10:05:00+07:00", state: "tampil", photo: true, points: 60 },
   { key: "foto:2", kind: "instan", ...who(1), title: "", text: "", at: "2027-01-05T09:00:00+07:00", state: "tampil", photo: true, points: 5 },
 ];

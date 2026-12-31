@@ -1,8 +1,9 @@
 import "server-only";
-import { freeEach, onceEach, parsePhotoKey, partsOf, type ContentRow, type ContentState, type GameLine, type PemantauData, type PersonDetail, type PhotoSource, type PointLine } from "@/lib/main-wam/admin/pemantau";
+import { freeEach, onceEach, parsePhotoKey, partsOf, type ContentRow, type ContentState, type Decision, type GameLine, type PemantauData, type PersonDetail, type PhotoSource, type PointLine } from "@/lib/main-wam/admin/pemantau";
 import { gtsGameName } from "@/lib/main-wam/gts";
 import { countPoints } from "@/lib/main-wam/poin-hitung";
 import { wibDate } from "@/lib/main-wam/rundown";
+import { ServiceError } from "../../config";
 import { databaseError } from "../../http";
 import { inChunks, readAllPages, type PostgrestErrorLike } from "../../postgrest";
 import { mwMissing } from "../errors";
@@ -10,8 +11,10 @@ import { readPractices } from "../latihan";
 import { allMissions } from "../misi/read";
 import { viewAddress } from "../momen/storage";
 import { mainWamAttendees, mainWamPeople } from "../people";
+import { moderatePhotoAsSuper, moderatePhotoBy } from "../panitia/moderation";
+import { moderateCommentBy } from "../panitia/moderation-comments";
 import { listGroupsReal } from "../read";
-import { db } from "./common";
+import { adminActor, db } from "./common";
 
 /*
  * Pemantau's data (src/lib/main-wam/admin/pemantau.ts): the ledger, and what people sent (Momen, comments, proofs of Misi,
@@ -34,8 +37,9 @@ async function must<T>(pages: Pages<T>): Promise<T[]> {
 
 type Entry = { id: string; employee_id: string; points: number | null; kind: string; mission_id: string | null; completion_id: string | null; ref: string | null; created_at: string };
 const ENTRY = "id,employee_id,points,kind,mission_id,completion_id,ref,created_at";
-type Photo = { id: string; owner_id: string; caption: string | null; status: string; instan: boolean; created_at: string };
-type Comment = { id: string; employee_id: string; body: string; status: string; created_at: string };
+type Hidden = { hidden_by: string | null; hidden_at: string | null; hidden_reason: string | null };
+type Photo = Hidden & { id: string; owner_id: string; caption: string | null; status: string; instan: boolean; created_at: string };
+type Comment = Hidden & { id: string; photo_id: string; employee_id: string; body: string; status: string; created_at: string };
 type Proof = { id: string; mission_id: string; employee_id: string; status: string; proof_key: string | null; note: string | null; created_at: string };
 type Bingo = { id: string; cell_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
 type Ride = { id: string; ride_id: string; group_id: string; employee_id: string; file_key: string | null; status: string; created_at: string };
@@ -43,7 +47,7 @@ type Free = { id: string; venue: string; group_id: string; employee_id: string; 
 
 const STATES: Record<string, ContentState> = {
   tampil: "tampil", disetujui: "tampil", sah: "tampil", ditinjau: "menunggu", menunggu: "menunggu", perlu_ditinjau: "menunggu", dikirim: "menunggu", diperiksa: "menunggu",
-  ditolak: "ditolak", ulangi: "ditolak", disembunyikan: "disembunyikan", dihapus: "disembunyikan",
+  ditolak: "ditolak", ulangi: "ditolak", disembunyikan: "disembunyikan", dihapus: "dihapus",
 };
 const stateOf = (status: string): ContentState => STATES[status] ?? "menunggu";
 
@@ -57,8 +61,8 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
   const [entries, missions, groups, attendees, people, practices, photos, comments, proofs, bingo, cells, rideShots, rides, free] = await Promise.all([
     must<Entry>(pagesOf("mw_point_entries", ENTRY)),
     allMissions(), listGroupsReal(), mainWamAttendees(), mainWamPeople(), readPractices(),
-    content<Photo>("Timeline dan Instan", pagesOf("mw_photos", "id,owner_id,caption,status,instan,created_at")),
-    content<Comment>("Komentar", pagesOf("mw_photo_comments", "id,employee_id,body,status,created_at")),
+    content<Photo>("Timeline dan Instan", pagesOf("mw_photos", "id,owner_id,caption,status,instan,created_at,hidden_by,hidden_at,hidden_reason")),
+    content<Comment>("Komentar", pagesOf("mw_photo_comments", "id,photo_id,employee_id,body,status,created_at,hidden_by,hidden_at,hidden_reason")),
     content<Proof>("Bukti misi", pagesOf("mw_mission_completions", "id,mission_id,employee_id,status,proof_key,note,created_at")),
     content<Bingo>("BNS", pagesOf("mw_bingo_submissions", "id,cell_id,group_id,employee_id,file_key,status,created_at")),
     content<{ id: string; title: string; points: number }>("BNS", pagesOf("mw_bingo_cells", "id,title,points")),
@@ -89,6 +93,7 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
     const groupId = sentFor ?? groupOf.get(id) ?? null;
     return { personId: id, person: people.get(id)?.fullName ?? "Tanpa nama", groupId, group: groupId ? groupName.get(groupId) ?? null : null };
   };
+  const hidden = (row: Hidden & { status: string }) => (row.status === "disembunyikan" ? { hidden: { by: row.hidden_by ? people.get(row.hidden_by)?.fullName ?? null : null, at: row.hidden_at, reason: row.hidden_reason ?? "" } } : {});
   const cell = new Map(cells.map(row => [row.id, row]));
   const ride = new Map(rides.map(row => [row.id, row]));
   const bnsPractice = !!practices["night-bingo"], jatimPractice = !!practices.wahana;
@@ -103,9 +108,9 @@ export async function loadPemantau(now = new Date()): Promise<PemantauData> {
   const list: ContentRow[] = [
     ...photos.map((row): ContentRow => {
       const earned = ofPhoto.get(row.id);
-      return { key: `foto:${row.id}`, kind: row.instan ? "instan" : "timeline", ...from(row.owner_id), title: "", text: row.caption ?? "", at: row.created_at, state: stateOf(row.status), photo: true, points: earned?.points ?? 0, ...(earned?.bonus ? { bonus: earned.bonus } : {}) };
+      return { key: `foto:${row.id}`, kind: row.instan ? "instan" : "timeline", ...from(row.owner_id), title: "", text: row.caption ?? "", at: row.created_at, state: stateOf(row.status), photo: true, points: earned?.points ?? 0, ...(earned?.bonus ? { bonus: earned.bonus } : {}), ...hidden(row) };
     }),
-    ...comments.map((row): ContentRow => ({ key: `komentar:${row.id}`, kind: "komentar", ...from(row.employee_id), title: "", text: row.body, at: row.created_at, state: stateOf(row.status), photo: false, points: null })),
+    ...comments.map((row): ContentRow => ({ key: `komentar:${row.id}`, kind: "komentar", ...from(row.employee_id), title: "", text: row.body, at: row.created_at, state: stateOf(row.status), photo: false, points: null, on: `foto:${row.photo_id}`, ...hidden(row) })),
     ...proofs.map((row): ContentRow => {
       const key = `misi:${row.id}`;
       return { key, kind: "misi", ...from(row.employee_id), title: mission.get(row.mission_id)?.title ?? "Misi", text: row.note ?? "", at: row.created_at, state: stateOf(row.status), photo: !!row.proof_key, points: ofProof.get(row.id) ?? 0, ...(shared.has(row.mission_id) ? team(key, false) : {}) };
@@ -188,6 +193,22 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
     detail: `Level ${row.level}, tebakan ${row.guess_correct ? "benar" : "salah"}, ${row.duration_sec} detik`,
   })).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { lines, total: sum?.points ?? 0, games };
+}
+
+/* ── Hiding ───────────────────────────────────────────────────────────────────────────────────── */
+
+/** Hides a post or comment, or shows it again: the panitia's own decision (Moderasi), logged, and the uploader of a photo is told. */
+export async function decidePemantau(input: Decision): Promise<void> {
+  const [source, id] = input.key.split(":");
+  const { employeeId } = await adminActor();
+  const why = { note: input.note, reason: input.action === "sembunyikan" ? input.reason : null };
+  if (source === "komentar") {
+    if (input.from === "menunggu" || why.reason === "keberatan") throw new ServiceError(422, "Tindakan ini tidak bisa untuk komentar ini.");
+    return moderateCommentBy(employeeId, id, { action: input.action, from: input.from, note: why.note, reason: why.reason });
+  }
+  if (why.reason === "spam") throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
+  const decision = { action: input.action, from: input.from === "menunggu" ? "ditinjau" as const : input.from, note: why.note, reason: why.reason };
+  return employeeId ? moderatePhotoBy(employeeId, id, decision) : moderatePhotoAsSuper(id, decision);
 }
 
 /* ── Pictures ─────────────────────────────────────────────────────────────────────────────────── */

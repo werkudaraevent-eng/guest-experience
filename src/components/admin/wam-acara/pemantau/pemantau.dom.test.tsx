@@ -15,7 +15,7 @@ const data: PemantauData = {
     { id: "p2", name: "Contoh Dua", department: "Contoh Dept", groupId: null, group: null, total: 0, parts: partsOf(undefined), content: 1, lastAt: null },
     { id: "p1", name: "Contoh Satu", department: "Contoh Dept", groupId: "g1", group: "OPUS", total: 80, parts: partsOf({ points: 80, missions: 1, misiPoints: 60, groupShare: 0, kinds }), content: 2, lastAt: "2027-01-06T10:00:00+07:00" },
   ],
-  content: [content("foto:1"), content("bns:1", { kind: "bns", title: "Contoh kotak", text: "", team: true, points: 80 }), content("komentar:1", { kind: "komentar", personId: "p2", person: "Contoh Dua", groupId: null, group: null, text: "Keren", state: "disembunyikan", points: null })],
+  content: [content("foto:1"), content("bns:1", { kind: "bns", title: "Contoh kotak", text: "", team: true, points: 80 }), content("komentar:1", { kind: "komentar", personId: "p2", person: "Contoh Dua", groupId: null, group: null, text: "Keren", state: "disembunyikan", points: null, on: "foto:1" })],
 };
 const detail: PersonDetail = { total: 80, games: [], lines: [{ id: "a", at: "2027-01-06T09:00:00+07:00", source: "Misi mandiri", detail: "Contoh mandiri", points: 60, photoKey: null }, { id: "b", at: "2027-01-06T10:00:00+07:00", source: "Timeline", detail: "Hari pertama", points: 20, photoKey: null }] };
 const bodyRows = (name: string) => within(screen.getByRole("table", { name })).getAllByRole("row").slice(1);
@@ -54,6 +54,51 @@ describe("Pemantau", () => {
     expect(bodyRows("Konten")).toHaveLength(1);
     expect(bodyRows("Konten")[0].textContent).toContain("Per hari");
     expect(bodyRows("Konten")[0].textContent).toContain("Disembunyikan");
+  });
+
+  it("opens a post with its comments, and hides it after asking once", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") { calls.push({ url, body: JSON.parse(String(init.body)) }); return Response.json({ ok: true, data: null }); }
+      return Response.json({ ok: true, data: { ...data, content: data.content.map(row => (row.key === "foto:1" ? { ...row, state: "disembunyikan", hidden: { by: "Contoh Panitia", at: "2027-01-06T20:20:00+07:00", reason: "Data pribadi" } } : row)) } });
+    }));
+    render(<PemantauAdmin initial={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hari pertama" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Timeline Contoh Satu" }));
+    expect(sheet.getByText("Komentar (1)")).toBeTruthy();
+    expect(sheet.getByText("Keren")).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Sembunyikan" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.change(sheet.getByRole("combobox"), { target: { value: "data_pribadi" } });
+    fireEvent.click(sheet.getByRole("button", { name: "Sembunyikan postingan" }));
+    await waitFor(() => expect(sheet.getByText(/Disembunyikan Contoh Panitia · .* · Data pribadi/)).toBeTruthy());
+    expect(calls).toEqual([{ url: "/api/admin/wam2026/pemantau", body: { key: "foto:1", action: "sembunyikan", from: "tampil", reason: "data_pribadi", note: "" } }]);
+    expect(sheet.getAllByRole("button", { name: "Tampilkan lagi" })).toHaveLength(2);
+  });
+
+  it("says why it could not be hidden, and offers no button for a proof of a game", async () => {
+    vi.stubGlobal("fetch", answer({ ok: false, message: "Foto ini baru saja ditangani panitia lain." }, 409));
+    render(<PemantauAdmin initial={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "Semua konten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hari pertama" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan postingan" }));
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByText(/baru saja ditangani/)).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Contoh kotak" }));
+    expect(screen.queryByRole("button", { name: "Sembunyikan" })).toBeNull();
+    expect(screen.getByText(/tidak bisa disembunyikan dari sini/)).toBeTruthy();
+  });
+
+  it("goes back to the person whose list the post was opened from", () => {
+    render(<PemantauAdmin initial={data} sample={() => detail} />);
+    fireEvent.click(screen.getByRole("button", { name: "Contoh Satu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Konten (2)" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hari pertama" }));
+    expect(screen.getByRole("dialog", { name: "Timeline Contoh Satu" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(within(screen.getByRole("dialog", { name: "Contoh Satu" })).getByRole("table", { name: "Konten" })).toBeTruthy();
   });
 
   it("reads again after a failed first read, and names what is missing", async () => {
