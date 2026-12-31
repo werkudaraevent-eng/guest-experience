@@ -127,13 +127,17 @@ export type PointParts = { mandiri: number; share: number; momen: number; karbon
 export const NO_POINT_PARTS: PointParts = { mandiri: 0, share: 0, momen: 0, karbon: 0, manual: 0 };
 
 /** One row of the history in Rincian poin. */
-export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned, while panitia hide it. */ withdrawn?: boolean };
+export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string; /** Takes back what a post earned: panitia hid or deleted it. */ withdrawn?: Withdrawal };
 
 /*
  * A post hidden by panitia gives no points (owner, 31 Dec 2026). What it earned stays in the ledger and a second entry of
  * the same kind takes it back, so every sum is right and Tampilkan lagi only has to remove that entry (the gratitude
- * bonus is the AI's and cannot be worked out again). `ref` of the second entry: this prefix and the photo's id.
+ * bonus is the AI's and cannot be worked out again). Deleted by panitia, both stay as the record: the uploader gets no
+ * notification, Rincian poin says what happened (owner, 31 Dec 2026). `ref` of the second entry: this prefix and the
+ * photo's id; `note`: one of WITHDRAWAL_NOTES.
  */
+export type Withdrawal = "disembunyikan" | "dihapus";
+export const WITHDRAWAL_NOTES: Record<Withdrawal, string> = { disembunyikan: "Postingan disembunyikan panitia", dihapus: "Postingan dihapus panitia" };
 const WITHDRAWN = "ditarik:";
 export const withdrawnRef = (photoId: string) => `${WITHDRAWN}${photoId}`;
 export const isWithdrawn = (ref: string | null | undefined) => !!ref?.startsWith(WITHDRAWN);

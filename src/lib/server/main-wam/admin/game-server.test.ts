@@ -22,7 +22,8 @@ function builder(table: string) {
   for (const op of ["insert", "update", "upsert", "delete"]) chain[op] = (...args: unknown[]) => { call.op = op; call.args = args; return chain; };
   chain.select = (...args: unknown[]) => { if (call.op === "select") call.args = args; return chain; };
   for (const name of ["eq", "in", "is", "gt", "lte"]) chain[name] = (column: string, value: unknown) => { call.filters.push([`${name}:${column}`, value]); return chain; };
-  for (const name of ["order", "limit", "range"]) chain[name] = () => chain;
+  for (const name of ["order", "limit"]) chain[name] = () => chain;
+  chain.range = (from: number, to: number) => { call.filters.push(["range", [from, to]]); return chain; };
   for (const name of ["single", "maybeSingle"]) chain[name] = () => { call.filters.push([name, true]); return chain; };
   chain.then = (resolve: (value: unknown) => void) => { db.calls.push(call); resolve(db.answer(call)); };
   return chain;
@@ -90,6 +91,19 @@ describe("loadGameAdmin", () => {
       { employeeId: uuid(101), name: "Orang Dua", group: "HAIKU", personal: 50 },
       { employeeId: uuid(100), name: "Orang Satu", group: "OPUS", personal: 5 },
     ]);
+  });
+
+  it("counts every point entry for WLM, past the 1,000 rows one answer holds", async () => {
+    const entries = Array.from({ length: 1500 }, () => ({ employee_id: uuid(100), points: 2 }));
+    const tables: Record<string, unknown[]> = {
+      mw_groups: [{ id: uuid(1), number: 1, name: "OPUS" }], mw_group_members: [{ employee_id: uuid(100), group_id: uuid(1) }], employees: [{ id: uuid(100), full_name: "Orang Satu" }],
+    };
+    db.answer = call => {
+      const [from, to] = (call.filters.find(([name]) => name === "range")?.[1] ?? [0, 999]) as [number, number];
+      const single = call.filters.some(([name]) => name === "maybeSingle");
+      return { data: call.table === "mw_point_entries" ? entries.slice(from, Math.min(to + 1, from + 1000)) : tables[call.table] ?? (single ? null : []), error: null };
+    };
+    expect((await loadGameAdmin()).wlm).toEqual([{ employeeId: uuid(100), name: "Orang Satu", group: "OPUS", personal: 3000 }]);
   });
 
   it("stops on a read error instead of showing an empty page", async () => {

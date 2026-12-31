@@ -77,9 +77,9 @@ type Asked = keyof typeof words;
 /** What the decision does, said before it is taken. */
 const effect = (action: Asked, comment: boolean) => action === "sembunyikan"
   ? comment ? "Komentar hilang dari aplikasi peserta, dan poin komentarnya ikut dihitung ulang. Bisa ditampilkan lagi."
-    : "Postingan hilang dari aplikasi peserta dan poinnya ditarik. Kalau ditampilkan lagi, poinnya kembali. Pengunggah mendapat notifikasi, tanpa alasan di bawah ini."
+    : "Postingan hilang dari aplikasi peserta dan poinnya ditarik. Kalau ditampilkan lagi, poinnya kembali. Pengunggah tidak mendapat notifikasi, keterangannya ada di riwayat poin mereka."
   : comment ? "Komentar hilang dari aplikasi peserta dan tidak bisa ditampilkan lagi. Poin komentarnya dihitung ulang. Tulisannya tetap tercatat di Pemantau."
-    : "Foto, tulisan, komentar, dan poinnya dihapus permanen dan tidak bisa dikembalikan. Pengunggah mendapat notifikasi, tanpa alasan di bawah ini.";
+    : "Foto, tulisan, komentar, dan poinnya dihapus permanen dan tidak bisa dikembalikan. Pengunggah tidak mendapat notifikasi, keterangannya ada di riwayat poin mereka.";
 
 /** Sembunyikan and Hapus (each asks once, with a reason if they like) or Tampilkan lagi; for a proof, where it is judged instead. */
 function DecideRow({ row, onDecide, onReload, small = false }: { row: ContentRow; onDecide: Decide; onReload: () => void; small?: boolean }) {

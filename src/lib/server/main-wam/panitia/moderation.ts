@@ -1,5 +1,5 @@
 import "server-only";
-import { moderationReason, reasonLines, reportNotes, waitingPhotos, ownerNotice, type CommentCard, type ModerationCard, type ModerationDecision, type ModerationReport } from "@/lib/main-wam/panitia/moderation";
+import { moderationReason, reasonLines, reportNotes, SHOWN_AGAIN_NOTICE, waitingPhotos, type CommentCard, type ModerationCard, type ModerationDecision, type ModerationReport } from "@/lib/main-wam/panitia/moderation";
 import { NOMINATED_PHOTO } from "@/lib/main-wam/momen/access";
 import type { ModerateInput } from "@/lib/main-wam/panitia/schemas";
 import { REPORT_REASONS, type PhotoStatus, type ReportReason } from "@/lib/main-wam/types";
@@ -25,8 +25,8 @@ import { waitingUpdate } from "./rundown";
  * its third reporter (status ditinjau); panitia decide here: Sembunyikan, Tampilkan lagi, and Hapus
  * once hidden. Each decision goes through mw_moderate_photo (migration 202611200301): one step with
  * the photo's status, logged (siapa, kapan, apa, and the optional reason the panitia gave: audit L8),
- * refused when another panitia decided first. The uploader is told in fixed words (ownerNotice), never
- * the panitia's reason; reporters are never named. Photos are private: the cards carry short-lived
+ * refused when another panitia decided first. The uploader sees it in their Momen and Rincian poin,
+ * without a notification and never with the panitia's reason; reporters are never named. Photos are private: the cards carry short-lived
  * storage addresses made here.
  */
 
@@ -124,8 +124,8 @@ export async function moderatePhoto(context: MainWamContext, id: string, input: 
   return moderatePhotoBy(context.viewer.id, id, input);
 }
 
-/** The same decision by an employee id: Admin WAM signs it with the admin's own account. `quiet`: the uploader is not told. */
-export async function moderatePhotoBy(by: string, id: string, input: ModerateInput, quiet = false): Promise<void> {
+/** The same decision by an employee id: Admin WAM signs it with the admin's own account. */
+export async function moderatePhotoBy(by: string, id: string, input: ModerateInput): Promise<void> {
   const reason = input.action === "tampilkan" ? "" : moderationReason(input.reason, input.note);
   const { data, error } = await db().rpc("mw_moderate_photo", { p_photo: id, p_action: input.action, p_from: input.from, p_by: by, p_reason: reason });
   if (error) {
@@ -137,34 +137,31 @@ export async function moderatePhotoBy(by: string, id: string, input: ModerateInp
     databaseError(error);
   }
   const result = ((data ?? []) as { out_owner: string | null; out_row: Record<string, unknown> | null }[])[0];
-  await afterDecision(id, input, result?.out_owner ?? null, result?.out_row ?? null, by, quiet);
+  await afterDecision(id, input, result?.out_owner ?? null, result?.out_row ?? null, by);
 }
 
-/** What follows a decision on a photo, whoever took it: its files after a Hapus, its points, and the uploader's note. */
-async function afterDecision(id: string, input: ModerateInput, owner: string | null, row: Record<string, unknown> | null, by: string | null, quiet: boolean): Promise<void> {
+/** What follows a decision on a photo, whoever took it: its files after a Hapus, its points (a post hidden or deleted gives none: owner, 31 Dec 2026), and the note to the uploader. */
+async function afterDecision(id: string, input: ModerateInput, owner: string | null, row: Record<string, unknown> | null, by: string | null): Promise<void> {
   if (input.action === "hapus") {
     const keys = Object.entries(row ?? {}).filter(([column, value]) => column.endsWith("_key") && typeof value === "string" && value.startsWith("main-wam/momen/")).map(([, value]) => value as string);
     if (keys.length && isR2Configured()) await removeObjects(keys).catch(() => console.error("main-wam: berkas foto yang dihapus panitia masih tersimpan", id));
-    await revokePhotoPoints(id);
+    if (!(await withdrawPhotoPoints(id, "dihapus"))) await revokePhotoPoints(id);
+    return;
   }
-  // A hidden post gives no points (owner, 31 Dec 2026); shown again, it has them back.
-  const settled = input.action === "hapus" || await withdrawPhotoPoints(id, input.action === "sembunyikan");
-  // Tampilkan lagi for a photo that was never hidden: nothing changed for the uploader.
-  if (owner && !quiet && !(input.action === "tampilkan" && input.from === "tampil")) await tellOwner(owner, id, input.action, by);
+  const settled = await withdrawPhotoPoints(id, input.action === "sembunyikan" ? "disembunyikan" : null);
+  // Only what reports had hidden: the uploader was told of that then.
+  if (owner && input.action === "tampilkan" && input.from === "ditinjau") {
+    await trySendMainWamNote({ kind: "momen", title: "Momen", body: SHOWN_AGAIN_NOTICE, to: { people: [owner], label: "Pengunggah" }, link: mainWamPath.moments({ foto: id }), by });
+  }
   if (!settled) throw new ServiceError(500, input.action === "sembunyikan" ? "Postingan sudah disembunyikan, tetapi poinnya belum ditarik. Tampilkan lagi, lalu sembunyikan sekali lagi." : "Postingan sudah tampil lagi, tetapi poinnya belum kembali. Sembunyikan, lalu tampilkan sekali lagi.");
 }
-
-const tellOwner = (owner: string, id: string, action: ModerateInput["action"], by: string | null) => trySendMainWamNote({
-  kind: "momen", title: "Momen", body: ownerNotice[action], to: { people: [owner], label: "Pengunggah" },
-  link: mainWamPath.moments({ foto: id }), by, photoHidden: action !== "tampilkan",
-});
 
 /**
  * The same decisions by the super admin, who signs in without an account of their own: mw_moderate_photo asks for a
  * person, so the change is written here as a comment's is (only while the photo still has the status they saw, else
  * 409; Hapus only once hidden), and the log says "Super admin" in its reason.
  */
-export async function moderatePhotoAsSuper(id: string, input: ModerateInput, quiet = false): Promise<void> {
+export async function moderatePhotoAsSuper(id: string, input: ModerateInput): Promise<void> {
   if ((input.action === "sembunyikan") === (input.from === "disembunyikan")) throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
   const reason = ["Super admin", input.action === "tampilkan" ? "" : moderationReason(input.reason, input.note)].filter(Boolean).join(" · ").slice(0, 300);
   // Before a Hapus: the reports go with the photo.
@@ -181,6 +178,6 @@ export async function moderatePhotoAsSuper(id: string, input: ModerateInput, qui
   const row = ((data ?? []) as ({ owner_id: string } & Record<string, unknown>)[])[0];
   if (!row) throw new ServiceError(409, "Foto ini baru saja ditangani panitia lain, atau sudah dihapus. Muat ulang.");
   const { error: logError } = await db().from("mw_moderation_log").insert({ photo_id: id, owner_id: row.owner_id, action: input.action, from_status: input.from, reason, reports: count ?? 0, acted_by: null });
-  await afterDecision(id, input, row.owner_id, row, null, quiet);
+  await afterDecision(id, input, row.owner_id, row, null);
   if (logError) databaseError(logError);
 }

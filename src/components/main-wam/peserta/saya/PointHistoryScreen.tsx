@@ -22,7 +22,7 @@ export function PointHistoryScreen({ rows, total, parts, team = null, migrated }
   const t = useT();
   const { lang } = useLang();
   const signed = (n: number) => (n < 0 ? number(lang, n) : `+${number(lang, n)}`);
-  const label = (row: PointHistoryRow) => (row.withdrawn && t("poin.withdrawn")) || ((row.kind === "misi" || row.kind === "manual") && row.label) || t(`poin.kind.${row.kind}`);
+  const label = (row: PointHistoryRow) => (row.withdrawn && t(`poin.withdrawn.${row.withdrawn}`)) || ((row.kind === "misi" || row.kind === "manual") && row.label) || t(`poin.kind.${row.kind}`);
 
   return <ScreenContent className={css.page}>
     {!migrated && <Banner tone="warning">{t("poin.waiting")}</Banner>}

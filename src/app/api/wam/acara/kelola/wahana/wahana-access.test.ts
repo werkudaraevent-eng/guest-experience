@@ -19,6 +19,7 @@ vi.mock("@/lib/server/http", async original => ({ ...(await original<typeof impo
 const record = (name: string, value: unknown = {}) => async () => { state.calls.push(name); return value; };
 vi.mock("@/lib/server/main-wam/wahana", () => ({
   wahanaControlView: record("wahanaControlView", { sample: false, ready: true, rides: [], queue: [] }),
+  approvedWahana: record("approvedWahana", []),
   wahanaControl: record("wahanaControl", { sample: false, ready: true, rides: [], queue: [] }),
   wahanaView: record("wahanaView", { sample: false, rides: [] }),
   claimWahanaSlot: record("claimWahanaSlot", { sample: false, rides: [] }),
@@ -43,7 +44,7 @@ beforeEach(() => {
 
 async function control() {
   const route = await import("./route");
-  return { read: () => route.GET(), decide: (body: unknown = review, origin?: string) => route.POST(req("POST", body, origin)) };
+  return { read: (query = "") => route.GET(new Request(`${ORIGIN}/api/x${query}`)), decide: (body: unknown = review, origin?: string) => route.POST(req("POST", body, origin)) };
 }
 
 describe("Wahana's review API (panitia)", () => {
@@ -60,6 +61,7 @@ describe("Wahana's review API (panitia)", () => {
     for (const roles of [[], ["bod"]] as MainWamViewer["roles"][]) {
       state.viewer = person(roles);
       expect((await api.read()).status).toBe(404);
+      expect((await api.read("?status=sah")).status).toBe(404);
       expect((await api.decide()).status).toBe(404);
     }
     expect(state.calls).toEqual([]);
@@ -71,7 +73,9 @@ describe("Wahana's review API (panitia)", () => {
     expect((await api.read()).status).toBe(200);
     expect((await api.decide()).status).toBe(200);
     expect((await api.decide({ action: "aktif", rideId: ID, active: false })).status).toBe(200);
-    expect(state.calls).toEqual(["wahanaControlView", "wahanaControl", "wahanaControl"]);
+    expect((await api.read("?status=sah")).status).toBe(200);
+    expect((await api.decide({ action: "batal", submissionId: ID })).status).toBe(200);
+    expect(state.calls).toEqual(["wahanaControlView", "wahanaControl", "wahanaControl", "approvedWahana", "wahanaControl"]);
   });
 
   it("refuses another site and input outside the schema, and decides nothing", async () => {

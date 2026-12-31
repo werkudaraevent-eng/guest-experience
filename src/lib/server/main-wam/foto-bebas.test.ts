@@ -115,6 +115,18 @@ describe("the panitia", () => {
     expect(await refusal(reviewFreePhoto(context(), "bns", { id: item.id, status: "ditolak", note: "x" }))).toBe(409);
   });
 
+  it("take an approval back: no points, waiting again, and only once", async () => {
+    await send("Kora Kora");
+    const id = photos()[0].id as string;
+    await reviewFreePhoto(context(), "bns", { id, status: "sah" });
+    expect((await freeQueue("bns", "sah"))!.items.map(item => item.id)).toEqual([id]);
+    expect((await reviewFreePhoto(context(), "bns", { id, status: "ditinjau" }))!.items.map(item => item.id)).toEqual([id]);
+    expect((await freeQueue("bns", "sah"))!.items).toEqual([]);
+    expect(await freeView(context(), "bns")).toMatchObject({ points: 0, photos: [{ status: "ditinjau" }] });
+    expect(photos()[0]).toMatchObject({ reviewed_by: null, reviewed_at: null });
+    expect(await refusal(reviewFreePhoto(context(), "bns", { id, status: "ditinjau" }))).toBe(409);
+  });
+
   it("reject with a reason the kelompok reads, and the ride may be sent again", async () => {
     await send("Kora Kora");
     await reviewFreePhoto(context(), "bns", { id: photos()[0].id as string, status: "ditolak", note: "Foto buram." });

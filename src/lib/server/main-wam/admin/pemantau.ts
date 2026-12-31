@@ -174,7 +174,7 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
   const caption = new Map(captions.map(row => [row.id, row.caption?.trim()]));
   const post = (row: Entry) => {
     const photo = row.ref ? photoOfRef(row.ref) : "";
-    if (!caption.has(photo)) return { detail: "Fotonya sudah dihapus", photoKey: null };
+    if (!caption.has(photo)) return { detail: isWithdrawn(row.ref) ? "Ditarik karena dihapus panitia" : "Fotonya sudah dihapus", photoKey: null };
     return { detail: `${isWithdrawn(row.ref) ? "Ditarik karena disembunyikan: " : ""}${caption.get(photo) || "Tanpa caption"}`, photoKey: `foto:${photo}` };
   };
   const lineOf = (row: (typeof own)[number]): Pick<PointLine, "source" | "detail" | "photoKey"> => {
@@ -204,22 +204,21 @@ export async function pemantauPerson(id: string): Promise<PersonDetail> {
 /* ── Hiding and deleting ──────────────────────────────────────────────────────────────────────── */
 
 /**
- * Hides a post or comment, shows it again, or deletes it: the panitia's own decisions (Moderasi), logged, and the uploader
- * of a photo is told. Those delete only what is hidden, so Hapus on something still shown hides it first: whatever goes
+ * Hides a post or comment, shows it again, or deletes it: the panitia's own decisions (Moderasi), logged. Those delete only what is hidden, so Hapus on something still shown hides it first: whatever goes
  * wrong after that, nobody sees it any more.
  */
 export async function decidePemantau(input: Decision): Promise<void> {
   const { employeeId } = await adminActor();
   const decide = deciderOf(input, employeeId);
   if (input.action !== "hapus" || input.from === "disembunyikan") return decide(input.action, input.from);
-  await decide("sembunyikan", input.from, true);
+  await decide("sembunyikan", input.from);
   try { await decide("hapus", "disembunyikan"); }
   catch (problem) {
     throw new ServiceError(problem instanceof ServiceError ? problem.status : 500, `Sudah disembunyikan, tetapi belum terhapus. ${problem instanceof ServiceError ? problem.message : "Coba Hapus sekali lagi."}`);
   }
 }
 
-type Decide = (action: Decision["action"], from: Decision["from"], quiet?: boolean) => Promise<void>;
+type Decide = (action: Decision["action"], from: Decision["from"]) => Promise<void>;
 /** The panitia's step for this kind of content, with the reason and note given; 422 when the reason is not one of its own. */
 function deciderOf({ key, action: asked, from: seen, note, reason: given }: Decision, by: string | null): Decide {
   const [source, id] = key.split(":");
@@ -229,9 +228,9 @@ function deciderOf({ key, action: asked, from: seen, note, reason: given }: Deci
     return (action, from) => moderateCommentBy(by, id, { action, from: from === "disembunyikan" ? from : "tampil", note, reason });
   }
   if (reason === "spam") throw new ServiceError(422, "Tindakan ini tidak bisa untuk foto ini.");
-  return (action, from, quiet) => {
+  return (action, from) => {
     const decision = { action, from: from === "menunggu" ? "ditinjau" as const : from, note, reason };
-    return by ? moderatePhotoBy(by, id, decision, quiet) : moderatePhotoAsSuper(id, decision, quiet);
+    return by ? moderatePhotoBy(by, id, decision) : moderatePhotoAsSuper(id, decision);
   };
 }
 

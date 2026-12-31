@@ -82,9 +82,9 @@ describe("Moderasi: the reason panitia gave (audit L8)", () => {
     expect(rpc).toHaveBeenLastCalledWith("mw_moderate_photo", expect.objectContaining({ p_action: "hapus", p_reason: "" }));
     await moderatePhoto(context, "p1", { action: "tampilkan", from: "disembunyikan", reason: "keberatan", note: "x" });
     expect(rpc).toHaveBeenLastCalledWith("mw_moderate_photo", expect.objectContaining({ p_action: "tampilkan", p_reason: "" }));
-    // Hidden: the points are taken back; deleted: gone; shown again: returned.
-    expect(points.withdraw.mock.calls).toEqual([["p1", true], ["p1", false]]);
-    expect(points.revoke.mock.calls).toEqual([["p1"]]);
+    // Hidden or deleted: the points are taken back, with which it was; shown again: returned.
+    expect(points.withdraw.mock.calls).toEqual([["p1", "disembunyikan"], ["p1", "dihapus"], ["p1", null]]);
+    expect(points.revoke).not.toHaveBeenCalled();
   });
 });
 

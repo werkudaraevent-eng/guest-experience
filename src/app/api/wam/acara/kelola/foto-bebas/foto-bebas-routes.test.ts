@@ -44,7 +44,8 @@ it("lets the panitia decide, and asks for a reason to reject", async () => {
   state.viewer = person(["panitia"]);
   expect([(await queue.GET(req(), at())).status, (await queue.POST(req(sah), at())).status]).toEqual([200, 200]);
   expect((await queue.POST(req({ id: ID, status: "ditolak" }), at())).status).toBe(422);
-  expect(state.calls).toEqual(["freeQueue", "reviewFreePhoto"]);
+  expect((await queue.POST(req({ id: ID, status: "ditinjau" }), at())).status).toBe(200);
+  expect(state.calls).toEqual(["freeQueue", "reviewFreePhoto", "reviewFreePhoto"]);
 });
 
 it("refuses another site, another place, and a photo that is too big or without a name", async () => {

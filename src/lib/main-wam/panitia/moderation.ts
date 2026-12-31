@@ -135,9 +135,8 @@ export function hiddenLine(card: Pick<ModerationCard, "hiddenBy" | "hiddenAt" | 
   return [card.hiddenBy ? `Disembunyikan ${card.hiddenBy}` : "Disembunyikan", dayClock(card.hiddenAt, now), card.hiddenReason || null].filter(Boolean).join(" · ");
 }
 
-/** The words the uploader receives (lonceng, and a push for a hidden photo: notePushTopic). */
-export const ownerNotice: Record<ModerationAction, string> = {
-  sembunyikan: "Fotomu disembunyikan panitia karena ada rekan yang keberatan.",
-  tampilkan: "Fotomu tampil lagi di Momen.",
-  hapus: "Fotomu dihapus panitia karena ada rekan yang keberatan.",
-};
+/**
+ * What the uploader hears when panitia clear a photo that reports had hidden (they were told of that). Hiding and deleting
+ * send nothing: their Momen and Rincian poin say it (owner, 31 Dec 2026).
+ */
+export const SHOWN_AGAIN_NOTICE = "Fotomu tampil lagi di Momen.";

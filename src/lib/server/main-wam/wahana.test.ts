@@ -319,6 +319,18 @@ describe("the panitia's review", () => {
     expect((await refusal(wahana.wahanaControl({ action: "tinjau", submissionId: uuid(399), status: "sah" }))).status).toBe(404);
   });
 
+  it("takes an approval back: listed as approved, then without points and waiting again, once", async () => {
+    await wahana.wahanaControl({ action: "tinjau", submissionId: uuid(301), status: "sah" });
+    expect((await wahana.approvedWahana()).map(item => [item.id, item.riderName, item.photoUrl])).toEqual([[uuid(301), "Bestari", "https://r2.example/view/main-wam/wahana/a.jpg"]]);
+    expect((await wahana.wahanaView(context(), NOW)).points).toBe(220);
+    const view = await wahana.wahanaControl({ action: "batal", submissionId: uuid(301) });
+    expect(view.queue.map(item => item.id).sort()).toEqual([uuid(301), uuid(302)]);
+    expect(await wahana.approvedWahana()).toEqual([]);
+    expect((await wahana.wahanaView(context(), NOW)).points).toBe(0);
+    expect((await refusal(wahana.wahanaControl({ action: "batal", submissionId: uuid(301) }))).status).toBe(409);
+    expect((await refusal(wahana.wahanaControl({ action: "batal", submissionId: uuid(399) }))).status).toBe(404);
+  });
+
   it("keeps a rejection's note", async () => {
     await wahana.wahanaControl({ action: "tinjau", submissionId: uuid(302), status: "ditolak", note: "Wajah tidak terlihat" });
     expect(state.tables.mw_wahana_submissions.find(row => row.id === uuid(302))).toMatchObject({ status: "ditolak", review_note: "Wajah tidak terlihat" });

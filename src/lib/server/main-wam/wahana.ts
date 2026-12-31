@@ -3,7 +3,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   bestStatus, isLiveSlot, isWahanaPhotoKeyOf, personRides, rideUsers, sampleWahanaControlView, sampleWahanaView,
   WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, WAHANA_TIERS, wahanaClosed, wahanaPhotoKey,
-  type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaSlotRow,
+  type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaQueueItem, type WahanaSlotRow,
   type WahanaStatus, type WahanaSubmissionRow, type WahanaTierName, type WahanaView,
 } from "@/lib/main-wam/wahana";
 import { triesGame } from "@/lib/main-wam/latihan";
@@ -282,39 +282,46 @@ export async function wahanaControlView(): Promise<WahanaControlView> {
   };
   if (!rides.migrated) return { ...base, queue: [] };
 
-  const [waitingR, groupsR, people] = await Promise.all([
-    db().from("mw_wahana_submissions").select(`${SUBMISSION_COLUMNS},group_id,file_key`).eq("status", "ditinjau").order("created_at", { ascending: true }).limit(200),
+  return { ...base, queue: await photosWith("ditinjau", rides.rows) };
+}
+
+/** The approved photos, newest first, for the panitia to take one back. Read when they open that list, not with the queue: there are many. */
+export async function approvedWahana(): Promise<WahanaQueueItem[]> {
+  const rides = await readRides();
+  return rides.migrated && rides.rows.length ? photosWith("sah", rides.rows) : [];
+}
+
+async function photosWith(status: "ditinjau" | "sah", rides: readonly RideRow[]): Promise<WahanaQueueItem[]> {
+  const [photosR, groupsR, people] = await Promise.all([
+    db().from("mw_wahana_submissions").select(`${SUBMISSION_COLUMNS},group_id,file_key`).eq("status", status).order("created_at", { ascending: status === "ditinjau" }).limit(status === "ditinjau" ? 200 : 1000),
     db().from("mw_groups").select("id,number,name").limit(200),
     mainWamPeople().catch(() => new Map<string, { name: string }>()),
   ]);
-  const waiting = must<WahanaSubmissionRow & { group_id: string; file_key: string | null }>(waitingR);
+  const photos = must<WahanaSubmissionRow & { group_id: string; file_key: string | null }>(photosR);
   const groups = new Map(must<{ id: string; number: number; name: string }>(groupsR).map(group => [group.id, `Kelompok ${group.number} ${group.name}`]));
-  const ride = new Map(rides.rows.map(row => [row.id, row]));
+  const ride = new Map(rides.map(row => [row.id, row]));
   const name = (id: string | null) => (id ? people.get(id)?.name ?? "Peserta" : "");
-  return {
-    ...base,
-    queue: await Promise.all(waiting.map(async row => ({
-      id: row.id, rideName: ride.get(row.ride_id)?.name ?? "Wahana", points: ride.get(row.ride_id)?.points ?? 0,
-      groupLabel: groups.get(row.group_id) ?? "Kelompok", riderName: name(row.employee_id), photographerName: name(row.photographer_id),
-      at: row.created_at, photoUrl: await imageUrl(row.file_key, 1800),
-    }))),
-  };
+  return Promise.all(photos.map(async row => ({
+    id: row.id, rideName: ride.get(row.ride_id)?.name ?? "Wahana", points: ride.get(row.ride_id)?.points ?? 0,
+    groupLabel: groups.get(row.group_id) ?? "Kelompok", riderName: name(row.employee_id), photographerName: name(row.photographer_id),
+    at: row.created_at, photoUrl: await imageUrl(row.file_key, 1800),
+  })));
 }
 
-/** A panitia's decision on a waiting photo ("sah" or "ditolak"), or a ride switched off and on. Answers the screen again. */
+/** A panitia's decision on a waiting photo ("sah" or "ditolak"), an approval taken back ("batal": it waits again), or a ride switched off and on. Answers the screen again. */
 export async function wahanaControl(input: WahanaControlInput): Promise<WahanaControlView> {
   if (input.action === "aktif") {
     const updated = await db().from("mw_wahana_rides").update({ active: input.active }).eq("id", input.rideId).select("id");
     if (!must<{ id: string }>(updated).length) throw noRide();
     return wahanaControlView();
   }
-  const note = input.note?.trim() || null;
+  const undo = input.action === "batal";
+  const patch = undo ? { status: "ditinjau", review_note: null } : { status: input.status, review_note: input.status === "ditolak" ? input.note?.trim() || null : null };
   const updated = await db().from("mw_wahana_submissions")
-    .update({ status: input.status, review_note: input.status === "ditolak" ? note : null })
-    .eq("id", input.submissionId).eq("status", "ditinjau").select("id");
+    .update(patch).eq("id", input.submissionId).eq("status", undo ? "sah" : "ditinjau").select("id");
   if (!must<{ id: string }>(updated).length) {
     const found = must<{ id: string }>(await db().from("mw_wahana_submissions").select("id").eq("id", input.submissionId).limit(1));
-    throw found.length ? new ServiceError(409, "Foto ini sudah ditinjau panitia lain.") : new ServiceError(404, "Foto ini sudah tidak ada.");
+    throw found.length ? new ServiceError(409, undo ? "Persetujuan foto ini sudah dibatalkan." : "Foto ini sudah ditinjau panitia lain.") : new ServiceError(404, "Foto ini sudah tidak ada.");
   }
   return wahanaControlView();
 }

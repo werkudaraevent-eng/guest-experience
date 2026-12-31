@@ -116,7 +116,7 @@ export function Moderation({ comments = NO_COMMENTS, ...props }: Omit<Moderation
       </Stack>}
 
     <Sheet open={asking === "sembunyikan" && subject !== null} onClose={() => setAsking(null)} locked={busy !== null} title={`Sembunyikan ${thing} ini?`}
-      subtitle={thing === "foto" ? "Pilih alasannya. Pengunggah diberi kabar, tanpa nama pelapor." : "Pilih alasannya. Komentar langsung hilang dari Momen."}>
+      subtitle={thing === "foto" ? "Pilih alasannya. Poinnya ikut ditarik. Pengunggah tidak dikirimi notifikasi." : "Pilih alasannya. Komentar langsung hilang dari Momen."}>
       {subject && <div className={css.reasons}>
         {reasons.map(reason => <Button key={reason} block variant="secondary" loading={hiding(reason)} disabled={busy !== null && !hiding(reason)} onClick={() => decide(subject, "sembunyikan", reason)}>{moderationReasonLabels[reason]}</Button>)}
         {writing
@@ -128,7 +128,7 @@ export function Moderation({ comments = NO_COMMENTS, ...props }: Omit<Moderation
       </div>}
     </Sheet>
     <Sheet open={asking === "hapus" && subject !== null} onClose={() => setAsking(null)} locked={busy !== null} title={`Hapus ${thing} ini?`}
-      subtitle={thing === "foto" ? "Foto hilang untuk semua dan tidak bisa dikembalikan. Pengunggah diberi kabar." : "Komentar tidak bisa ditampilkan lagi."}
+      subtitle={thing === "foto" ? "Foto hilang untuk semua dan tidak bisa dikembalikan. Pengunggah tidak dikirimi notifikasi." : "Komentar tidak bisa ditampilkan lagi."}
       footer={<>
         <Button block variant="danger" icon={<Trash2 />} loading={busy !== null} loadingLabel="Menghapus…" onClick={() => subject && decide(subject, "hapus")}>{`Hapus ${thing}`}</Button>
         <Button block variant="text" onClick={() => setAsking(null)} disabled={busy !== null}>Batal</Button>

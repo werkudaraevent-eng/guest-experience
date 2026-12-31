@@ -17,6 +17,7 @@ import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
+import { readAllPages } from "../../postgrest";
 import { mwWaiting, type DbError } from "../errors";
 import { readNewColumns, withNewColumns } from "../kolom-baru";
 import { allMissions } from "../misi/read";
@@ -88,7 +89,8 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     readKaraokeState("include_standings,bod_weight_pct"),
     readSessions(),
     client.from("mw_group_members").select("employee_id,group_id").limit(2000),
-    client.from("mw_point_entries").select("employee_id,points,mission_id").limit(50_000),
+    // A page holds 1,000 rows, whatever the limit asks for: the ledger is read page by page.
+    readAllPages<Row>((from, to) => client.from("mw_point_entries").select("employee_id,points,mission_id").order("id").range(from, to)),
   ]);
   // Misi kelompok points belong to the kelompok; WLM gets each member's even share (below).
   const sharedMissions = new Set((await allMissions()).data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));

@@ -251,7 +251,7 @@ export function OperasiAdmin({ preview = false, initial, award = null }: { previ
         <section className={css.wrap}>
           <div className={css.card}>
             <h2 className={css.cardTitle}>Foto yang dilaporkan dan disembunyikan</h2>
-            <p className={css.cardSub}>Foto dengan tiga laporan otomatis disembunyikan sampai diputuskan. Keputusan Anda tercatat atas nama akun WAM Anda, dan pengunggah diberi tahu.</p>
+            <p className={css.cardSub}>Foto dengan tiga laporan otomatis disembunyikan sampai diputuskan. Keputusan Anda tercatat atas nama akun WAM Anda. Pengunggah tidak dikirimi notifikasi, keterangannya ada di riwayat poin mereka.</p>
           </div>
           {photos.length === 0
             ? <Empty icon={<ImageOff size={26} aria-hidden />} title="Belum ada foto yang perlu ditinjau" body="Foto yang dilaporkan peserta muncul di sini." />

@@ -21,6 +21,8 @@ function chain(table: string) {
   query.then = (resolve: (value: unknown) => void) => {
     const error = state.errors[table] ?? null;
     if (write && !error) {
+      // As the database has it: one ledger row per kind and ref.
+      if (write.op === "insert" && write.values.ref && (state.rows[table] ?? []).some(row => row.kind === write!.values.kind && row.ref === write!.values.ref)) return Promise.resolve({ data: null, error: { code: "23505", message: "duplicate" } }).then(resolve);
       const all = state.rows[table] ??= [], hit = write.op === "insert" ? [write.values] : all.filter(row => tests.every(test => test(row)));
       if (write.op === "insert") all.push({ id: `baru${all.length}`, ...write.values });
       else if (write.op === "delete") state.rows[table] = all.filter(row => !hit.includes(row));
@@ -43,6 +45,7 @@ vi.mock("../momen/storage", () => ({ viewAddress: async (key: string, size: stri
 
 const { decidePemantau, loadPemantau, pemantauPerson, pemantauPhotos } = await import("./pemantau");
 const { pointTotals } = await import("../misi/read");
+const { pointHistory } = await import("../poin");
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const mission = (id: string, title: string, scope: string) => ({ id, title, scope, description: "", kind: "foto", points: 100, place_name: "", latitude: null, longitude: null, radius_m: null, session_id: null, credit: "panitia", review: false, opens_at: null, closes_at: null, sort: 1, active: true });
@@ -138,12 +141,12 @@ describe("pemantauPerson", () => {
 describe("decidePemantau", () => {
   const photo = { key: `foto:${uuid(1)}`, action: "sembunyikan", from: "tampil", reason: "tidak_pantas", note: "Contoh" } as const;
 
-  it("goes through the panitia's own step for an admin with an account, and tells the uploader", async () => {
+  it("goes through the panitia's own step for an admin with an account, without a notification", async () => {
     seen.actor = "p4";
     await decidePemantau(photo);
     expect(seen.rpc).toEqual([{ p_photo: uuid(1), p_action: "sembunyikan", p_from: "tampil", p_by: "p4", p_reason: "Tidak pantas · Contoh" }]);
     expect(seen.writes.filter(write => write.table !== "mw_point_entries")).toEqual([]);
-    expect(seen.notes).toHaveLength(1);
+    expect(seen.notes).toEqual([]);
   });
 
   it("lets the super admin hide a photo, logged as such", async () => {
@@ -153,7 +156,7 @@ describe("decidePemantau", () => {
       { table: "mw_photos", op: "update", values: { status: "disembunyikan", hidden_by: null, hidden_reason: "Super admin · Tidak pantas · Contoh" } },
       { table: "mw_moderation_log", op: "insert", values: { photo_id: uuid(1), owner_id: "p1", action: "sembunyikan", from_status: "tampil", acted_by: null } },
     ]);
-    expect(seen.notes).toMatchObject([{ to: { people: ["p1"] }, by: null }]);
+    expect(seen.notes).toEqual([]);
   });
 
   const pointsOf = async () => {
@@ -177,14 +180,16 @@ describe("decidePemantau", () => {
     expect(await pointsOf()).toEqual(before);
   });
 
-  it("deletes a post that is still shown for good: hidden first, then gone with its file and points, told once", async () => {
+  it("deletes a post that is still shown for good: hidden first, then gone with its file, and the history says so", async () => {
     Object.assign(state.rows.mw_photos[0], { file_key: "main-wam/momen/a.jpg", thumb_key: "main-wam/momen/b.jpg" });
     await decidePemantau({ ...photo, action: "hapus" });
     expect(state.rows.mw_photos).toEqual([]);
     expect(seen.removed).toEqual(["main-wam/momen/a.jpg", "main-wam/momen/b.jpg"]);
-    expect(state.rows.mw_point_entries.filter(row => String(row.ref).endsWith(uuid(1)))).toEqual([]);
+    expect(state.rows.mw_point_entries.filter(row => String(row.ref).startsWith("ditarik:")).map(row => [row.points, row.note])).toEqual([[-20, "Postingan dihapus panitia"], [-35, "Postingan dihapus panitia"]]);
+    expect((await pointsOf())).toMatchObject({ timeline: 0, bonus: 0, post: undefined });
+    expect((await pointHistory("p1")).rows.filter(row => row.withdrawn).map(row => [row.points, row.withdrawn])).toEqual([[-20, "dihapus"], [-35, "dihapus"]]);
     expect(state.rows.mw_moderation_log.map(row => [row.action, row.from_status])).toEqual([["sembunyikan", "tampil"], ["hapus", "disembunyikan"]]);
-    expect(seen.notes).toHaveLength(1);
+    expect(seen.notes).toEqual([]);
   });
 
   it("deletes for an admin with an account through the same two steps, and says it is hidden when the second fails", async () => {
@@ -193,6 +198,13 @@ describe("decidePemantau", () => {
     expect(seen.rpc.map(values => [values.p_action, values.p_from])).toEqual([["sembunyikan", "tampil"], ["hapus", "disembunyikan"]]);
     state.errors.hapus = { code: "23503", message: "restrict" };
     await expect(decidePemantau({ ...photo, action: "hapus" })).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Sudah disembunyikan, tetapi belum terhapus\. .*nominasi Awarding/) });
+  });
+
+  it("tells the uploader only that a photo hidden by reports is shown again", async () => {
+    state.rows.mw_photos[0].status = "ditinjau";
+    const { moderatePhotoBy } = await import("../panitia/moderation");
+    await moderatePhotoBy("p4", uuid(1), { action: "tampilkan", from: "ditinjau", reason: null, note: "" });
+    expect(seen.notes).toMatchObject([{ to: { people: ["p1"] }, body: "Fotomu tampil lagi di Momen." }]);
   });
 
   it("deletes a comment", async () => {

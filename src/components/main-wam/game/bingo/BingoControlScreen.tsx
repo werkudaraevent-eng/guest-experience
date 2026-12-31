@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleCheck, RotateCcw } from "lucide-react";
-import { ReasonSheet, ReviewCard, ReviewPhoto } from "@/components/main-wam/panitia/ReviewCard";
+import { CircleCheck } from "lucide-react";
+import { ApprovedCard, ReasonSheet, ReviewCard, UNDO_ASK } from "@/components/main-wam/panitia/ReviewCard";
 import cards from "@/components/main-wam/panitia/review.module.css";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
@@ -10,7 +10,7 @@ import { Banner, Button, ConfirmDialog, EmptyState, GroupBadge, List, ListRow, P
 import { BINGO_CLOSE_ASK, bingoDoorText, bingoGateInForce, bingoPhase, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
 import { clock } from "@/lib/main-wam/panitia/format";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
-import { FreeReviewCards, useFreeQueue } from "../foto-bebas/FreeReview";
+import { FreeApprovedCards, FreeReviewCards, useApprovedFree, useFreeQueue } from "../foto-bebas/FreeReview";
 import type { FreeQueue } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
 
@@ -21,6 +21,7 @@ type Tab = "cek" | "disetujui";
 export function BingoControlScreen({ initial, free: initialFree = null }: { initial: BingoReview; free?: FreeQueue | null }) {
   const free = useFreeQueue(initialFree);
   const [tab, setTab] = useState<Tab>("cek");
+  const freeApproved = useApprovedFree(free.venue, true);
   const [review, setReview] = useState<BingoReview>(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<BingoReviewItem | null>(null);
@@ -113,8 +114,8 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
             trailing={team.finishedAt !== null ? <Pill tone="success">Selesai{team.finishedAt && ` ${clock(team.finishedAt)}`}</Pill> : <Pill tone="neutral">{team.done} dari {team.total}</Pill>} /></li>)}
         </List>
       </section>}
-      <Segmented<Tab> label="Foto BNS Bingo Thriller" value={tab} onChange={setTab}
-        options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
+      <Segmented<Tab> label="Foto BNS Bingo Thriller" value={tab} onChange={next => { setTab(next); if (next === "disetujui") freeApproved.retry(); }}
+        options={[{ value: "cek", label: `Perlu dicek (${waiting.length + free.items.length})` }, { value: "disetujui", label: `Disetujui (${approved.length + (freeApproved.items?.length ?? 0)})` }]} />
 
       {tab === "cek" ? <div className={cards.list}>
         {!waiting.length && !free.items.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
@@ -125,18 +126,17 @@ export function BingoControlScreen({ initial, free: initialFree = null }: { init
         </ReviewCard>)}
         <FreeReviewCards {...free} />
       </div> : <div className={cards.list}>
-        {!approved.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Belum ada foto yang disetujui" /></section>}
-        {approved.map(item => <section key={item.id} className={cards.card} aria-label={`${item.group}, ${item.cell}`}>
-          <ReviewPhoto photo={item.photoUrl} alt={`Foto ${item.group} untuk ${item.cell}`} />
-          <div className={cards.words}><h2 className={cards.title}>{item.cell}</h2><p className={cards.team}>{item.group}</p></div>
-          <Button block variant="secondary" icon={<RotateCcw />} loading={busy === `${item.id}:batal`} disabled={!!busy && busy !== `${item.id}:batal`} onClick={() => setUndoing(item)}>Batalkan persetujuan</Button>
-        </section>)}
+        {!approved.length && freeApproved.items?.length === 0 && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Belum ada foto yang disetujui" /></section>}
+        {approved.map(item => <ApprovedCard key={item.id} photo={item.photoUrl} alt={`Foto ${item.group} untuk ${item.cell}`} title={item.cell} team={item.group}
+          busy={!!busy} undoing={busy === `${item.id}:batal`} onUndo={() => setUndoing(item)} />)}
+        {freeApproved.error && <Banner tone="error" action={{ label: "Coba lagi", onClick: freeApproved.retry }}>{freeApproved.error}</Banner>}
+        <FreeApprovedCards {...free} approved={freeApproved} />
       </div>}
     </ScreenContent>
     <ReasonSheet open={!!rejecting} subject={rejecting ? `${rejecting.group}, ${rejecting.cell}` : undefined} reasons={review.reasons} busy={!!busy} sending={sending}
       onClose={() => setRejecting(null)} onPick={reason => { if (rejecting) void decide(rejecting, "ulangi", reason); }} />
     <ConfirmDialog open={closing} {...BINGO_CLOSE_ASK} onCancel={() => setClosing(false)} onConfirm={() => void door("tutup")} />
-    <ConfirmDialog open={!!undoing} title="Batalkan persetujuan foto ini?" body={`Kotak "${undoing?.cell ?? ""}" milik ${undoing?.group ?? ""} hilang dari papannya, dan fotonya kembali ke Perlu dicek.`} confirmLabel="Batalkan persetujuan" cancelLabel="Tidak jadi"
+    <ConfirmDialog open={!!undoing} {...UNDO_ASK} body={`Kotak "${undoing?.cell ?? ""}" milik ${undoing?.group ?? ""} hilang dari papannya, dan fotonya kembali ke Perlu dicek.`}
       onCancel={() => setUndoing(null)} onConfirm={() => { if (undoing) void decide(undoing, "batal"); }} />
   </>;
 }
