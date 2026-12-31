@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminGrantSchema } from "@/lib/admin-access";
-import { deleteGrant, saveGrant } from "@/lib/server/admin-actor";
+import { removeAccess, saveAccess } from "@/lib/server/admin-access-save";
 import { requireSuperAdmin } from "@/lib/server/admin-session";
 import { ServiceError } from "@/lib/server/config";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
@@ -14,13 +14,14 @@ async function personId(context: Context): Promise<string> {
   return parsed.data;
 }
 
-/** PUT: give or change one person's admin access (super admin). */
+/** PUT: give or change one person's admin access; `booking` gives or takes Booking Ruangan (super admin). */
 export async function PUT(request: Request, context: Context) {
   return handle(async () => {
     await requireSuperAdmin();
     checkOrigin(request);
     const id = await personId(context);
-    return success(await saveGrant(id, validate(adminGrantSchema, await readJson(request, 40_000))), "Akses admin disimpan.");
+    const { booking, ...grant } = validate(adminGrantSchema.extend({ booking: z.boolean().optional() }), await readJson(request, 40_000));
+    return success(await saveAccess(id, grant, booking), "Akses admin disimpan.");
   });
 }
 
@@ -29,7 +30,7 @@ export async function DELETE(request: Request, context: Context) {
   return handle(async () => {
     await requireSuperAdmin();
     checkOrigin(request);
-    await deleteGrant(await personId(context));
+    await removeAccess(await personId(context));
     return success(null, "Akses admin dicabut.");
   });
 }

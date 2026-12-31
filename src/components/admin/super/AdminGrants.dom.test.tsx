@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdminGrants, findPeople, type GrantPersonView } from "./AdminGrants";
 
 const person = (id: string, name: string, nickname: string, department: string, patch: Partial<GrantPersonView> = {}): GrantPersonView =>
@@ -10,7 +10,7 @@ const people = [
   person("p3", "Shaira Kamila", "Rara", "", { category: "intern" }),
   person("p4", "Orang Tanpa Akun", "", "Accounting", { hasAccount: false }),
 ];
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("findPeople", () => {
   it("finds by name, nama panggilan, department or status, every word typed", () => {
@@ -74,5 +74,47 @@ describe("Admin Pra WAM and Admin WAM 2026 (20 Nov 2026): two boxes, given apart
     const wamEvent = screen.getByRole("checkbox", { name: /^WAM(?! 2026)/ }) as HTMLInputElement;
     expect(wamEvent.disabled).toBe(true);
     expect(screen.getByText(/WAM menunggu migrasi/).textContent).toContain("hanya super admin");
+  });
+});
+
+describe("Booking Ruangan (31 Dec 2026): Admin Booking given from Akses admin", () => {
+  const answer = (data: unknown) => {
+    const call = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ ok: true, message: "Akses admin disimpan.", data }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", call);
+    return call;
+  };
+  const show = (booking: string[] | null) => render(<AdminGrants migrated booking={booking} initial={[{ employeeId: "p1", apps: ["tv"], allEvents: false, eventIds: [] }]} people={people} events={[]} />);
+  const box = () => screen.getByRole("checkbox", { name: /^Booking Ruangan/ }) as HTMLInputElement;
+
+  it("lists who only manages Booking, and gives it to someone new without an admin grant", async () => {
+    const call = answer({ grant: null, booking: true });
+    show(["p2"]);
+    expect(within(screen.getByRole("row", { name: /Rahmad Setyo/ })).getByText("Booking Ruangan")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Tambah atau ubah admin"), { target: { value: "rara" } });
+    fireEvent.click(screen.getByRole("button", { name: /Shaira Kamila/ }));
+    fireEvent.click(box());
+    fireEvent.click(screen.getByRole("button", { name: "Simpan akses" }));
+    await waitFor(() => expect(within(screen.getByRole("row", { name: /Shaira Kamila/ })).getByText("Booking Ruangan")).toBeTruthy());
+    expect(JSON.parse(call.mock.calls[0][1].body as string)).toEqual({ apps: [], allEvents: false, eventIds: [], booking: true });
+  });
+  it("leaves Booking out of the request when it was not changed", async () => {
+    const call = answer({ grant: { employeeId: "p1", apps: [], allEvents: false, eventIds: [] }, booking: true });
+    show(["p1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ubah akses Dewi Lestari" }));
+    expect(box().checked).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /^TV kantor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan akses" }));
+    await waitFor(() => expect(call).toHaveBeenCalled());
+    expect(JSON.parse(call.mock.calls[0][1].body as string)).not.toHaveProperty("booking");
+  });
+  it("says Booking goes too when revoking, and waits when it could not be read", async () => {
+    const ask = vi.fn(() => false); vi.stubGlobal("confirm", ask); window.confirm = ask;
+    show(["p1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Cabut akses Dewi Lestari" }));
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining("mengelola Booking Ruangan"));
+    cleanup();
+    show(null);
+    fireEvent.click(screen.getByRole("button", { name: "Ubah akses Dewi Lestari" }));
+    expect(box().disabled).toBe(true);
   });
 });

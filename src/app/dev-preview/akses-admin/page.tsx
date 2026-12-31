@@ -49,7 +49,7 @@ export default async function DevAdminAccessPage({ searchParams }: { searchParam
       ]} />
     </> : <>
       <PageHeader title="Akses admin" subtitle="Siapa yang bisa masuk ke admin, dan apa yang bisa ia buka." />
-      <AdminGrants migrated
+      <AdminGrants migrated booking={[B, "3b6f3c1e-8a1d-4c4a-9f00-0d8e2b7a1c11"]}
         initial={[
           { employeeId: A, apps: ["acara", "wam", "tv"], allEvents: true, eventIds: [] },
           { employeeId: B, apps: ["acara"], allEvents: false, eventIds: [E1] },

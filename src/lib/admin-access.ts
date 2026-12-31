@@ -54,6 +54,12 @@ export const adminAppHints: Record<AdminApp, string> = {
   galeri: "Unggah foto (/admin/up) saja: album foto dan harapan dari lapangan, QR, Wishing Wall, sembunyikan kiriman, kirim ke TV, unduh foto asli. Cocok untuk tim dokumentasi atau panitia acara.",
   wam_acara: "Admin aplikasi acara WAM 2026: pengaturan, penguji, rundown, kamar, perjalanan, panduan, info acara, Awarding, Silent Meeting, Kuis live, dan Panitia WAM. Terpisah dari Admin Pra WAM.",
 };
+/**
+ * Booking Ruangan in Akses admin (31 Dec 2026). Not one of ADMIN_APPS: it is the Admin Booking role
+ * (pw_roles "ga"), the same one Kelola → Akses in the booking app gives.
+ */
+export const BOOKING_ACCESS_LABEL = "Booking Ruangan";
+export const BOOKING_ACCESS_HINT = "Kelola di aplikasi Booking Ruangan: lihat dan unduh Excel semua booking, ubah atau batalkan booking orang lain, atur ruangan dan akses. Sama dengan Admin Booking di Kelola → Akses. Tidak membuka Journey Admin.";
 /** Opens the WAM questionnaire: only with its own grant. */
 export const opensQuestionnaire = (apps: readonly AdminApp[]) => apps.includes("kuesioner");
 

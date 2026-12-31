@@ -11,7 +11,7 @@ export type AccessPerson = { employeeId: string; name: string; department: strin
 
 /**
  * Kelola → Akses: who manages Booking Ruangan. Admin Booking is given and taken here (or in Admin
- * WAM → Akun dan peran); Admin WAM always has it. Someone without a WAM account cannot sign in yet.
+ * WAM → Akun dan peran, or Super admin → Akses admin); Admin WAM always has it. Someone without a WAM account cannot sign in yet.
  */
 export function AccessAdmin({ people, meId }: { people: AccessPerson[]; meId: string }) {
   const router = useRouter();
