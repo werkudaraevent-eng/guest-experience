@@ -46,6 +46,7 @@ export function CarbonForm({ result, draft, onDraft, open: editable, storage, sa
   const t = useT();
   const { lang } = useLang();
   const titleId = useId();
+  const noteId = useId();
   const [sheet, setSheet] = useState(initialSheet);
   const [local, setLocal] = useState<OwnTrip>(draft.own ?? NEW_TRIP);
   const [sheetTried, setSheetTried] = useState(false);
@@ -64,11 +65,13 @@ export function CarbonForm({ result, draft, onDraft, open: editable, storage, sa
   return <form className={css.section} noValidate aria-labelledby={titleId} aria-busy={saving || undefined} onSubmit={event => { event.preventDefault(); if (editable && storage === "ok" && !saving && !problems.any) onSave(); }}>
     <div>
       <h2 id={titleId} className={css.sectionTitle}>{t("peserta.carbon.form.title")}</h2>
+      {/* The counts are one total for the whole WAM: a new save replaces it (owner, 1 Jan 2027: keep the total, say so). */}
+      {editable && <p id={noteId} className={css.formNote}>{t("peserta.carbon.form.totalNote")}</p>}
       {points !== null && editable && <KarbonPointHint points={points} />}
     </div>
     <List>
       {EXTRA.map(item => <CountRow key={item.key} icon={<SourceIcon of={item.source} icon={item.icon} />} label={t(`peserta.carbon.form.${item.label}`)} unit={t(`peserta.carbon.form.unit.${item.unit}`)} limit={CARBON_EXTRA_LIMIT[item.key]}
-        kg={kgText(result.tiles[item.tile], lang)} value={draft[item.key]} over={problems.extra[item.key]} disabled={!editable} onValue={value => onDraft({ ...draft, [item.key]: value })} />)}
+        kg={kgText(result.tiles[item.tile], lang)} value={draft[item.key]} over={problems.extra[item.key]} noteId={editable ? noteId : undefined} disabled={!editable} onValue={value => onDraft({ ...draft, [item.key]: value })} />)}
       {(editable || own) && <ListRow leading={<SourceIcon of="perjalanan" icon={own ? MODE_ICON[own.mode] : Car} />} title={t("peserta.carbon.form.ownTitle")}
         sub={own ? `${t("peserta.carbon.form.ownSummary", { from: own.from })} · ${tripKinds(result, lang)}` : t("peserta.carbon.form.ownHint")}
         value={own ? <b className={css.kg}>{kgText(result.tiles.perjalanan, lang)}</b> : undefined} {...(editable ? { onClick: openSheet, "aria-haspopup": "dialog" as const } : {})} />}
@@ -129,7 +132,7 @@ export function CarbonData({ result }: { result: PersonalCarbonResult }) {
 }
 
 /** One count: its name, its unit and kilograms, and minus, the number (it can be typed), plus; held, minus and plus keep counting. On a phone narrower than 390 the control stands under the words. */
-function CountRow({ icon, label, unit, limit, kg, value, over, disabled, onValue }: { icon: ReactNode; label: string; unit: string; limit: number; kg: string; value: string; over: boolean; disabled: boolean; onValue: (value: string) => void }) {
+function CountRow({ icon, label, unit, limit, kg, value, over, noteId, disabled, onValue }: { icon: ReactNode; label: string; unit: string; limit: number; kg: string; value: string; over: boolean; noteId?: string; disabled: boolean; onValue: (value: string) => void }) {
   const t = useT();
   const { lang } = useLang();
   const id = useId();
@@ -145,7 +148,7 @@ function CountRow({ icon, label, unit, limit, kg, value, over, disabled, onValue
     </span>
     <span className={css.stepper} data-disabled={disabled || undefined} data-error={over || undefined}>
       <button type="button" aria-label={t("peserta.carbon.form.less", { what: label })} disabled={disabled || count <= 0} {...less}><Minus aria-hidden /></button>
-      <input id={id} type="number" inputMode="decimal" min={0} max={limit} placeholder="0" disabled={disabled} value={value} aria-invalid={over || undefined} aria-describedby={`${over ? `${id}-salah ` : ""}${id}-kg`} onChange={event => onValue(event.target.value)} />
+      <input id={id} type="number" inputMode="decimal" min={0} max={limit} placeholder="0" disabled={disabled} value={value} aria-invalid={over || undefined} aria-describedby={`${over ? `${id}-salah ` : ""}${id}-kg${noteId ? ` ${noteId}` : ""}`} onChange={event => onValue(event.target.value)} />
       <button type="button" aria-label={t("peserta.carbon.form.more", { what: label })} disabled={disabled || count >= limit} {...more}><Plus aria-hidden /></button>
     </span>
     {over && <span id={`${id}-salah`} className={css.countError}>{t("peserta.carbon.form.max", { n: number(lang, limit), unit })}</span>}

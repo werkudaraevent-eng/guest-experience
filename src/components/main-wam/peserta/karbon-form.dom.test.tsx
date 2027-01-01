@@ -66,6 +66,19 @@ describe("Jejak karbon: kalkulator", () => {
     expect(document.querySelector("[data-point-hint]")).toBeNull();
   });
 
+  it("says the counts are a total for the whole WAM, and that plus adds to it; gone once answers are closed", () => {
+    const text = "Total selama WAM. Nambah? Ketuk +";
+    const { unmount } = render(<CarbonScreen model={model({ answer: { ...sampleCarbonAnswer, phoneCharges: 2 } })} />);
+    const note = within(screen.getByRole("form", { name: "Kamu isi" })).getByText(text);
+    expect(field("Isi daya HP").value).toBe("2");
+    expect(field("Isi daya HP").getAttribute("aria-describedby")!.split(" ")).toContain(note.id);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah Isi daya HP" }));
+    expect(field("Isi daya HP").value).toBe("3");
+    unmount();
+    render(<CarbonScreen model={{ ...model(), open: false }} />);
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
   it("each thing in one place: what the person fills in (with Simpan under it), then what the event's data filled in", () => {
     const { container } = render(<CarbonScreen model={model()} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Kamu isi", "Dari data acara"]);
