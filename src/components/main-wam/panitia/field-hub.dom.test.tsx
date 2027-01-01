@@ -30,7 +30,7 @@ describe("Lapangan", () => {
     expect(menu).toEqual(["Games on Board", "Vote", "Karaoke", "BNS Bingo", "Time Bank Race", "2Foto misi, 2 menunggu", "Gelanggang Nusantara", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
     expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 menunggu$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
     expect(screen.getByRole("link", { name: /^Games on Board: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
-    for (const name of ["Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();
+    for (const name of ["Klasemen", "Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.queryByText(/Dibuka Dimas/)).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
   });
@@ -69,9 +69,16 @@ describe("Monitoring", () => {
   it("adds who opened the game, the panitia's own tools and the ranking switch", () => {
     draw({ view: "monitoring", attention: fieldAttention, rankingOpen: false });
     expect(screen.getByText("Dibuka Dimas, jam 10.10")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Klasemen" }).getAttribute("href")).toBe("/wam2026/klasemen");
     expect(screen.getByRole("link", { name: /Pengumuman/ }).getAttribute("href")).toBe(mainWamPath.announce);
     expect(screen.getByRole("link", { name: "Lihat live" }).getAttribute("href")).toBe(mainWamPath.liveManage);
     expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
+  });
+
+  it("has no Klasemen for an intern on Panitia WAM, whom that page sends away", () => {
+    draw({ view: "monitoring", standings: false });
+    expect(screen.queryByRole("link", { name: "Klasemen" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Kelompok" })).toBeTruthy();
   });
 
   it("says when the opener was not recorded (before the migration)", () => {

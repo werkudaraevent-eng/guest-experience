@@ -1,6 +1,7 @@
 import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { KeepScreen } from "@/components/main-wam/shell";
 import { fieldViewOf } from "@/lib/main-wam/access";
+import { isNavigator } from "@/lib/main-wam/navigator";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -24,7 +25,7 @@ export default async function FieldPage() {
     monitoring ? missionSettings().catch(() => null) : null,
   ]);
   return <KeepScreen>
-    <FieldHub view={monitoring ? "monitoring" : "lapangan"} initial={board} missions={context.settings.modules.misi} attendance={context.settings.modules.absen}
+    <FieldHub view={monitoring ? "monitoring" : "lapangan"} initial={board} missions={context.settings.modules.misi} attendance={context.settings.modules.absen} standings={!isNavigator(context.viewer)}
       // The reports are already counted under Perlu dicek.
       attention={home?.attention.filter(item => item.key !== "laporan")} rankingOpen={monitoring ? missions?.leaderboardOpen ?? false : undefined} />
   </KeepScreen>;
