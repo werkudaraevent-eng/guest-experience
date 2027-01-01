@@ -498,6 +498,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.carbon.cat.unit.hp": "kWh per charge",
   "peserta.carbon.cat.refs": "Sources",
   "peserta.carbon.form.title": "You fill in",
+  "peserta.carbon.form.totalNote": "Total for the whole WAM. More? Tap +",
   "peserta.carbon.guideButton": "Guide",
   "peserta.carbon.form.less": "Less: {what}",
   "peserta.carbon.form.more": "More: {what}",
