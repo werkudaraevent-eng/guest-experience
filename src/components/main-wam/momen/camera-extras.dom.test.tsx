@@ -57,6 +57,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  Blob.prototype.arrayBuffer ??= async () => new ArrayBuffer(1); // jsdom has none
   URL.createObjectURL = () => "blob:foto";
   URL.revokeObjectURL = () => undefined;
 });

@@ -1272,6 +1272,12 @@ Pemilik: "foto kamera jangan di miror dan mereka bisa zoom dan flash juga". Berl
 - **Flash**, bawaannya mati: kamera belakang menyalakan lampu 0,6 detik sebelum foto diambil lalu mematikannya; kamera depan memakai layar putih. HP yang tidak mengizinkan lampu dari peramban mendapat pesan saat tombolnya diketuk.
 - **Jebakan**: tiap `applyConstraints` menggantikan yang sebelumnya, jadi zoom dan lampu selalu dikirim bersama. Kemampuan kamera baru dibaca saat videonya berjalan (`onPlaying`).
 
+## Pratinjau foto yang dipilih dari HP (1 Jan 2027)
+
+- Foto dari galeri atau kamera bawaan HP disalin ke memori begitu dipilih (`readPickedPhoto`, `lib/main-wam/momen/heic.ts`), lalu HEIC dikenali dari **isinya**, bukan hanya nama atau jenisnya: sebagian HP memberi foto HEIC bernama `.jpg`, dan Chrome Android tidak bisa menampilkannya. Yang HEIC diubah ke JPEG sebelum pratinjau.
+- Foto yang tetap tidak bisa ditampilkan keluar dari layar "Posting baru" dengan alasannya (`onBroken`), tidak lagi berupa gambar rusak.
+- `decodeFile` memakai pengenalan yang sama, jadi berlaku juga untuk foto Bingo, Wahana, dan foto kelompok.
+
 ## Meja Award Night: satu meja satu kelompok (28 Des 2026)
 
 - Keputusan pemilik: 6 meja, satu kelompok per meja, BOD duduk bersama kelompoknya. Denah: 3 meja di atas dan 3 di bawah, urut nomor kelompok. Menggantikan meja isi 4 sampai 5 dengan meja BOD di depan (24 Des).

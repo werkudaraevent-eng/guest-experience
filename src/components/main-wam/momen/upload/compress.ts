@@ -4,7 +4,7 @@ import { applyFilterToPixels, cssFilter, DEFAULT_CAMERA_TONE, toneTint, type Cam
 import { drawTemplate, loadTemplateAssets } from "@/lib/main-wam/momen/camera-template-draw";
 import { DEFAULT_SIGN, templateLayout, type SignId } from "@/lib/main-wam/momen/camera-templates";
 import { MAX_LARGE_BYTES } from "@/lib/main-wam/momen/filters";
-import { convertHeicToJpeg, isHeicFile } from "@/lib/main-wam/momen/heic";
+import { convertHeicToJpeg, isHeicContent } from "@/lib/main-wam/momen/heic";
 import { sourceProblem } from "@/lib/pra-wam/photo";
 
 /*
@@ -32,7 +32,7 @@ export async function decodeFile(file: File): Promise<Picture> {
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
     let target = file;
-    if (isHeicFile(file)) {
+    if (await isHeicContent(file)) {
       try {
         target = await convertHeicToJpeg(file, 0.92);
         const bitmap = await createImageBitmap(target, { imageOrientation: "from-image" });
