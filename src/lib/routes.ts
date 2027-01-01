@@ -1053,6 +1053,8 @@ export const mainWamAdminPath = {
   specials: `${MAIN_WAM_ADMIN}/kiriman`,
   /** Meja Award Night (24 Dec 2026): round tables, who sits where, moves, and Bagikan otomatis. */
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
+  /** Tempat dan hotel (31 Dec 2026): the venues' texts and photos in Agenda and Sekitar hotel, and the hotel's own page. */
+  venues: `${MAIN_WAM_ADMIN}/tempat`,
   /** Menu makan (28 Dec 2026): show or hide the meal vote, until when, and who picked what. */
   meals: `${MAIN_WAM_ADMIN}/makan`,
   /** AI Lab (30 Dec 2026): the files each kelompok handed in, and when uploads open and close. */
@@ -1217,6 +1219,12 @@ export const mainWamAdminApi = {
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
+  /** POST {venue} → the board: a new venue, hidden unless `published`. */
+  venues: `${MAIN_WAM_ADMIN_API}/tempat`,
+  /** PUT {version, venue} → the board: one venue's texts, photos, sections and whether it shows. */
+  venue: (id: string) => `${MAIN_WAM_ADMIN_API}/tempat/${enc(id)}`,
+  /** POST form {file} → {key, src, width, height}: a photo for a venue. */
+  venuePhoto: `${MAIN_WAM_ADMIN_API}/tempat/foto`,
   /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
   meals: `${MAIN_WAM_ADMIN_API}/makan`,
   /** AI Lab. GET: the files of every kelompok; PATCH {open, close} | {now: "buka"|"tutup"}: when uploads are open. */
