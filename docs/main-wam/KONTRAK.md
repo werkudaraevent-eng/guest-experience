@@ -1333,6 +1333,10 @@ Pemilik: "bisakah kita kirim notif dengan ada pilihan bisa menyebut nama nya mas
   penguji, Panitia WAM, kelompok, tema, kata versi jadwal, hitungan Klasemen di aplikasi, dan (1 detik) Karaoke di HP.
 - Hanya untuk yang sama bagi semua orang dan hanya untuk ditampilkan. Yang menyimpan, layar Admin, dan kunci skor membaca
   langsung (`readMainWamSettingsNow`, `liveStandings`). Penulis memanggil `clear()`; server lain menyusul paling lama 5 detik.
+- **Klasemen di Beranda dan Misi** (31 Des 2026) memakai `cardStandings`: hitungan bersama yang umurnya paling lama 30 detik
+  (`sharedRead(...).within(ms)`), juga yang dibuat halaman Klasemen. Sesudah peringkat dibuka, kedua layar itu menghitung ulang belasan
+  tabel hampir di setiap kunjungan. Halaman Klasemen, BOD, Moxy, dan rekap tetap `groupStandings` (5 detik). Kunci skor selalu dibaca
+  langsung, jadi skor yang dikunci tampil seketika.
 - Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
   prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
 

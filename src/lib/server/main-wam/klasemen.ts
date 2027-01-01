@@ -182,6 +182,21 @@ export const detailedStandings = cache(async (): Promise<DetailedStanding[]> => 
   return lock ? lockedStandings(lock.snapshot.groups) : sharedStandings();
 });
 
+const plain = ({ id, number, name, members, scores }: DetailedStanding): GroupStanding => ({ id, number, name, members, scores });
+
 /** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
 export const groupStandings = cache(async (): Promise<GroupStanding[]> =>
-  (await detailedStandings()).map(({ id, number, name, members, scores }) => ({ id, number, name, members, scores })));
+  (await detailedStandings()).map(plain));
+
+/** How old the count may be on Beranda and Misi, which only show a card or a place of it. */
+export const CARD_STANDINGS_MS = 30_000;
+
+/**
+ * groupStandings for the card on Beranda and the kelompok's place on Misi (31 Des 2026): the two busiest screens made the whole
+ * count again on almost every visit. They take any count of the last 30 seconds, also one the Klasemen's page made; the lock is
+ * still read each time. Not for the Klasemen's page, the TV or anything that saves.
+ */
+export const cardStandings = cache(async (): Promise<GroupStanding[]> => {
+  const { lock } = await awardState();
+  return (lock ? await lockedStandings(lock.snapshot.groups) : await sharedStandings.within(CARD_STANDINGS_MS)).map(plain);
+});
