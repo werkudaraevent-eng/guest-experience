@@ -621,6 +621,8 @@ export const mainWamPath = {
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
   /** Gelanggang Nusantara (owner, 29 Dec 2026; first WAM Olympics): the live scores, the medal table and who won each sport, opened from Detail sesi. */
   olympicsResults: `${MAIN_WAM_PATH}/olympics`,
+  /** Klasemen WAM: the ranking of the kelompok. A peserta once the ranking switch is on; BOD and Panitia WAM always. Opened from Saya, Beranda and Monitoring. */
+  standings: `${MAIN_WAM_PATH}/klasemen`,
   /** The Pasar Loop (owner, 29 Dec 2026): the guide and the kelompok's worksheet, opened from Detail sesi. */
   pasar: `${MAIN_WAM_PATH}/pasar`,
   /** AI Lab (owner, 30 Dec 2026): a short description and the kelompok's files, opened from Detail sesi. */
