@@ -13,7 +13,7 @@ import { moduleOn } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
-import { groupStandings } from "@/lib/server/main-wam/klasemen";
+import { cardStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -56,7 +56,7 @@ export default async function HomePage() {
     loadHome(context, now),
     readLang(),
     misiRead,
-    misiRead.then(cfg => (!navigator && cfg?.leaderboardOpen ? groupStandings() : [])).catch(() => []),
+    misiRead.then(cfg => (!navigator && cfg?.leaderboardOpen ? cardStandings() : [])).catch(() => []),
     // Kiriman spesial (23 Dec 2026): the room's welcome card, the Undangan Award Night or Wrapped until opened (a due scheduled one goes out first).
     mySpecialCards(context.viewer.id, now).catch(() => []),
     // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.

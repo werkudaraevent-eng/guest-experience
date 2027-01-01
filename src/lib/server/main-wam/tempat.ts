@@ -12,10 +12,10 @@ import { mwFail, mwMissing } from "./errors";
  * from the database, the venue is left out. Shapes and rules: src/lib/main-wam/tempat.ts.
  */
 
-const COLUMNS = "id,name,address,map_place_id,aliases,about,reason,facts,photos,sections";
+export const VENUE_COLUMNS = "id,name,address,map_place_id,aliases,about,reason,facts,photos,sections";
 
 async function readRows(): Promise<VenueRow[]> {
-  const { data, error } = await createPrivilegedClient().from("mw_venues").select(COLUMNS).eq("published", true).order("sort", { ascending: true }).limit(100);
+  const { data, error } = await createPrivilegedClient().from("mw_venues").select(VENUE_COLUMNS).eq("published", true).order("sort", { ascending: true }).limit(100);
   if (error) { if (mwMissing(error)) return []; mwFail(error, TEMPAT_MIGRATION); }
   return (data ?? []).flatMap(row => {
     const read = venueRowSchema.safeParse(row);
@@ -26,12 +26,14 @@ async function readRows(): Promise<VenueRow[]> {
 }
 
 const shownRows = sharedRead(readRows);
+/** After a change in Admin. */
+export const clearVenues = () => shownRows.clear();
 
 const HOUR = 3600;
 /** One address per photo for six hours, so a phone keeps the photo it already has; the address itself lives twice as long. */
 const signed = new Map<string, { url: string; until: number }>();
 
-async function photoUrl(key: string): Promise<string | null> {
+export async function venuePhotoUrl(key: string): Promise<string | null> {
   if (key.startsWith("/")) return key;
   if (!isR2Configured()) return null;
   const now = Date.now(), kept = signed.get(key);
@@ -44,7 +46,7 @@ async function photoUrl(key: string): Promise<string | null> {
 /** A photo whose time (`from`) has not come, or whose address cannot be made, is left out. */
 const shownPhotos = async (photos: VenueRow["photos"]): Promise<VenuePhoto[]> => (await Promise.all(photos.map(async ({ key, from, ...photo }) => {
   if (from && Date.parse(from) > Date.now()) return [];
-  const src = await photoUrl(key).catch(() => null);
+  const src = await venuePhotoUrl(key).catch(() => null);
   return src ? [{ src, ...photo }] : [];
 }))).flat();
 

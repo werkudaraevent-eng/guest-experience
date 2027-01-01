@@ -58,7 +58,7 @@ function VenueSheet({ venue, photos, open, onClose, onLost }: { venue: Venue; ph
         <h3 className={css.head}>{t("tempat.facts")}</h3>
         <dl className={css.facts}>
           {venue.address && <div><dt>{t("tempat.address")}</dt><dd>{venue.address}</dd></div>}
-          {venue.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+          {venue.facts.map((fact, index) => <div key={index}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
         </dl>
       </section>}
       {venue.guide && <Button block variant="tonal" icon={<Hotel />} href={mainWamPath.hotel}>{t("hotel.open")}</Button>}

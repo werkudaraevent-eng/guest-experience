@@ -186,8 +186,8 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
 
 /** A kelompok's place by Misi points: 1 + the kelompok with more (ties share a place). Imported late: klasemen reads this file. */
 async function groupPlaceOf(groupId: string): Promise<{ rank: number; of: number } | null> {
-  const { groupStandings } = await import("../klasemen");
-  const groups = await groupStandings();
+  const { cardStandings } = await import("../klasemen");
+  const groups = await cardStandings();
   const mine = groups.find(group => group.id === groupId);
   if (!mine) return null;
   return { rank: 1 + groups.filter(group => group.scores.misi > mine.scores.misi).length, of: groups.length };

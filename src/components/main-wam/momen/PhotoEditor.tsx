@@ -37,7 +37,7 @@ export type EditorResult = { /** One look per photo, in the order of `photos`. *
 export type EditorGeo = { mode: ShareMode; toggle: () => void; explaining?: boolean; proceed?: () => void; later?: () => void };
 type Panel = "sign" | "filter";
 
-export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onAskChange, keep, onKeepChange, canKeep, geo, sending, demo, pointHint, onSend, onRetake }: {
+export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onAskChange, keep, onKeepChange, canKeep, geo, sending, demo, pointHint, onSend, onBroken, onRetake }: {
   /** The photos ready to look at (the plain pictures). */
   photos: readonly EditorPhoto[];
   /** How many more are still being made (a skeleton each; Kirim waits). */
@@ -64,6 +64,8 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
   /** Preview only: a state to look at. */
   demo?: { tags?: string[]; cur?: number; all?: boolean; query?: string; looks?: Look[]; panel?: Panel };
   onSend: (result: EditorResult) => void;
+  /** A photo the browser cannot draw. */
+  onBroken?: (id: string) => void;
   /** Ulangi (also the back arrow, Esc and the phone's Back button): back to the camera, these photos dropped. */
   onRetake: () => void;
 }) {
@@ -130,7 +132,7 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
                 {photo
                   ? <>
                     {/* eslint-disable-next-line @next/next/no-img-element -- the plain picture just made on this phone (object URL) or a sample */}
-                    <img className={css.picture} src={photo.url} alt={total > 1 ? t("momen.edit.photoN", { n: at + 1 }) : t("momen.edit.photo")} style={{ filter: cssFilter(tone) }} />
+                    <img className={css.picture} src={photo.url} alt={total > 1 ? t("momen.edit.photoN", { n: at + 1 }) : t("momen.edit.photo")} style={{ filter: cssFilter(tone) }} onError={() => onBroken?.(photo.id)} />
                     {toneTint(tone) && <span className={css.matte} style={{ background: toneTint(tone) ?? undefined }} aria-hidden />}
                     <TemplateOverlay sign={sign} lang={lang} taken={taken} className={css.overlay} />
                   </>
@@ -142,7 +144,7 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
           {total > 1 && <div className={css.thumbs} role="group" aria-label={t("momen.edit.thumbs")}>
             {items.map((item, index) => <button key={item.id} ref={index === at ? thumbs : undefined} type="button" className={css.thumb} aria-pressed={index === at} aria-label={t("momen.edit.thumb", { n: index + 1 })} onClick={() => setCur(index)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture on this phone */}
-              <img src={item.url} alt="" style={{ filter: cssFilter(item.tone) }} />
+              <img src={item.url} alt="" style={{ filter: cssFilter(item.tone) }} onError={() => onBroken?.(item.id)} />
             </button>)}
             {Array.from({ length: pending }, (_, index) => <span key={`wait-${index}`} className={css.thumbWait} aria-hidden />)}
           </div>}

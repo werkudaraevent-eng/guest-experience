@@ -499,6 +499,7 @@ export const idPeserta = {
   "peserta.carbon.cat.unit.hp": "kWh per kali",
   "peserta.carbon.cat.refs": "Sumber",
   "peserta.carbon.form.title": "Kamu isi",
+  "peserta.carbon.form.totalNote": "Total selama WAM. Nambah? Ketuk +",
   "peserta.carbon.guideButton": "Panduan",
   "peserta.carbon.form.less": "Kurangi {what}",
   "peserta.carbon.form.more": "Tambah {what}",

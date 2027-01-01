@@ -30,7 +30,9 @@ const SITE = "https://journey.test";
 const NOBODY = "00000000-0000-4000-8000-999999999999";
 const drink = { slug: "cafe-latte", temperature: "panas", sugar: "Normal", ice: "Normal" };
 const KEY = "dddddddd-dddd-4ddd-8ddd-000000000001";
-const manual = { kind: "klaim", employeeId: PEOPLE.rina, date: "2026-11-20", time: "09:30", ...drink, key: KEY };
+// Yesterday in WIB: a fixed date goes past the limit of Catat manual (the start of last month) as the months pass.
+const yesterday = new Date(Date.now() + (7 - 24) * 3_600_000).toISOString().slice(0, 10);
+const manual = { kind: "klaim", employeeId: PEOPLE.rina, date: yesterday, time: "09:30", ...drink, key: KEY };
 const span = "dari=2026-11-01&sampai=2026-11-30";
 const ALL = { suhu: true, gula: true, es: true }, NONE = { suhu: false, gula: false, es: false };
 /** Pengaturan → Opsi minuman, changed from the defaults: claims are asked their sugar. */

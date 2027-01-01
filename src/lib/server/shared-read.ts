@@ -13,7 +13,8 @@
 
 import { createHash } from "node:crypto";
 
-export type SharedRead<T> = { (): Promise<T>; clear(): void };
+/** `within(ms)` takes the same shared answer up to another age, for a screen that may lag a little more (or less) than the rest. */
+export type SharedRead<T> = { (): Promise<T>; within(ms: number): Promise<T>; clear(): void };
 
 /** How long the gate's shared facts are kept: a switch in Admin reaches every phone within this. */
 export const SHARED_READ_MS = 5_000;
@@ -22,9 +23,9 @@ const all = new Set<() => void>();
 
 export function sharedRead<T>(read: () => Promise<T>, ms: number = SHARED_READ_MS): SharedRead<T> {
   let entry: { at: number; answer: Promise<T> } | null = null;
-  const get = () => {
+  const within = (maxAge: number) => {
     const age = entry ? Date.now() - entry.at : Infinity;
-    if (entry && age >= 0 && age < ms) return entry.answer;
+    if (entry && age >= 0 && age < maxAge) return entry.answer;
     const mine = { at: Date.now(), answer: read() };
     entry = mine;
     mine.answer.catch(() => { if (entry === mine) entry = null; });
@@ -32,7 +33,7 @@ export function sharedRead<T>(read: () => Promise<T>, ms: number = SHARED_READ_M
   };
   const clear = () => { entry = null; };
   all.add(clear);
-  return Object.assign(get, { clear });
+  return Object.assign(() => within(ms), { within, clear });
 }
 
 /** For tests: every test starts with nothing kept (vitest.shared-read.ts). */
