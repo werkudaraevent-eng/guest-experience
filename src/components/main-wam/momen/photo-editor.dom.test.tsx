@@ -65,6 +65,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  Blob.prototype.arrayBuffer ??= async () => new ArrayBuffer(1); // jsdom has none
   URL.createObjectURL = () => "blob:foto";
   URL.revokeObjectURL = () => undefined;
 });
@@ -97,6 +98,34 @@ const showSign = () => fireEvent.click(within(within(editor()).getByRole("radiog
 const signs = () => within(editor()).getByRole("radiogroup", { name: "Sign foto" });
 const tones = () => within(editor()).getByRole("radiogroup", { name: "Filter foto" });
 const names = (group: HTMLElement) => within(group).getAllByRole("radio").map(radio => radio.querySelector("[class*='_tileName_']")!.textContent);
+
+describe("a photo that cannot be shown", () => {
+  const SAID = "Format foto ini belum bisa dibaca di HP ini. Pilih foto lain.";
+  it("closes the editor with the reason instead of a broken picture", async () => {
+    await mount({ ask: false });
+    await pick(1);
+    await waitFor(() => expect(frame()).toBeTruthy());
+    await act(async () => { fireEvent.error(frame()); });
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
+    expect(screen.getByText(SAID)).toBeTruthy();
+  });
+  it("among several, only that one leaves", async () => {
+    await mount({ ask: false });
+    await pick(3);
+    await waitFor(() => expect(control("Kirim · 3 foto")).toBeTruthy());
+    await act(async () => { fireEvent.error(frame()); });
+    expect(control("Kirim · 2 foto")).toBeTruthy();
+    expect(screen.getByText(SAID)).toBeTruthy();
+  });
+  it("a file the phone does not let the browser read is left out, with the reason", async () => {
+    await mount({ ask: false });
+    const gone = file("cloud.jpg");
+    gone.arrayBuffer = () => Promise.reject(new DOMException("gone", "NotReadableError"));
+    await act(async () => { fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file][multiple]")!, { target: { files: [gone] } }); });
+    await waitFor(() => expect(screen.getByText("Foto ini belum bisa dibaca. Coba lagi.")).toBeTruthy());
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
+  });
+});
 
 describe("the points note", () => {
   it("says under the status what a post earns, and after a post that earned them, when they come back", async () => {

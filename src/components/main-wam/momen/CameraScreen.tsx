@@ -14,7 +14,7 @@ import { stopOf, zoomLabel } from "@/lib/main-wam/momen/camera-zoom";
 import type { CameraToneId } from "@/lib/main-wam/momen/camera-filters";
 import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
-import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
+import { readPickedPhoto } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
 import { CARD_TEXT_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
 import { DEFAULT_TEXT_CARD_FONT, DEFAULT_TEXT_CARD_PRESET, renderTextCardFile, TEXT_CARD_FONTS, TEXT_CARD_PRESETS, textCardFont, textCardPreset, type TextCardFontId, type TextCardPresetId } from "@/lib/main-wam/momen/text-card";
@@ -302,6 +302,16 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     if (problem) toast.show({ text: problem, tone: "error" });
   }
 
+  /** The browser cannot draw this photo: it leaves the editor with the reason, instead of a broken picture that cannot be sent either. */
+  function dropShot(id: string) {
+    const current = editRef.current;
+    const broken = current?.photos.find(shot => shot.id === id);
+    if (!current || !broken || current.sending) return;
+    const photos = current.photos.filter(shot => shot !== broken);
+    if (photos.length || current.pending) { URL.revokeObjectURL(broken.url); put({ ...current, photos }); } else dismiss("kamera");
+    toast.show({ text: t("srv.momen.unreadableFormat"), tone: "error" });
+  }
+
   /** Kirim: the original is kept on the phone (from this tap), then each photo gets its look drawn, is made ready (4:5, three sizes) and queued with the people chosen; then back to the Timeline. */
   async function sendEdit(result: EditorResult) {
     const session = editRef.current;
@@ -366,8 +376,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     try {
       const problem = sourceProblem(source);
       if (problem) { toast.show({ text: problem, tone: "error" }); setSendingInstan(false); return; }
-      const file = isHeicFile(source) ? await ensureDisplayableFile(source) : source;
-      const prepared = await prepareInTurn(async () => prepareMomenPhoto(await decodeFile(file)));
+      const prepared = await prepareInTurn(async () => prepareMomenPhoto(await decodeFile(await readPickedPhoto(source))));
       const [besar, kecil, ubin] = await Promise.all([prepared.besar.arrayBuffer(), prepared.kecil.arrayBuffer(), prepared.ubin.arrayBuffer()]);
       const at = nowMs();
       const server = at + clockOffset.current;
@@ -504,16 +513,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const problems = files.map(file => sourceProblem(file));
     const good = files.filter((_, index) => !problems[index]);
     const firstProblem = problems.find(Boolean) ?? null;
-    if (!good.some(isHeicFile)) {
-      addShots(key, good, files.length - good.length, firstProblem);
-      return;
-    }
     void (async () => {
       const ready: File[] = [];
       let failed = files.length - good.length;
       let err = firstProblem;
       for (const file of good) {
-        try { ready.push(await ensureDisplayableFile(file)); }
+        try { ready.push(await readPickedPhoto(file)); }
         catch {
           failed += 1;
           err ??= t("momen.cam.unreadable");
@@ -718,7 +723,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}
       demo={demo?.editor ? { tags: demo.editor.tags, query: demo.editor.query, cur: demo.editor.cur, all: demo.editor.all, looks: demo.editor.looks, panel: demo.editor.panel } : undefined}
       pointHint={asNavigator ? <NavigatorPhotoHint /> : points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} bonusNextAt={points.bonusNextAt} now={now} /> : undefined}
-      onSend={sendEdit} onRetake={() => dismiss("kamera")} />}
+      onSend={sendEdit} onBroken={demo ? undefined : dropShot} onRetake={() => dismiss("kamera")} />}
     <Sheet open={sheet === "galeri"} onClose={() => setSheet(null)} title={t("momen.gallery")} history={live !== "menyala"}>
       <EmptyState size="s" icon={ImageIcon} title={t("momen.cam.noAccess")} headingLevel={3}
         action={<Button icon={Settings} onClick={() => setSheet("cara")}>{t("momen.cam.openSettings")}</Button>} />
