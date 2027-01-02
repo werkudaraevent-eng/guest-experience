@@ -3,7 +3,7 @@ import { demoPicture } from "@/lib/main-wam/momen/viewer";
 import { sampleSessionIds, sampleSessions, sampleSettings } from "@/lib/main-wam/sample";
 import type { UploadItem } from "@/components/main-wam/fotografer/upload/engine";
 import type { PortalAlbumCount, PortalState } from "@/lib/server/main-wam/fotografer/portal";
-import { albumChoices, dayKey, sessionKey } from "./album";
+import { albumChoices, dayKey, sessionKey, TEAM_ID, TEAM_NAME } from "./album";
 import { downloadName } from "./schema";
 import type { AlbumSummary, PhotographerPhotoItem } from "./types";
 
@@ -30,6 +30,12 @@ export const sampleAlbums: AlbumSummary[] = [
   { id: uid(1, 6), key: "umum", kind: "umum", title: "Umum", day: null, sortAt: null, photos: 12, photographer: samplePhotographers.rina, cover: demoPicture(20) },
 ];
 
+/** The team's albums beside them: a session the photographers were at too, and Umum. */
+export const sampleTeamAlbums: AlbumSummary[] = [
+  { id: uid(1, 7), key: sessionKey(sampleSessionIds.pemaparan), kind: "sesi", title: "Pemaparan departemen", day: D2, sortAt: `${D2}T01:00:00.000Z`, photos: 29, photographer: person(TEAM_ID, TEAM_NAME, null), cover: demoPicture(8) },
+  { id: uid(1, 8), key: "umum", kind: "umum", title: "Umum", day: null, sortAt: null, photos: 9, photographer: person(TEAM_ID, TEAM_NAME, null), cover: demoPicture(17) },
+];
+
 /** `n` photos of an album, newest capture first, landscape and portrait in turn (the demo pictures stand in for both). */
 export function samplePhotos(album: AlbumSummary, n: number, from = 0): PhotographerPhotoItem[] {
   return Array.from({ length: n }, (_, index) => {
@@ -49,7 +55,7 @@ export function samplePhotos(album: AlbumSummary, n: number, from = 0): Photogra
 
 /** The demo of Galeri → Fotografer with the first album's page ready. */
 export const sampleAlbumPages = (): Record<string, { items: PhotographerPhotoItem[]; next?: string | null; total?: number }> => Object.fromEntries(
-  sampleAlbums.map(album => [album.id, { items: samplePhotos(album, Math.min(album.photos, 18)), next: album.photos > 18 ? "f~2027-01-05T02:00:00.000Z~00000000-0000-4000-8f02-000000000001" : null, total: album.photos }]),
+  [...sampleAlbums, ...sampleTeamAlbums].map(album => [album.id, { items: samplePhotos(album, Math.min(album.photos, 18)), next: album.photos > 18 ? "f~2027-01-05T02:00:00.000Z~00000000-0000-4000-8f02-000000000001" : null, total: album.photos }]),
 );
 
 /** What the portal page opens with for the sample photographer. */

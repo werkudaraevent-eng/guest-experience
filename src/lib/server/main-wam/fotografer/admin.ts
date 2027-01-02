@@ -1,4 +1,6 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import { TEAM_ID } from "@/lib/main-wam/fotografer/album";
 import { PHOTO_PAGE } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, encodePhotoCursor, photographerStatus, type PhotographerInput } from "@/lib/main-wam/fotografer/schema";
 import type { AlbumKind, PhotographerPhotoItem, PhotographerStatus } from "@/lib/main-wam/fotografer/types";
@@ -7,16 +9,16 @@ import { ServiceError } from "../../config";
 import { photoItems } from "./items";
 import { fileAddress, removePhotoFiles, storageReady } from "./storage";
 import {
-  albumById, albumsOf, albumStats, countPhotos, deleteAlbum, deletePhotographer, insertPhotographer, listPhotographers, listPhotoRows, photoById, photographerById, replaceLink, revokeLink,
+  albumById, albumsOf, albumStats, countPhotos, deleteAlbum, deletePhotographer, insertPhotographer, isCurrentLink, listPhotographers, listPhotoRows, photoById, photographerById, replaceLink, revokeLink,
   setAlbumHidden, setPhotoHidden, softDeletePhoto, updatePhotographer, type AlbumRow, type PhotographerRow, type PhotoRow,
 } from "./store";
-import { newLink } from "./token";
+import { linkFor, newLink } from "./token";
 
 /*
  * Admin WAM 2026 → Fotografer: make a photographer and their upload link, see counts per album, hide, show or delete single
  * photos and whole albums. The caller (a route handler) already passed requireApiAdmin(). Deleting a photo or an album is
- * soft (the row stays so a repeated upload does not bring it back) and its files are removed from storage. The link is shown
- * once, when it is made or replaced: only its hash is kept.
+ * soft (the row stays so a repeated upload does not bring it back) and its files are removed from storage. A link can
+ * be copied again at any time (currentLink): it is worked out anew from the server's secret, never stored (token.ts).
  */
 
 export type AdminAlbum = { id: string; key: string; kind: AlbumKind; title: string; day: string | null; photos: number; hidden: number; hiddenAt: string | null };
@@ -51,10 +53,17 @@ export async function adminFotografer(now = new Date()): Promise<AdminFotografer
 /** The address a photographer opens, as the admin copies it (origin of the request + /wam2026/fotografer/<link>). */
 export const linkAddress = (origin: string, link: string) => `${origin}${photographerPortalPath(link)}`;
 
-/** A new photographer with a new link; the link comes back once. */
+function madeLink(id: string, madeAt: string): string {
+  const link = linkFor(id, madeAt);
+  if (!link) throw new ServiceError(503, "Tautan belum bisa dibuat. Hubungi tim CoE.");
+  return link;
+}
+
+/** A new photographer with a new link. */
 export async function createPhotographer(input: PhotographerInput, actor: string, origin: string): Promise<{ id: string; link: string; address: string }> {
-  const link = newLink();
-  const row = await insertPhotographer({ name: input.name, studio: input.studio, expiresAt: input.expiresAt, link, createdBy: actor });
+  const id = randomUUID(), madeAt = new Date().toISOString();
+  const link = madeLink(id, madeAt);
+  const row = await insertPhotographer({ id, name: input.name, studio: input.studio, expiresAt: input.expiresAt, link, madeAt, createdBy: actor });
   return { id: row.id, link, address: linkAddress(origin, link) };
 }
 
@@ -62,14 +71,30 @@ export async function changePhotographer(id: string, input: PhotographerInput): 
   if (!(await updatePhotographer(id, { name: input.name, studio: input.studio, expiresAt: input.expiresAt }))) throw notFound();
 }
 
+/** The link a photographer has now, to copy again. One that is revoked or expired is not handed out, nor one made before links could be worked out again. */
+export async function currentLink(id: string, origin: string, now = new Date()): Promise<{ link: string; address: string }> {
+  const photographer = id === TEAM_ID ? null : await photographerById(id);
+  if (!photographer) throw notFound();
+  if (photographerStatus(photographer, now) !== "aktif") throw new ServiceError(409, "Tautan ini sudah tidak berlaku. Buat tautan baru.");
+  const link = linkFor(id, photographer.tokenMadeAt);
+  if (!link || !(await isCurrentLink(id, link))) throw new ServiceError(409, "Tautan lama ini tidak bisa disalin lagi, tetapi masih berlaku. Buat tautan baru supaya bisa disalin kapan saja.");
+  return { link, address: linkAddress(origin, link) };
+}
+
+/** The team's uploads on again after "Hentikan unggahan". Its entry keeps a link nobody has: the team comes in by signing in. */
+export async function reopenTeam(): Promise<void> {
+  if (!(await replaceLink(TEAM_ID, newLink(), new Date().toISOString()))) throw notFound("Tim WAM");
+}
+
 /** A new link: the old one stops at once, and a revoked or expired photographer works again (the expiry is kept unless a new one is given). */
 export async function newLinkFor(id: string, origin: string, expiresAt?: string | null, now = new Date()): Promise<{ link: string; address: string }> {
-  const photographer = await photographerById(id);
+  const photographer = id === TEAM_ID ? null : await photographerById(id);
   if (!photographer) throw notFound();
   // A new link for an expired photographer would be dead on arrival: with no new expiry given, the passed one is cleared.
   const expiry = expiresAt !== undefined ? expiresAt : photographer.expiresAt && Date.parse(photographer.expiresAt) <= now.getTime() ? null : undefined;
-  const link = newLink();
-  if (!(await replaceLink(id, link, expiry))) throw notFound();
+  const madeAt = now.toISOString();
+  const link = madeLink(id, madeAt);
+  if (!(await replaceLink(id, link, madeAt, expiry))) throw notFound();
   return { link, address: linkAddress(origin, link) };
 }
 

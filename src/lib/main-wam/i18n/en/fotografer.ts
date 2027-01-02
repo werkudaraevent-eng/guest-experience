@@ -1,13 +1,17 @@
 import type { idFotografer } from "../id/fotografer";
 
 export const enFotografer: Record<keyof typeof idFotografer, string> = {
-  "fotografer.gal.tab": "Event",
+  "fotografer.gal.tab": "Photographer",
+  "fotografer.gal.tabTeam": "WAM team",
   "fotografer.gal.list": "Choose an album",
   "fotografer.gal.all": "All",
   "fotografer.gal.photosN": "{n, plural, one {# photo} other {# photos}}",
   "fotografer.gal.by": "By {names}",
-  "fotografer.gal.empty": "No event photos yet",
-  "fotografer.gal.emptyBody": "Photos from the event's photographers and the WAM team show up here as soon as they are uploaded.",
+  "fotografer.gal.byTeam": "By the committee and interns",
+  "fotografer.gal.empty": "No photographer photos yet",
+  "fotografer.gal.emptyBody": "Photos from the event's photographers show up here as soon as they are uploaded.",
+  "fotografer.gal.emptyTeam": "No WAM team photos yet",
+  "fotografer.gal.emptyTeamBody": "Photos from the committee and the interns show up here as soon as they are uploaded.",
   "fotografer.gal.waiting": "The event's photos can be viewed once the system is updated.",
   "fotografer.gal.offlineTitle": "Photos did not load",
   "fotografer.gal.offlineBody": "Check your connection, then try again.",

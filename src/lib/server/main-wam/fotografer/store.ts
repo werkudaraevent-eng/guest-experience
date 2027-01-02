@@ -66,15 +66,22 @@ export async function photographerById(id: string): Promise<PhotographerRow | nu
   return data ? photographerOf(data as Raw) : null;
 }
 
+/** Whether this is the photographer's link now (by its hash, which never leaves this file). */
+export async function isCurrentLink(id: string, link: string): Promise<boolean> {
+  const { data, error } = await db().from("mw_photographers").select("token_hash").eq("id", id).maybeSingle();
+  if (error) return fail(error);
+  return !!data && sameHash(String((data as Raw).token_hash), hashLink(link));
+}
+
 export async function listPhotographers(): Promise<{ data: PhotographerRow[]; migrated: boolean }> {
   const { data, error } = await db().from("mw_photographers").select(PHOTOGRAPHER_COLUMNS).order("created_at", { ascending: false }).limit(500);
   if (error) { if (mwMissing(error)) return { data: [], migrated: false }; fail(error); }
   return { data: ((data ?? []) as Raw[]).map(photographerOf), migrated: true };
 }
 
-export async function insertPhotographer(input: { name: string; studio: string | null; expiresAt: string | null; link: string; createdBy: string }): Promise<PhotographerRow> {
+export async function insertPhotographer(input: { id: string; name: string; studio: string | null; expiresAt: string | null; link: string; madeAt: string; createdBy: string }): Promise<PhotographerRow> {
   const { data, error } = await db().from("mw_photographers").insert({
-    name: input.name, studio: input.studio, expires_at: input.expiresAt, token_hash: hashLink(input.link), token_hint: linkHint(input.link), created_by: input.createdBy.slice(0, 120),
+    id: input.id, name: input.name, studio: input.studio, expires_at: input.expiresAt, token_hash: hashLink(input.link), token_hint: linkHint(input.link), token_made_at: input.madeAt, created_by: input.createdBy.slice(0, 120),
   }).select(PHOTOGRAPHER_COLUMNS).single();
   if (error) return fail(error);
   return photographerOf(data as Raw);
@@ -105,8 +112,8 @@ export async function ensureTeamEntry(id: string, name: string): Promise<Photogr
 }
 
 /** A new link for a photographer: the old one stops at once, and a revoked or expired state is cleared. */
-export async function replaceLink(id: string, link: string, expiresAt?: string | null): Promise<boolean> {
-  const row: Raw = { token_hash: hashLink(link), token_hint: linkHint(link), token_made_at: new Date().toISOString(), revoked_at: null, updated_at: new Date().toISOString() };
+export async function replaceLink(id: string, link: string, madeAt: string, expiresAt?: string | null): Promise<boolean> {
+  const row: Raw = { token_hash: hashLink(link), token_hint: linkHint(link), token_made_at: madeAt, revoked_at: null, updated_at: new Date().toISOString() };
   if (expiresAt !== undefined) row.expires_at = expiresAt;
   const { data, error } = await db().from("mw_photographers").update(row).eq("id", id).select("id");
   if (error) return fail(error);

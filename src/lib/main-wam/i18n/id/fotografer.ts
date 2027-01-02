@@ -1,13 +1,17 @@
 /* Fotografer: the portal for photographers from outside, the Galeri tab and the texts of its server answers. Keys `fotografer.*`, `srv.fotografer.*`. */
 export const idFotografer = {
-  /* Galeri, tab Acara */
-  "fotografer.gal.tab": "Acara",
+  /* Galeri, tabs Fotografer and Tim WAM */
+  "fotografer.gal.tab": "Fotografer",
+  "fotografer.gal.tabTeam": "Tim WAM",
   "fotografer.gal.list": "Pilih album",
   "fotografer.gal.all": "Semua",
   "fotografer.gal.photosN": "{n} foto",
   "fotografer.gal.by": "Oleh {names}",
-  "fotografer.gal.empty": "Belum ada foto acara",
-  "fotografer.gal.emptyBody": "Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.",
+  "fotografer.gal.byTeam": "Oleh panitia dan intern",
+  "fotografer.gal.empty": "Belum ada foto fotografer",
+  "fotografer.gal.emptyBody": "Foto dari fotografer acara muncul di sini begitu diunggah.",
+  "fotografer.gal.emptyTeam": "Belum ada foto Tim WAM",
+  "fotografer.gal.emptyTeamBody": "Foto dari panitia dan intern muncul di sini begitu diunggah.",
   "fotografer.gal.waiting": "Foto acara bisa dilihat setelah sistem diperbarui.",
   "fotografer.gal.offlineTitle": "Foto belum termuat",
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",

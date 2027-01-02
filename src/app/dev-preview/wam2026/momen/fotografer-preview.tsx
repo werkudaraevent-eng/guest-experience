@@ -5,7 +5,7 @@ import { Portal } from "@/components/main-wam/fotografer/Portal";
 import { LangProvider } from "@/components/main-wam/i18n";
 import { Gallery } from "@/components/main-wam/momen/Gallery";
 import { MainWamTheme } from "@/components/main-wam/theme";
-import { sampleAlbumPages, sampleAlbums, sampleOwnCounts, sampleOwnPhotos, samplePortalState, sampleQueue } from "@/lib/main-wam/fotografer/sample";
+import { sampleAlbumPages, sampleAlbums, sampleOwnCounts, sampleOwnPhotos, samplePortalState, sampleQueue, sampleTeamAlbums } from "@/lib/main-wam/fotografer/sample";
 import { t, type Lang } from "@/lib/main-wam/i18n";
 import { sampleGalleryMine, sampleTagged } from "@/lib/main-wam/momen/sample";
 import { DemoGallery } from "./unduh-demo";
@@ -20,7 +20,7 @@ import { mainWamPath } from "@/lib/routes";
  */
 
 export const FOTOGRAFER_LAYAR = [
-  "F01", "F01-album", "F01-album-banyak", "F01-album-kosong", "F01-kosong", "F01-memuat", "F01-offline", "F01-menunggu",
+  "F01", "F01-album", "F01-album-banyak", "F01-album-kosong", "F01-kosong", "F01-memuat", "F01-offline", "F01-menunggu", "F01-tim", "F01-tim-kosong",
   ...UNDUH_STATES.map(state => `F01-${state}`),
   "F02", "F02-antrean", "F02-banyak", "F02-gagal", "F02-selesai", "F02-kosong", "F02-memuat", "F02-gagal-muat", "F02-unggah", "F02-tidak-berlaku", "F02-tanpa-penyimpanan",
 ] as const;
@@ -54,7 +54,11 @@ export function fotograferPreview(layar: string, lang: Lang, mode: string | unde
       case "F01-memuat": return gallery({ status: "memuat" });
       case "F01-offline": return gallery({ status: "offline" });
       case "F01-menunggu": return gallery({ status: "menunggu" });
-      default: return gallery({ status: "ok", albums: sampleAlbums, pages });
+      case "F01-tim":
+      case "F01-tim-kosong": return <DevFrame path={mainWamPath.gallery("tim")} waktu="pemaparan" lang={lang}>
+        <Gallery {...galleryProps({ status: "ok", albums: layar === "F01-tim" ? [...sampleAlbums, ...sampleTeamAlbums] : sampleAlbums, pages })} tab="tim" />
+      </DevFrame>;
+      default: return gallery({ status: "ok", albums: [...sampleAlbums, ...sampleTeamAlbums], pages });
     }
   }
 

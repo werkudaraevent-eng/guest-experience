@@ -119,9 +119,9 @@ export async function stackScreen(
 }
 
 export type GalleryScreenData = {
-  /** The tab it opens on (?tab=ditandai, ?tab=fotografer). */
-  tab: "fotoku" | "ditandai" | "fotografer";
-  /** Tab Acara: the album open in the address (?album=<id>). */
+  /** The tab it opens on (?tab=ditandai, ?tab=fotografer, ?tab=tim). */
+  tab: "fotoku" | "ditandai" | "fotografer" | "tim";
+  /** Tabs Fotografer and Tim WAM: the album open in the address (?album=<id>). */
   album: string | null;
   /** Fotoku: the person's own photos (any status), the first page. */
   own: { items: FeedPhoto[]; next: string | null; total: number; migrated: boolean };
@@ -138,8 +138,8 @@ export type GalleryScreenData = {
 export async function galleryScreen(context: MainWamContext, search: Search, now = new Date()): Promise<GalleryScreenData> {
   const { settings } = context;
   const rawTab = Array.isArray(search.tab) ? search.tab[0] : search.tab;
-  const tab = rawTab === "ditandai" || rawTab === "fotografer" ? rawTab : "fotoku";
-  const album = tab === "fotografer" ? parsePhotoId(search.album) : null;
+  const tab = rawTab === "ditandai" || rawTab === "fotografer" || rawTab === "tim" ? rawTab : "fotoku";
+  const album = tab === "fotografer" || tab === "tim" ? parsePhotoId(search.album) : null;
   const [own, tagged, sessions] = await Promise.all([
     listFeed(context, { view: "saya", session: null, mode: "semua", limit: GALLERY_PAGE }),
     // Never a reason to lose the Galeri: a trouble reading the tags is an empty Ditandai.

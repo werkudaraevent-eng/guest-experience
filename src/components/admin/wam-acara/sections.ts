@@ -48,7 +48,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "karbon", label: "Jejak karbon", group: "Untuk peserta", href: mainWamAdminPath.carbon, icon: Leaf, summary: "Total emisi acara, tiap perjalanan, dan berapa peserta sudah mengisi." },
   { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, BNS Bingo Thriller, dan Jatim Park Time Bank Race. Juga pemakaian AI dan perkiraan biayanya." },
   { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Awarding Night, WAM Wrapped, dan tugas Navigator WAM." },
-  { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
+  { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Foto acara di Galeri aplikasi: fotografer dari luar dengan tautan unggahnya, dan Tim WAM (panitia dan intern)." },
   { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },
 ];
 

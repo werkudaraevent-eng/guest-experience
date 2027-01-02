@@ -8,6 +8,7 @@ import { adminRequest } from "@/components/admin/shared/api";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { MessageLine, useRun, type Message } from "@/components/admin/wam-acara/isi/fields";
 import { adminWhen } from "@/lib/main-wam/modul/admin";
+import { sourceOf } from "@/lib/main-wam/fotografer/album";
 import { photographerStatusTone, photographerStatusWords } from "@/lib/main-wam/fotografer/admin-words";
 import { mainWamAdminApi } from "@/lib/routes";
 import type { AdminAlbum, AdminPhotoItem, AdminPhotoPage, AdminPhotographer } from "@/lib/server/main-wam/fotografer/admin";
@@ -32,6 +33,7 @@ export function PhotographerDetail({ initial, crumbs }: { initial: PhotographerD
   const [loading, setLoading] = useState(false);
   const { busy, run } = useRun(setMessage);
   const [confirm, confirmDialog] = useConfirm();
+  const team = sourceOf(photographer.id) === "tim";
 
   const filterOf = (value: string) => (value === "semua" ? undefined : value);
   async function refresh(next = album) {
@@ -62,7 +64,7 @@ export function PhotographerDetail({ initial, crumbs }: { initial: PhotographerD
 
   async function toggleAlbum(item: AdminAlbum) {
     const hide = !item.hiddenAt;
-    if (hide && !(await confirm({ title: `Sembunyikan album ${item.title}?`, body: "Semua foto di album ini hilang dari Galeri aplikasi. Fotografer tetap melihatnya, dan album bisa ditampilkan lagi kapan saja.", confirmLabel: "Sembunyikan album" }))) return;
+    if (hide && !(await confirm({ title: `Sembunyikan album ${item.title}?`, body: `Semua foto di album ini hilang dari Galeri aplikasi. ${team ? "Pengunggahnya" : "Fotografer"} tetap melihatnya, dan album bisa ditampilkan lagi kapan saja.`, confirmLabel: "Sembunyikan album" }))) return;
     await run(`album-${item.id}`, async () => { const result = await adminRequest(mainWamAdminApi.photographerAlbum(item.id), { method: "PATCH", body: JSON.stringify({ hidden: hide }) }); await refresh(); return result.message; });
   }
   async function deleteAlbum(item: AdminAlbum) {
@@ -91,9 +93,10 @@ export function PhotographerDetail({ initial, crumbs }: { initial: PhotographerD
 
   const chips = [{ value: "semua", label: "Semua album", count: photographer.photos }, ...photographer.albums.map(item => ({ value: item.id, label: item.title, count: item.photos + item.hidden }))];
   return <div className={css.page}>
-    <PageHeader crumbs={crumbs} title={photographer.name} subtitle={[photographer.studio, `${photographer.photos.toLocaleString("id-ID")} foto`].filter(Boolean).join(" · ")} />
+    <PageHeader crumbs={crumbs} title={photographer.name} subtitle={[team ? "Panitia dan intern" : photographer.studio, `${photographer.photos.toLocaleString("id-ID")} foto`].filter(Boolean).join(" · ")} />
     <div className={css.chips}>
-      <Pill tone={photographerStatusTone[photographer.status]}>Tautan {photographerStatusWords[photographer.status].toLowerCase()}</Pill>
+      {team ? <Pill tone={photographer.revokedAt ? "neutral" : "ok"}>{photographer.revokedAt ? "Unggahan dihentikan" : "Unggahan dibuka"}</Pill>
+        : <Pill tone={photographerStatusTone[photographer.status]}>Tautan {photographerStatusWords[photographer.status].toLowerCase()}</Pill>}
       {photographer.hiddenPhotos > 0 && <Pill tone="warn">{photographer.hiddenPhotos.toLocaleString("id-ID")} foto disembunyikan</Pill>}
     </div>
     <MessageLine message={message} />
@@ -112,7 +115,7 @@ export function PhotographerDetail({ initial, crumbs }: { initial: PhotographerD
             <button type="button" className={`${css.textButton} ${css.dangerButton}`} disabled={busy !== null} onClick={() => void deleteAlbum(item)}><Trash2 size={16} aria-hidden />Hapus album</button>
           </div>
         </li>)}
-      </ul> : <div className={css.empty}><Images size={24} aria-hidden /><h3>Belum ada foto</h3><p>Album dibuat otomatis saat fotografer mengunggah ke sesi, hari, atau Umum.</p></div>}
+      </ul> : <div className={css.empty}><Images size={24} aria-hidden /><h3>Belum ada foto</h3><p>Album dibuat otomatis saat foto pertama diunggah.</p></div>}
     </section>
 
     {photographer.albums.length > 0 && <section aria-labelledby="fg-photos" className={css.page}>
@@ -120,7 +123,7 @@ export function PhotographerDetail({ initial, crumbs }: { initial: PhotographerD
       {photographer.albums.length > 1 && <FilterChips label="Saring menurut album" chips={chips} value={album} onChange={value => void choose(value)} />}
       {loading && !page.items.length && <ul className={own.photos} aria-hidden>{Array.from({ length: 8 }, (_, index) => <li key={index} className={own.skeleton} />)}</ul>}
       {!loading && !page.items.length && <Notice tone="info">Tidak ada foto di pilihan ini.</Notice>}
-      {page.items.length > 0 && <ul className={own.photos} aria-label="Foto fotografer">
+      {page.items.length > 0 && <ul className={own.photos} aria-label={team ? "Foto Tim WAM" : "Foto fotografer"}>
         {page.items.map(item => <li key={item.id} className={own.photo}>
           <a className={`${own.photoFrame} ${item.hidden ? own.photoHidden : ""}`} href={mainWamAdminApi.photographerPhotoFile(item.id, "besar")} target="_blank" rel="noopener noreferrer" aria-label={`Buka foto ${timeOf(item.takenAt)} di tab baru`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server */}
