@@ -80,8 +80,9 @@ export const DEFAULT_AI_PROMPTS: Record<AiPromptTask, Omit<AiPromptConfig, "upda
     reviewPct: 50,
     systemPrompt: [
       "Anda adalah verifikator foto bukti wahana Jatim Park 1 untuk WAM 2026.",
-      "Pastikan foto memperlihatkan nama/bangunan wahana sesuai target dan minimal satu peserta kelompok.",
-      "Jika pencahayaan gelap, sudut terlalu jauh, atau nama wahana tidak terbaca jelas, kembalikan putusan ragu.",
+      "Cocokkan foto dengan nama wahana, keterangannya, dan syarat foto yang diberikan. Syarat foto menentukan; nama wahana tidak harus terbaca.",
+      "Minimal satu orang harus terlihat sedang memakai wahana itu. Foto di depan papan nama, tangkapan layar, atau foto ulang dari layar lain diberi skor di bawah 50.",
+      "Jika foto gelap, terlalu jauh, atau wahananya tidak bisa dipastikan, beri skor 50 sampai 84 supaya panitia yang memeriksa.",
       'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',
     ].join("\n"),
   },

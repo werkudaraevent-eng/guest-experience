@@ -5,7 +5,8 @@ import type { MainWamContext } from "./gate";
  * Wahana Jatim Park 1 on the server against an in-memory database and a stand-in storage: a slot is held 45 minutes
  * and one at a time, a kelompok's slots per ride and a person's 3 rides are kept (a late claim in a race gives its
  * slot back), an expired or rejected use frees its place; a ride photo needs the rider's live slot, is kept as
- * "ditinjau" with the sender as photographer and frees the slot; the panitia make it "sah" or "ditolak" once,
+ * "ditinjau" with the sender as photographer, then the AI makes it "sah", "ditolak" (the rider keeps the slot to
+ * try again) or leaves it to the panitia, who make it "sah" or "ditolak" once,
  * and the kelompok's points count each "sah" ride once. Names are invented.
  */
 
@@ -18,6 +19,9 @@ const state = vi.hoisted(() => ({
   afterSlotInsert: null as null | (() => void),
   sessions: [] as Row[],
   nextId: 1,
+  /** What the AI answers about a ride photo, and what it was asked. */
+  ai: { ok: false } as Record<string, unknown>,
+  asked: [] as Record<string, unknown>[],
 }));
 
 function builder(table: string) {
@@ -69,6 +73,7 @@ vi.mock("../r2", () => ({
   presignUpload: async () => "https://r2.example/up",
   verifyUpload: async () => state.kind,
 }));
+vi.mock("../ai/assistant", () => ({ askAssistant: async (input: Record<string, unknown>) => { state.asked.push(input); return state.ai; } }));
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "s".repeat(40) }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
 vi.mock("./read", () => ({ shownSessions: async () => ({ data: state.sessions, migrated: true }) }));
@@ -107,7 +112,7 @@ const slots = () => state.tables.mw_wahana_slots;
 const liveSlotsOf = (employee: string) => slots().filter(row => row.employee_id === employee && !row.released_at);
 
 beforeEach(() => {
-  state.sessions = []; state.removed = []; state.kind = "jpeg"; state.afterSlotInsert = null; state.nextId = 1;
+  state.sessions = []; state.removed = []; state.kind = "jpeg"; state.afterSlotInsert = null; state.nextId = 1; state.ai = { ok: false }; state.asked = [];
   state.tables = {
     mw_wahana_rides: [ride(RIDE, 220), ride(RIDE_B, 150), ride(RIDE_C, 100), ride(RIDE_D, 300, { image_key: "main-wam/game/ride/x.jpg" }), ride(RIDE_OFF, 100, { active: false })],
     mw_wahana_slots: [],
@@ -274,6 +279,43 @@ describe("sending a ride photo", () => {
     expect(view.submissions[0]).toMatchObject({ rideId: RIDE, riderName: "Bestari", status: "ditinjau" });
     // The ride still counts the rider's use: their slot is free, the kelompok's place is not.
     expect(view.rides.find(r => r.id === RIDE)?.slotsTaken).toBe(1);
+  });
+
+  const verdict = (putusan: string, skor: number, alasan: string[] = []) => ({ ok: true, text: JSON.stringify({ putusan, skor, alasan }) });
+
+  it("is made sah at once when the AI is sure, judged by the ride's own photo rule", async () => {
+    slots().push(slot(BES, RIDE, 10));
+    state.ai = verdict("lolos", 93);
+    const view = await wahana.confirmWahanaPhoto(context(), RIDE, await ticket(), NOW + MIN);
+    expect(view.sent).toEqual({ status: "sah", note: "" });
+    expect(state.tables.mw_wahana_submissions[0]).toMatchObject({ status: "sah", review_note: "Disahkan otomatis oleh AI (skor 93)." });
+    expect(liveSlotsOf(BES)).toHaveLength(0);
+    expect(String(state.asked[0].prompt)).toContain("Syarat foto: Foto dari luar pagar");
+    expect(String(state.asked[0].prompt)).not.toContain("Bestari");
+    // The score is the panitia's business, not the sender's.
+    expect(view.submissions[0]).toMatchObject({ status: "sah", note: "" });
+  });
+
+  it("is refused with the reason when the AI sees it is not the ride; the rider keeps the slot and sends again", async () => {
+    slots().push(slot(BES, RIDE, 10));
+    state.ai = verdict("gagal", 12, ["Hanya papan nama yang terlihat."]);
+    const view = await wahana.confirmWahanaPhoto(context(), RIDE, await ticket(), NOW + MIN);
+    expect(view.sent).toEqual({ status: "ditolak", note: "Hanya papan nama yang terlihat." });
+    expect(liveSlotsOf(BES)).toHaveLength(1);
+    state.ai = verdict("lolos", 90);
+    expect((await wahana.confirmWahanaPhoto(context(), RIDE, await ticket(), NOW + 2 * MIN)).sent.status).toBe("sah");
+  });
+
+  it("waits for the panitia when the AI doubts or does not answer: they read why, the sender does not", async () => {
+    slots().push(slot(BES, RIDE, 10), slot(CAN, RIDE, 10));
+    state.ai = verdict("ragu", 66, ["Foto terlalu gelap."]);
+    const view = await wahana.confirmWahanaPhoto(context(), RIDE, await ticket(), NOW + MIN);
+    expect(view.sent).toEqual({ status: "ditinjau", note: "" });
+    expect(view.submissions[0].note).toBe("");
+    state.ai = { ok: false };
+    expect((await wahana.confirmWahanaPhoto(context(), RIDE, await ticket(CAN), NOW + MIN)).sent.status).toBe("ditinjau");
+    const queue = (await wahana.wahanaControlView()).queue;
+    expect(queue.map(item => item.note)).toEqual(["AI ragu: Foto terlalu gelap.", expect.stringContaining("AI ragu: ")]);
   });
 
   it("refuses a second photo of the same rider on the same ride", async () => {

@@ -3,11 +3,13 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   bestStatus, isLiveSlot, isWahanaPhotoKeyOf, personRides, rideUsers, sampleWahanaControlView, sampleWahanaView,
   WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, WAHANA_TIERS, wahanaClosed, wahanaPhotoKey,
-  type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaQueueItem, type WahanaSlotRow,
+  type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaQueueItem, type WahanaSent, type WahanaSlotRow,
   type WahanaStatus, type WahanaSubmissionRow, type WahanaTierName, type WahanaView,
 } from "@/lib/main-wam/wahana";
 import { triesGame } from "@/lib/main-wam/latihan";
+import { doubtNote, type VerifierResult } from "@/lib/main-wam/misi/verify";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
+import { askAssistant } from "../ai/assistant";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -15,13 +17,15 @@ import { wahanaHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
+import { AI_PHOTO_TIMEOUT_MS, loadAiPrompt, parseVerdictJson, PHOTO_TEXT_IS_DATA } from "./misi/ai-verifier";
 import { mainWamPeople } from "./people";
 
 /*
  * Wahana Jatim Park 1 on the server (rules in src/lib/main-wam/wahana.ts). The participant's screen reads the rides,
  * their kelompok's slots and photos; a member claims a slot (POST wahana/{ride}/slot) and sends a ride photo in two
  * steps like the Foto kelompok: the server names a key under main-wam/wahana/<group>/ and signs its size, the
- * browser puts the JPEG into private storage, the server checks its first bytes and keeps it as "ditinjau". The
+ * browser puts the JPEG into private storage, the server checks its first bytes and keeps it as "ditinjau"; then
+ * the AI looks (owner, 2 Jan 2027, as in Bingo): sure is "sah", clearly wrong is "ditolak", a doubt waits. The
  * panitia's screen reads the photos waiting and makes them "sah" or "ditolak" (the columns the Klasemen reads),
  * and switches a ride off and on. A slot over the limit is taken back right after it is written (two members
  * claiming the last slot at once: the later claim loses), so no function in the database is needed.
@@ -142,7 +146,7 @@ export async function wahanaView(context: MainWamContext, now = Date.now()): Pro
     rides: await Promise.all(shown.map(async ride => rideView(ride, await imageUrl(ride.image_key), play.slots, play.submissions, me, nameOf, now))),
     submissions: play.submissions.map(row => ({
       id: row.id, rideId: row.ride_id, rideName: rideName.get(row.ride_id) ?? "Wahana", riderName: name(row.employee_id),
-      status: statusOf(row.status), note: row.review_note ?? "", at: row.created_at,
+      status: statusOf(row.status), note: row.status === "ditolak" ? row.review_note ?? "" : "", at: row.created_at,
     })),
   };
 }
@@ -247,15 +251,55 @@ export async function startWahanaPhoto(context: MainWamContext, rideId: string, 
   return { key, uploadUrl: await presignUpload(key, "image/jpeg", input.size), token: `${expires}.${signature(group.id, ride.id, rider, key, input.size, expires)}` };
 }
 
-/** Step two: the upload checked, the photo kept as "ditinjau" (I am its photographer), the rider's slot released. */
-export async function confirmWahanaPhoto(context: MainWamContext, rideId: string, input: WahanaPhotoConfirm, now = Date.now()): Promise<WahanaView> {
+export type WahanaVerify = (ride: { name: string; about: string; photoRule: string }, key: string) => Promise<VerifierResult>;
+
+/** The AI's look at a ride photo against the ride's own photo rule; any problem is a doubt (the panitia decides). */
+export const verifyWahanaPhoto: WahanaVerify = async (ride, key) => {
+  const doubt = (reason: string): VerifierResult => ({ putusan: "ragu", alasan: [reason] });
+  try {
+    const config = await loadAiPrompt("wahana_jtp1");
+    if (!config.enabled) return doubt("Verifikasi AI dimatikan. Menunggu tinjauan panitia.");
+    const url = await presignDownload(key, { seconds: 600 }).catch(() => null);
+    if (!url) return doubt("Alamat foto belum tersedia. Menunggu tinjauan panitia.");
+    const answer = await askAssistant({
+      task: "wahana_jtp1",
+      instructions: config.systemPrompt,
+      prompt: [`Tugas: ${config.label}`, `Wahana: ${ride.name}`, ride.about ? `Tentang wahana: ${ride.about}` : "", ride.photoRule ? `Syarat foto: ${ride.photoRule}` : "", PHOTO_TEXT_IS_DATA].filter(Boolean).join("\n"),
+      images: [{ data: new URL(url), mediaType: "image/jpeg" }],
+      maxOutputTokens: 300,
+      timeoutMs: AI_PHOTO_TIMEOUT_MS,
+    });
+    if (!answer.ok) return doubt("Penyedia AI belum tersedia. Menunggu tinjauan panitia.");
+    return parseVerdictJson(answer.text, config.autoPassPct, config.reviewPct);
+  } catch {
+    return doubt("Pemeriksa otomatis belum bisa memastikan. Menunggu tinjauan panitia.");
+  }
+};
+
+/** Writes the AI's verdict on the photo just kept; what the photo became (a panitia who decided meanwhile wins). */
+async function judgeWahana(id: string, verdict: VerifierResult): Promise<WahanaSent["sent"]> {
+  const reason = verdict.alasan.map(String).find(Boolean) ?? "";
+  const next = verdict.putusan === "lolos" ? { status: "sah", review_note: `Disahkan otomatis oleh AI${typeof verdict.skor === "number" ? ` (skor ${verdict.skor})` : ""}.` } as const
+    : verdict.putusan === "gagal" ? { status: "ditolak", review_note: (reason || "Foto belum sesuai dengan wahananya.").slice(0, 300) } as const
+      : { status: "ditinjau", review_note: doubtNote(verdict) || null } as const;
+  const { data, error } = await db().from("mw_wahana_submissions").update(next).eq("id", id).eq("status", "ditinjau").select("id");
+  // Not written: the photo is kept and still waits for the panitia, or they have already decided it.
+  if (error || !(data as unknown[] | null)?.length) return { status: "ditinjau", note: "" };
+  return { status: next.status, note: next.status === "ditolak" ? next.review_note : "" };
+}
+
+/**
+ * Step two: the upload checked, the photo kept as "ditinjau" (I am its photographer), then the AI's verdict. The rider's
+ * slot is released, except when the photo is refused: then they keep it for its 45 minutes to send a better one.
+ */
+export async function confirmWahanaPhoto(context: MainWamContext, rideId: string, input: WahanaPhotoConfirm, now = Date.now(), verify: WahanaVerify = verifyWahanaPhoto): Promise<WahanaSent> {
   const group = myGroup(context);
   if (!isR2Configured()) throw noStorage();
   const rider = input.riderId ?? context.viewer.id;
   if (!UUID.test(rideId) || !isWahanaPhotoKeyOf(input.key, group.id) || !wahanaTokenMatches(input.token, group.id, rideId, rider, input.key, input.size, now)) throw unknownUpload();
-  let slot: WahanaSlotRow;
+  let slot: WahanaSlotRow, ride: RideRow;
   try {
-    const ride = await readRide(rideId);
+    ride = await readRide(rideId);
     slot = await riderSlot(group.id, ride.id, rider, now);
     const kind = await verifyUpload(input.key, input.size, ["jpeg", "png", "webp", "heic"]);
     if (kind !== "jpeg") throw new ServiceError(422, "Isi berkas bukan foto JPEG. Ambil ulang fotonya.");
@@ -265,9 +309,13 @@ export async function confirmWahanaPhoto(context: MainWamContext, rideId: string
     ride_id: rideId, group_id: group.id, employee_id: rider, photographer_id: context.viewer.id, file_key: input.key, status: "ditinjau",
   }).select("id");
   if (saved.error) { await discard(input.key); mwFail(saved.error, MIGRATION); }
+  const id = (saved.data as { id: string }[] | null)?.[0]?.id ?? "";
+  const about = (await readRides().catch(() => null))?.rows.find(row => row.id === rideId)?.about ?? "";
+  const verdict = await verify({ name: ride.name, about, photoRule: ride.photo_rule ?? "" }, input.key).catch((): VerifierResult => ({ putusan: "ragu", alasan: [] }));
+  const sent = await judgeWahana(id, verdict);
   // The ride is done for the rider: their slot is free for the next one (a failure here only waits for the 45 minutes).
-  await db().from("mw_wahana_slots").update({ released_at: new Date(now).toISOString() }).eq("id", slot.id).is("released_at", null);
-  return wahanaView(context, now);
+  if (sent.status !== "ditolak") await db().from("mw_wahana_slots").update({ released_at: new Date(now).toISOString() }).eq("id", slot.id).is("released_at", null);
+  return { ...(await wahanaView(context, now)), sent };
 }
 
 /* ── The panitia's screen ─────────────────────────────────────────────────────────────────────── */
@@ -304,7 +352,7 @@ async function photosWith(status: "ditinjau" | "sah", rides: readonly RideRow[])
   return Promise.all(photos.map(async row => ({
     id: row.id, rideName: ride.get(row.ride_id)?.name ?? "Wahana", points: ride.get(row.ride_id)?.points ?? 0,
     groupLabel: groups.get(row.group_id) ?? "Kelompok", riderName: name(row.employee_id), photographerName: name(row.photographer_id),
-    at: row.created_at, photoUrl: await imageUrl(row.file_key, 1800),
+    at: row.created_at, photoUrl: await imageUrl(row.file_key, 1800), note: status === "ditinjau" ? row.review_note ?? "" : "",
   })));
 }
 

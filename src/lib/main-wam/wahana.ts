@@ -117,7 +117,10 @@ export type WahanaView = {
   submissions: WahanaSubmissionView[];
 };
 
-export type WahanaQueueItem = { id: string; rideName: string; points: number; groupLabel: string; riderName: string; photographerName: string; at: string; photoUrl: string | null };
+/** The screen after a photo was sent, with what became of that photo. */
+export type WahanaSent = WahanaView & { sent: { status: WahanaStatus; note: string } };
+
+export type WahanaQueueItem = { id: string; rideName: string; points: number; groupLabel: string; riderName: string; photographerName: string; at: string; photoUrl: string | null; /** Why the AI left it to a person ("AI ragu: …"), or "". */ note: string };
 export type WahanaControlView = {
   sample: boolean;
   ready: boolean;
@@ -159,6 +162,12 @@ export const wahanaControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("aktif"), rideId: z.uuid("Wahana tidak dikenali."), active: z.boolean() }).strict(),
 ]);
 export type WahanaControlInput = z.infer<typeof wahanaControlSchema>;
+
+/** What the sender reads about the photo just sent (the server's answer and the toast). */
+export const wahanaSentText = ({ status, note }: WahanaSent["sent"]): string =>
+  status === "sah" ? "Foto disetujui."
+    : status === "ditolak" ? `Foto belum sesuai. ${note || "Ambil ulang fotonya."}`
+      : "Foto terkirim. Panitia akan meninjau.";
 
 /* ── Mode demo ────────────────────────────────────────────────────────────────────────────────── */
 

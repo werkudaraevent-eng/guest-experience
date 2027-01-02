@@ -18,6 +18,8 @@ export type MisiReviewItem = {
   tagged: string[];
   /** The mission's TNC, one line each. */
   rules: string[];
+  /** Why the automatic check left it to a person ("AI ragu: …"); "" when it has nothing to say. */
+  note: string;
 };
 
 /** Why a mission photo is refused: the participant reads the sentence and may send again. */

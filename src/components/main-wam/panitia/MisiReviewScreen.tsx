@@ -66,6 +66,7 @@ export function MisiReviewScreen({ initial }: { initial: MisiReviewItem[] }) {
             <p className={cards.line}>Dikirim {item.person}, jam {hhmm(item.submittedAt)}</p>
             {item.tagged.length > 0 && <p className={cards.line}>Bersama {item.tagged.join(", ")}</p>}
             {item.rules.length > 0 && <p className={cards.line}>Syaratnya: {item.rules.join(" · ")}</p>}
+            {item.note && <p className={cards.line}>Catatan pemeriksa otomatis: {item.note}</p>}
           </ReviewCard>
         ))}
 

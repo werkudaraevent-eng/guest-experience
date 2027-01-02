@@ -3,6 +3,8 @@ import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { checkMyPhotos } from "@/lib/server/main-wam/misi/deteksi";
 
 export const dynamic = "force-dynamic";
+/** Up to 30 photos, and the AI looks at each one that matches a mission. */
+export const maxDuration = 300;
 
 /**
  * POST: "Periksa fotoku": my newest Momen photos that were never looked at (at most 30) are checked against the

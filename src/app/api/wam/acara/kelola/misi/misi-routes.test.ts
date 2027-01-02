@@ -42,7 +42,7 @@ describe("Persetujuan Misi API", () => {
   it("shows a panitia the real queue, with the kelompok and whether it is a Misi kelompok or mandiri", async () => {
     const body = await (await queue.GET()).json() as { data: { items: unknown[] } };
     expect(body.data.items).toEqual([
-      { id: ID, scope: "kelompok", title: "Foto lengkap", points: 80, person: "Rani Contoh", group: "OPUS", submittedAt: "2027-01-06T03:00:00Z", hasPhoto: true, tagged: ["Sari Contoh"], rules: ["Semua anggota"] },
+      { id: ID, scope: "kelompok", title: "Foto lengkap", points: 80, person: "Rani Contoh", group: "OPUS", submittedAt: "2027-01-06T03:00:00Z", hasPhoto: true, tagged: ["Sari Contoh"], rules: ["Semua anggota"], note: "" },
       expect.objectContaining({ id: "lain", scope: "mandiri", group: "", hasPhoto: false }),
     ]);
   });

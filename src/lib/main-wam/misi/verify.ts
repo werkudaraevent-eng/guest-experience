@@ -69,5 +69,13 @@ export function decide(input: { ruleReasons: readonly string[]; verifier: Verifi
 /** Can a person send again? Only after a rejection, and only while the limit (batas_kali) allows. */
 export const canResend = (status: CompletionStatus, attempts: number, limit: number | null) => status === "ditolak" && (limit === null || attempts < limit);
 
+/** A "gagal" on the last send the limit allows is a doubt: nobody can send again after it, so a person has the last word. */
+export const lastTryToPerson = (result: VerifierResult, sent: number, limit: number | null): VerifierResult =>
+  (result.putusan === "gagal" && limit !== null && sent + 1 >= limit ? { ...result, putusan: "ragu" } : result);
+
+/** What the reviewer reads of a doubt, as Bingo and Wahana keep it in their note; "" when the verifier gave no reason or was sure. */
+export const doubtNote = (result: VerifierResult | null | undefined): string =>
+  (result?.putusan === "ragu" && result.alasan.some(Boolean) ? `AI ragu: ${result.alasan.filter(Boolean).slice(0, 3).join(" ")}`.slice(0, 500) : "");
+
 /** The reasons as one line for the review_note column (≤ 300 characters). */
 export const reasonLine = (reasons: readonly string[]) => reasons.join(" ").slice(0, 300);

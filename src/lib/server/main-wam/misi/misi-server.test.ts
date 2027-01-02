@@ -106,6 +106,9 @@ beforeEach(() => {
   state.approvals = [];
 });
 
+// No AI in these tests: a proof waits for a person unless a test names another verifier.
+vi.stubEnv("MISI_VERIFIER", "manual");
+
 describe("check-in", () => {
   it("keeps a check-in inside the circle: approved, with where and how far", async () => {
     const done = await checkIn(context, MISSION_ID, here({ latitude: ALUN.latitude + 0.0001 }), NOW);
@@ -221,7 +224,7 @@ describe("photo missions", () => {
     const started = await startPhoto(context, MISSION_ID, body(), NOW);
     const done = await confirmPhoto(context, MISSION_ID, { ...body(), token: started.token }, NOW);
     const id = started.id;
-    // The built-in verifier ("manual") always doubts: the proof waits for a person, no points yet.
+    // The "manual" verifier always doubts: the proof waits for a person, no points yet.
     expect(done.status).toBe("perlu_ditinjau");
     expect(state.copied).toEqual([
       [`tmp/main-wam/misi/${id}.jpg`, `main-wam/misi/${id}.jpg`], [`tmp/main-wam/misi/${id}-kecil.jpg`, `main-wam/misi/${id}-kecil.jpg`], [`tmp/main-wam/misi/${id}-ubin.jpg`, `main-wam/misi/${id}-ubin.jpg`],
@@ -244,7 +247,7 @@ describe("photo missions", () => {
   describe("with a verifier that is sure", () => {
     const verdicts: Record<string, VerifierResult> = { lolos: { putusan: "lolos", alasan: [] }, gagal: { putusan: "gagal", alasan: ["Bukan plank."] } };
     beforeAll(() => { for (const [name, result] of Object.entries(verdicts)) registerVerifier({ name: `uji-${name}`, verify: async () => result }); registerVerifier({ name: "uji-rusak", verify: async () => { throw new Error("mati"); } }); });
-    afterEach(() => { vi.unstubAllEnvs(); });
+    afterEach(() => { vi.stubEnv("MISI_VERIFIER", "manual"); });
     const send = async (over: Record<string, unknown> = {}) => {
       const started = await startPhoto(context, MISSION_ID, body(over), NOW);
       return confirmPhoto(context, MISSION_ID, { ...body(over), token: started.token }, NOW);
@@ -265,6 +268,13 @@ describe("photo missions", () => {
       expect(done).toMatchObject({ status: "ditolak", reasons: ["Bukan plank."] });
       expect(writes()[0].row).toMatchObject({ status: "ditolak", review_note: "Bukan plank." });
       expect(state.photos).toEqual([]);
+    });
+
+    it("leaves the last send the limit allows to a person instead of rejecting it", async () => {
+      vi.stubEnv("MISI_VERIFIER", "uji-gagal");
+      state.missions = [{ ...photo(), rules: [{ type: "foto_langsung" }, { type: "batas_kali", times: 1 }] }];
+      expect((await send()).status).toBe("perlu_ditinjau");
+      expect(writes()[0].row.check_result).toMatchObject({ verifier: { result: { putusan: "ragu", alasan: ["Bukan plank."] } } });
     });
 
     it("never approves or rejects when the provider breaks: it doubts", async () => {

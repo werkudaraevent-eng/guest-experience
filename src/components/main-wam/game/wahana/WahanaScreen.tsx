@@ -8,7 +8,7 @@ import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peser
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
 import { bingoShownHours } from "@/lib/main-wam/bingo";
-import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaView } from "@/lib/main-wam/wahana";
+import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, wahanaSentText, type WahanaRideView, type WahanaSent, type WahanaStatus, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
 import { PlacePhoto } from "../dose/PlacePhoto";
 import { SessionTime, useSessionClock } from "../dose/SessionTime";
@@ -169,7 +169,7 @@ export function WahanaScreen({ initial, free: initialFree = null }: { initial: W
                 <Banner tone="warning">Wahana ini sedang dinonaktifkan sementara oleh panitia.</Banner>
               ) : camera ? (
                 <PhotoPanel ride={picked} ready={view.ready} onBusy={setSending} onBack={() => setCamera(false)}
-                  onSent={next => { setView(next); close(); toast.show({ text: "Foto terkirim. Panitia akan meninjau.", tone: "success" }); }} />
+                  onSent={({ sent, ...next }) => { setView(next); close(); toast.show({ text: wahanaSentText(sent), tone: sent.status === "ditolak" ? "error" : "success" }); }} />
               ) : (
                 <>
                   <Button block onClick={() => void claimSlot(picked)} loading={busy}
@@ -199,7 +199,7 @@ function RidePill({ ride }: { ride: WahanaRideView }) {
 type Step = { kind: "idle" } | { kind: "busy"; text: string; share: number | null } | { kind: "error"; text: string };
 
 /** "Kamera untuk teman": whom the photo is of (a member holding a slot here), the photo, then send it for review. */
-function PhotoPanel({ ride, ready, onBusy, onBack, onSent }: { ride: WahanaRideView; ready: boolean; onBusy: (busy: boolean) => void; onBack: () => void; onSent: (view: WahanaView) => void }) {
+function PhotoPanel({ ride, ready, onBusy, onBack, onSent }: { ride: WahanaRideView; ready: boolean; onBusy: (busy: boolean) => void; onBack: () => void; onSent: (view: WahanaSent) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [riderId, setRiderId] = useState<string | null>(() => (ride.holders.find(h => !h.me) ?? ride.holders[0])?.id ?? null);
   const [picked, setPicked] = useState<{ blob: Blob; url: string } | null>(null);
@@ -238,8 +238,8 @@ function PhotoPanel({ ride, ready, onBusy, onBack, onSent }: { ride: WahanaRideV
     try {
       const view = await uploadWahanaPhoto(picked.blob,
         async size => (await mwRequest<WahanaTicket>(mainWamApi.wahanaPhotoStart(ride.id), { method: "POST", json: { size, riderId } })).data,
-        async body => (await mwRequest<WahanaView>(mainWamApi.wahanaPhotoConfirm(ride.id), { method: "POST", json: { ...body, riderId } })).data,
-        share => setStep({ kind: "busy", text: share < 1 ? `Mengunggah ${Math.round(share * 100)}%` : "Menyimpan", share }));
+        async body => (await mwRequest<WahanaSent>(mainWamApi.wahanaPhotoConfirm(ride.id), { method: "POST", json: { ...body, riderId } })).data,
+        share => setStep({ kind: "busy", text: share < 1 ? `Mengunggah ${Math.round(share * 100)}%` : "Memeriksa foto", share }));
       setPicked(null);
       setStep({ kind: "idle" });
       onSent(view);

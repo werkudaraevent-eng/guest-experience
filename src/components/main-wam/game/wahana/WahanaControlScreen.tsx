@@ -84,6 +84,7 @@ export function WahanaControlScreen({ initial, free: initialFree = null }: { ini
           busy={!!busy} approving={busy === `sah-${item.id}`} onReject={() => setRejecting(item)}
           onApprove={() => void send({ action: "tinjau", submissionId: item.id, status: "sah" }, `sah-${item.id}`)}>
           <PhotoLine item={item} />
+          {item.note && <p className={cards.line}>Catatan pemeriksa otomatis: {item.note}</p>}
         </ReviewCard>)}
         <FreeReviewCards {...free} />
       </div> : tab === "disetujui" ? <div className={cards.list}>
