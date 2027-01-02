@@ -24,11 +24,11 @@ import { readCarbonAnswer, writeCarbonAnswer } from "./carbon-answer";
  */
 
 /** What the page recounts from (numbers only), or null data when there is nothing to count yet. */
-export async function loadCarbonModel({ settings, viewer }: Pick<MainWamContext, "settings" | "viewer">, now: Date): Promise<CarbonPageModel> {
+export async function loadCarbonModel({ settings, viewer }: Pick<MainWamContext, "settings" | "viewer">, now: Date, { card = false }: { card?: boolean } = {}): Promise<CarbonPageModel> {
   const open = carbonFormOpen(settings.event.endDate, now);
   const empty: CarbonPageModel = { data: null, answer: null, overall: null, open, storage: "ok", now: now.toISOString() };
   try {
-    const [gathered, stored] = await Promise.all([gatherCarbon(settings), readCarbonAnswer(viewer.id)]);
+    const [gathered, stored] = await Promise.all([gatherCarbon(settings, { card }), readCarbonAnswer(viewer.id)]);
     const overall = gathered.result.empty ? null : gathered.result;
     // The room: HR's pairing once published; in demo mode the sample room stands in while it is not there.
     const room = viewer.room ?? await viewerRoom(viewer.id).catch(() => null) ?? ((await demoOn()) ? demoPlaceFor(viewer).room : null);
@@ -41,10 +41,10 @@ export async function loadCarbonModel({ settings, viewer }: Pick<MainWamContext,
   } catch { return empty; }
 }
 
-/** The person's own view and the event's, with their saved answer counted in (Beranda's card, the page's first paint). */
+/** The person's own view and the event's, with their saved answer counted in (Beranda's card). */
 export const loadCarbon = cache(async (context: Pick<MainWamContext, "settings" | "viewer">, now: Date): Promise<CarbonPageView> => {
   const lang = await readLang();
-  const model = await loadCarbonModel(context, now);
+  const model = await loadCarbonModel(context, now, { card: true });
   return carbonPageView(model.data ? personalCarbonEstimate(model.data, model.answer) : null, model.overall, now, lang);
 });
 

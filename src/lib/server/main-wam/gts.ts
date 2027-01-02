@@ -28,6 +28,7 @@ import { scoreName } from "../ai/tugas/nilai-nama";
 import { ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
+import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { readNewColumns } from "./kolom-baru";
@@ -448,8 +449,15 @@ export const noteGtsOpened = (id: string, title: string, closing: Closing, now: 
   minutes: Math.min(NOTE_MINUTES, Math.max(1, Math.round((Date.parse(closing.at) - now.getTime()) / 60_000))),
 });
 
+/** Whether a game's time has come, asked once for everyone who opens Beranda within a few seconds: nearly always none has. */
+const anyGameDue = sharedRead(async (): Promise<boolean> => {
+  const { data, error } = await db().from("mw_gts_sessions").select("id").eq("status", "belum").lte("auto_open_at", new Date().toISOString()).limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+});
 /** For screens that do not show the games themselves (Beranda): a game whose time has come opens. */
 export async function openDueGames(now = new Date()): Promise<void> {
+  if (!(await anyGameDue().catch(() => true))) return;
   const due = await db().from("mw_gts_sessions").select(`id,title,status,${SESSION_NEW}`).eq("status", "belum").lte("auto_open_at", now.toISOString()).limit(10);
   if (!due.error) await openDue(readRows(due), now);
 }

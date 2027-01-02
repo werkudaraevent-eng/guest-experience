@@ -3,6 +3,7 @@ import { cache } from "react";
 import { HIDDEN_MAIN_WAM, MAIN_WAM_VISIBILITY_MIGRATION, visibilityFromRow, type MainWamVisibility } from "@/lib/main-wam-visibility";
 import { ServiceError } from "./config";
 import { databaseError } from "./http";
+import { sharedRead } from "./shared-read";
 import { createPrivilegedClient } from "./supabase/admin";
 import { invalidateWamTakeoverCache } from "./wam-takeover-state";
 
@@ -29,6 +30,14 @@ async function readVisibility(): Promise<MainWamVisibility> {
 export const getMainWamVisibility = cache(readVisibility);
 export const mainWamHidden = async (): Promise<boolean> => !(await getMainWamVisibility()).shown;
 
+const sharedShown = sharedRead(async (): Promise<boolean> => {
+  const { data, error } = await createPrivilegedClient().from("admin_settings").select("main_wam_shown").maybeSingle();
+  if (error && !notMigrated(error)) throw error;
+  return !error && visibilityFromRow(data as Parameters<typeof visibilityFromRow>[0]).shown;
+});
+/** The same for the screens every participant opens, a few seconds old at most (shared-read.ts); hidden on any error. */
+export const mainWamHiddenShared = async (): Promise<boolean> => !(await sharedShown().catch(() => false));
+
 /** Super admin: show or hide Main WAM. Throws 503 before the migration. */
 export async function setMainWamShown(shown: boolean, by: string): Promise<MainWamVisibility> {
   const at = new Date().toISOString();
@@ -41,6 +50,7 @@ export async function setMainWamShown(shown: boolean, by: string): Promise<MainW
   }
   if (!data) throw new ServiceError(503, "Pengaturan admin belum ada. Jalankan migrasi pengaturan admin terlebih dahulu.");
   invalidateWamTakeoverCache();
+  sharedShown.clear();
   console.info(`admin_settings: WAM 2026 ${shown ? "ditampilkan" : "disembunyikan"} oleh ${by.slice(0, 150)} pada ${at}`);
   return visibilityFromRow(data as Parameters<typeof visibilityFromRow>[0]);
 }
