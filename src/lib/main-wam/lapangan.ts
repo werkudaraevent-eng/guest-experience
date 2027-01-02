@@ -1,9 +1,10 @@
 import { mainWamPath } from "@/lib/routes";
+import { isLabSession, labSent, type LabBoard, type LabSwitch } from "./ai-lab";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
-import { activeTurn, favoritProblem, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
+import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
@@ -19,7 +20,8 @@ import type { MwSession } from "./types";
  * games' own controls read, and every button calls the same API as those controls.
  */
 
-export type FieldGame = SessionGame["key"];
+/** AI Lab is run like a game here, though Agenda opens it as a page of its session. */
+export type FieldGame = SessionGame["key"] | "ai-lab";
 export type FieldState = "terbuka" | "belum" | "selesai";
 
 /** The body one of the games' own control APIs takes. */
@@ -27,7 +29,8 @@ export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "night-bingo"; json: { action: "buka" | "tutup" } }
-  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "buka" | "tutup" | "umumkan" } };
+  | { game: "ai-lab"; json: { now: LabSwitch } }
+  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "umumkan" } };
 export type FieldAction = {
   label: string;
   /** `maju`: the next step of the event, the one big button. `lain`: while it runs by itself (more time, close early). */
@@ -87,7 +90,7 @@ type Rundown = readonly Pick<MwSession, "id" | "title" | "description" | "place"
 /** Whether the hour of this game's session has come (from a little before its start until its end). */
 export function gameIsOn(sessions: Rundown, game: FieldGame, now: Date): boolean {
   const at = now.getTime();
-  return sessions.some(session => session.status === "terbit" && gameOfSession(session)?.key === game
+  return sessions.some(session => session.status === "terbit" && (game === "ai-lab" ? isLabSession(session.title) : gameOfSession(session)?.key === game)
     && Date.parse(session.startsAt) - EARLY_MS <= at && at < Date.parse(sessionEnd(session)));
 }
 
@@ -187,20 +190,12 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
       front: on, joined: [], actions: view.order === "roda" ? [] : view.order === "tertutup" ? [spin] : first ? [call(first)] : [], link: "Lihat detail",
     };
   }
-  const favorit = view.favorit ?? null;
-  if (!view.podium && !favoritProblem(view) && favorit?.phase !== "umum") {
-    const act = (step: "buka" | "tutup" | "umumkan", label: string, done: string, confirm: FieldAction["confirm"]): FieldAction => ({ label, kind: "maju", call: { game: "karaoke", json: { action: "favorit", step } }, done, confirm });
-    return {
-      key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: favorit?.phase === "buka" ? "terbuka" : "belum", front: true, link: "Lihat detail",
-      status: !favorit ? "Semua kelompok sudah tampil dua kali. Vote Favorit belum dibuka." : favorit.phase === "buka" ? "Peserta sedang memilih Penampilan Favorit." : "Vote Favorit ditutup. Pemenangnya belum diumumkan.",
-      joined: favorit ? [{ label: "Sudah memilih", done: favorit.voted, total: Math.max(favorit.voted, favorit.total) }] : [],
-      actions: [!favorit ? act("buka", "Buka vote Favorit", "Vote Favorit dibuka", null) : favorit.phase === "buka"
-        ? act("tutup", "Tutup vote Favorit", "Vote Favorit ditutup", { title: "Tutup vote Favorit?", body: `${favorit.voted} dari ${favorit.total} orang sudah memilih. Bisa dibuka lagi sebelum diumumkan.`, confirmLabel: "Tutup vote" })
-        : act("umumkan", "Umumkan Favorit", "Favorit tampil di layar panggung", { title: "Umumkan Favorit?", body: "Pemenangnya langsung tampil di layar panggung.", confirmLabel: "Umumkan" })],
-    };
-  }
+  if (!view.podium && view.favorit?.told === false && view.favorit.ranking?.length) return {
+    key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: "belum", front: true, link: "Lihat detail",
+    status: "Semua kelompok sudah tampil dua kali. Penampilan Favorit belum diumumkan.", joined: [],
+    actions: [{ label: "Umumkan Favorit", kind: "maju", call: { game: "karaoke", json: { action: "favorit", step: "umumkan" } }, done: "Favorit tampil di layar panggung", confirm: { title: "Umumkan Favorit?", body: "Pemenangnya langsung tampil di layar panggung.", confirmLabel: "Umumkan" } }],
+  };
   const step = stepOf(active, view.live);
-  const scored = isScored(view, active);
   const next = upcomingTurn(view.turns, active.id);
   const started = view.turns.some(turn => turn.status !== "menunggu");
   const over = step === "done" && !next;
@@ -208,16 +203,14 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const actions: FieldAction[] = step === "vote" ? [
     { label: "Tutup penilaian", kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `Penilaian ${active.group} ditutup`, confirm: { title: `Tutup penilaian ${active.group}?`, body: `${bod < bodTotal ? `Juri BOD baru ${bod} dari ${bodTotal}. ` : ""}Sesudah ditutup, ${active.group} tidak bisa dinilai lagi.`, confirmLabel: "Tutup penilaian" } },
-  ] : step === "idle" && !scored ? [
-    { label: `${active.group} selesai tampil`, kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `${active.group} selesai tampil`, confirm: null },
   ] : step === "idle" ? [
     { label: `Buka penilaian ${active.group}`, kind: "maju", call: { game: "karaoke", json: { action: "vote_open" } }, done: `${active.group} sedang dinilai`, confirm: { title: `Buka penilaian ${active.group}?`, body: "Buka setelah penampilannya selesai. Peserta langsung bisa memberi nilai.", confirmLabel: "Buka penilaian" } },
   ] : next ? [call(next)] : [];
   return {
     key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state,
-    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. ${scored ? "Penilaian belum dibuka." : "Putaran kedua, tanpa penilaian."}` : `Belum mulai. Tampil pertama: ${active.group}.`,
+    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. Penilaian belum dibuka.` : `Belum mulai. Tampil pertama: ${active.group}.`,
     front: !over && (on || started || step === "vote"),
-    joined: step === "vote" || (step === "done" && !over && scored) ? [
+    joined: step === "vote" || (step === "done" && !over) ? [
       { label: "Penonton", done: audience, total: Math.max(audience, audienceTotal) },
       ...(bodTotal ? [{ label: "Juri BOD", done: bod, total: Math.max(bod, bodTotal) }] : []),
     ] : [],
@@ -259,6 +252,28 @@ export function wahanaItem(view: WahanaLayar, hours: BingoHours | null, now: Dat
     key: "wahana", game: "wahana", title: LAYAR_TITLES.wahana, href: mainWamPath.gameControl("wahana"), state,
     status: state === "terbuka" ? `${status} ${view.done} foto disetujui${riding ? `, ${riding} orang sedang naik` : ""}.` : status,
     front: state === "terbuka", joined: [], actions: [], link: photoLink(view.waiting),
+  };
+}
+
+/** Asked before uploads close, here and on its own control. */
+export const LAB_CLOSE_ASK = { title: "Tutup unggahan AI Lab?", body: "Kelompok tidak bisa mengunggah atau menghapus file lagi. File yang sudah masuk tetap tersimpan.", confirmLabel: "Tutup unggahan" };
+
+/** How uploads stand, in one sentence. */
+export const labStatus = ({ hours, phase }: Pick<LabBoard, "hours" | "phase">, now: Date): string =>
+  phase === "belum" ? `Unggahan dibuka sendiri ${dayClock(hours.open, now)}.`
+    : phase === "tutup" ? "Unggahan sudah ditutup."
+      : hours.close ? `Unggahan dibuka sampai ${dayClock(hours.close, now)}.` : "Unggahan dibuka sampai ditutup panitia.";
+
+/** In front while uploads are open and during its session, when the files are presented. `hidden`: the spill is still closed. */
+export function labItem(board: LabBoard, hidden: boolean, on: boolean, now: Date): FieldItem {
+  const state: FieldState = board.phase === "buka" ? "terbuka" : board.phase === "belum" ? "belum" : "selesai";
+  return {
+    key: "ai-lab", game: "ai-lab", title: "AI Lab", href: mainWamPath.gameControl("ai-lab"), state,
+    status: `${labStatus(board, now)}${hidden && state === "terbuka" ? " Peserta belum melihatnya karena spill masih ditutup." : ""}`,
+    front: state === "terbuka" || on,
+    joined: state === "belum" ? [] : [{ label: "Kelompok sudah mengunggah", done: labSent(board), total: board.groups.length }],
+    actions: state === "terbuka" ? [{ label: "Tutup unggahan", kind: "lain", call: { game: "ai-lab", json: { now: "tutup" } }, confirm: LAB_CLOSE_ASK, done: "Unggahan AI Lab ditutup" }] : [],
+    link: "Lihat file",
   };
 }
 

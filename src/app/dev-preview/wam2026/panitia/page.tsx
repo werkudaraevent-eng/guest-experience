@@ -9,9 +9,12 @@ import { Moderation } from "@/components/main-wam/panitia/Moderation";
 import { CarbonExtras } from "@/components/main-wam/panitia/CarbonExtras";
 import { NavigatorCarbonScreen } from "@/components/main-wam/navigator/karbon/NavigatorCarbonScreen";
 import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
+import { AiLabControlScreen } from "@/components/main-wam/panitia/ai-lab/AiLabControlScreen";
 import { ManualScreen } from "@/components/main-wam/panitia/nilai/ManualScreen";
 import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScreen";
 import { SportScreen } from "@/components/main-wam/panitia/nilai/SportScreen";
+import { GatherScreen } from "@/components/main-wam/panitia/titik/GatherScreen";
+import { HistoryScreen } from "@/components/main-wam/panitia/titik/HistoryScreen";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
 import { RecapControlScreen } from "@/components/main-wam/game/rekap/RecapControlScreen";
@@ -26,8 +29,9 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, labControlSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
+import { gatherHistorySample, gatherKnownSample, gatherSample } from "./titik-sample";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +48,7 @@ type Screen = { path: string; peran: string; waktu?: string; body: ReactNode };
 
 /**
  * Area C (panitia) in the real frame, sample data, no sign-in, 404 in production:
- * ?layar=hub|beranda|k02|k05|k05t|k06|k08|k09|karbon|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
+ * ?layar=hub|titik|beranda|k02|k05|k05t|k06|k08|k09|karbon|ailab|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
  */
 export default async function DevMainWamPanitia({ searchParams }: { searchParams: Promise<{ layar?: string; varian?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -56,6 +60,8 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       : { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body:
         varian === "lapangan" || varian === "rekap" ? <FieldHub view="lapangan" initial={{ ...fieldBoardSample(varian === "rekap"), ...(varian === "rekap" && { recaps: fieldRecaps(["night-bingo"]) }) }} />
           : <FieldHub view="monitoring" initial={fieldBoardSample(varian === "tenang")} attention={varian === "tenang" ? [] : fieldAttention} rankingOpen={false} /> },
+    // Titik kumpul: a point that is on. ?varian=siap (saved places, none on), kosong (none saved yet), rekap (everyone over the finished ones).
+    titik: () => varian === "rekap" ? { path: mainWamPath.gatherHistory, peran: "panitia", body: <HistoryScreen data={gatherHistorySample()} /> } : ({ path: mainWamPath.gatherManage, peran: "panitia", body: <GatherScreen initial={gatherSample(varian === "siap" || varian === "kosong" ? varian : "aktif")} known={gatherKnownSample} /> }),
     // Beranda of a panitia: the same as a peserta's, no card of the tools.
     beranda: () => ({ path: mainWamPath.home, peran: "panitia", waktu: "panitia", body: <Beranda peran="panitia" waktu="panitia" /> }),
     k02: () => {
@@ -127,6 +133,8 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       return { path: mainWamPath.carbonManage, peran: "panitia", body: <NavigatorCarbonScreen initial={carbonListSample} top={<CarbonExtras initial={extras} canEdit initialSheet={kind} />} /> };
     },
     // Gelanggang Nusantara, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
+    // AI Lab, run by the interns and the panitia. ?varian=belum, tutup, rahasia (the spill still closed).
+    ailab: () => ({ path: mainWamPath.gameControl("ai-lab"), peran: "panitia", body: <AiLabControlScreen initial={labControlSample(varian === "belum" || varian === "tutup" ? varian : "buka", varian === "rahasia")} live={false} /> }),
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
     // Hasil dan rekap satu game. ?varian=jalan (one kelompok done early), habis (time is up, photos still waiting), selesai, diumumkan; -buka opens a kelompok's photos.
     rekap: () => {

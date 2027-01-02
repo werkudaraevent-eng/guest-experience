@@ -8,10 +8,10 @@ import css from "./faces.module.css";
  * (or their initials) in the next free place. Nobody is named, and an empty circle says nothing about who is
  * still missing (owner, 28 Dec 2026). The stage screen and Lihat live share it; `className` sets the size and colours.
  */
-export function VoterFaces({ voters, total, className, style, verb = "menilai" }: { voters: LayarVoter[]; total: number; verb?: string; className: string; style?: CSSProperties }) {
+export function VoterFaces({ voters, total, label, className, style }: { voters: LayarVoter[]; total: number; /** In the phone's own language; the stage screen is Indonesian. */ label?: string; className: string; style?: CSSProperties }) {
   const waiting = Math.max(0, total - voters.length);
   return (
-    <div className={cx(css.faces, className)} style={style} role="img" aria-label={`${voters.length} dari ${voters.length + waiting} sudah ${verb}`}>
+    <div className={cx(css.faces, className)} style={style} role="img" aria-label={label ?? `${voters.length} dari ${voters.length + waiting} sudah menilai`}>
       {voters.map(voter => (
         <span key={voter.id} className={cx(css.face, css.in)}>
           {voter.initials}

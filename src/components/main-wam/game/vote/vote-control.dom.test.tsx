@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyKaraokeStep, sampleKaraokeView, WHEEL_MS, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { criteriaOf, KARAOKE_CRITERIA, sampleKaraokeView, WHEEL_MS, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE, type VoteBoard, type VoteBoardSession, type VoteForMe } from "@/lib/main-wam/vote";
 
 /*
@@ -10,6 +10,7 @@ import { PLAIN_VOTE, STAGE_VOTE, type VoteBoard, type VoteBoardSession, type Vot
  */
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/wam2026/kelola/game/vote", useRouter: () => ({ push() {}, back() {}, refresh() {}, replace() {} }) }));
+import { LangProvider } from "@/components/main-wam/i18n";
 type Sent = { method: string; json: Record<string, unknown> };
 const net = vi.hoisted(() => ({ sent: [] as Sent[], answer: (() => null) as (sent: Sent) => unknown }));
 vi.mock("../../peserta/request", async original => ({
@@ -169,6 +170,9 @@ describe("Ruang kontrol Karaoke", () => {
     const [first, second] = fresh.turns.map(turn => turn.group);
     expect(screen.getByText(/Hanya panitia yang melihat urutan ini/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Panggil/ })).toBeNull();
+    // Drawing a new order needs no Ubah first.
+    await tap("Acak urutan");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Batal" }));
     await tap("Putar roda");
     const wheel = screen.getByRole("region", { name: "Roda urutan tampil" });
     const waiting = () => (wheel.querySelector("ol")!.textContent!.match(/Belum diputar/g) ?? []).length;
@@ -203,7 +207,7 @@ describe("Ruang kontrol Karaoke", () => {
     expect(screen.getByRole("button", { name: "Putar roda" })).toHaveProperty("disabled", false);
   });
 
-  it("adds a second round without scores, then has the favourite voted for and told before the podium", async () => {
+  it("adds a second round scored like the first, then tells its best result before the podium", async () => {
     const sample = sampleKaraokeView();
     const over: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai", activeId: sample.turns.at(-1)!.id, voting: false } };
     render(<ToastProvider><KaraokeControlScreen initial={over} /></ToastProvider>);
@@ -212,16 +216,15 @@ describe("Ruang kontrol Karaoke", () => {
     const first = over.turns[0].group;
     await tap(`Panggil ${first}`);
     expect(screen.getAllByText(/^Putaran kedua, penampilan 1 dari 6/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: `Buka penilaian ${first}` })).toBeNull();
+    expect(screen.getByRole("button", { name: `Buka penilaian ${first}` })).toBeTruthy();
     for (const [i, { group }] of over.turns.entries()) {
       if (i) await tap(`Panggil ${group}`);
-      await tap(`${group} selesai tampil`);
+      await tap(`Buka penilaian ${group}`);
+      await tap("Tutup penilaian");
+      await tap("Tutup penilaian", dialog());
     }
     const card = () => screen.getByRole("region", { name: "Penampilan Favorit" });
     expect(within(card()).getByRole("button", { name: "Buka podium dulu" })).toBeTruthy();
-    await tap("Buka vote Favorit");
-    expect(within(card()).queryAllByRole("listitem")).toHaveLength(0);
-    await tap("Tutup vote Favorit");
     expect(within(card()).getAllByRole("listitem")).toHaveLength(6);
     await tap("Umumkan Favorit");
     expect(within(card()).getByText("Sudah diumumkan")).toBeTruthy();
@@ -265,45 +268,45 @@ describe("Karaoke di HP peserta", () => {
   const show = (view: KaraokeView, group: { id: string; name: string }, isBod = false) =>
     render(<ToastProvider><KaraokeScreen initial={{ ...view, me: { groupId: group.id, groupName: group.name, isBod, mine: null } }} /></ToastProvider>);
 
-  it("gives the form to every other kelompok, never to the one on stage", () => {
+  it("gives the form to every other kelompok, and of the one on stage only to a BOD", () => {
     show(sample, other);
     expect(screen.getAllByRole("slider")).toHaveLength(4);
     cleanup();
-    for (const isBod of [false, true]) {
-      show(sample, { id: active.groupId!, name: active.group }, isBod);
-      expect(screen.queryAllByRole("slider")).toHaveLength(0);
-      expect(screen.getByText(/Kelompokmu tidak menilai dirinya sendiri/)).toBeTruthy();
-      cleanup();
-    }
-  });
-
-  it("has no form in a second round that is not judged", () => {
-    const over = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai" as const, activeId: sample.turns.at(-1)!.id, voting: false } };
-    let n = 0;
-    const context = { groups: sample.groups, newId: () => `ulang-${++n}` };
-    const again = { ...over, ...applyKaraokeStep(over, { action: "second_add" }, context) };
-    show({ ...again, ...applyKaraokeStep(again, { action: "next" }, context) }, other);
+    show(sample, { id: active.groupId!, name: active.group });
     expect(screen.queryAllByRole("slider")).toHaveLength(0);
-    expect(screen.getByText(/Putaran kedua untuk seru-seruan, tanpa nilai/)).toBeTruthy();
+    expect(screen.getByText(/Kelompokmu tidak menilai dirinya sendiri/)).toBeTruthy();
+    cleanup();
+    show(sample, { id: active.groupId!, name: active.group }, true);
+    expect(screen.getAllByRole("slider")).toHaveLength(4);
+    expect(screen.queryByText(/Kelompokmu/)).toBeNull();
+    cleanup();
+    const closed: KaraokeView = { ...sample, live: { ...sample.live, voting: false } };
+    show(closed, other);
+    expect(screen.getByText(/Nilai tiap kelompok, kecuali kelompokmu sendiri\./)).toBeTruthy();
+    cleanup();
+    show(closed, other, true);
+    expect(screen.getByText(/Nilai tiap kelompok\./)).toBeTruthy();
   });
 
-  it("lets everyone pick one favourite, never the own kelompok, and tells the winner later", async () => {
-    const teams = sample.groups.map(({ id, name }, i) => ({ id, number: i + 1, name }));
-    const favorit = { phase: "buka" as const, onScreen: true, teams, voted: 3, total: 40, winners: [], mine: null };
-    const view = { ...sample, demo: true, live: { ...sample.live, voting: false }, favorit };
-    show(view, teams[0]);
-    expect(screen.queryByRole("radio", { name: new RegExp(teams[0].name) })).toBeNull();
-    expect(screen.getAllByRole("radio")).toHaveLength(teams.length - 1);
-    expect((screen.getByRole("button", { name: "Kirim pilihan" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: new RegExp(teams[1].name) }));
-    await tap("Kirim pilihan");
-    expect(screen.getByText(new RegExp(`Pilihanmu ${teams[1].name}, sudah terkirim`))).toBeTruthy();
-    cleanup();
-    show({ ...view, favorit: { ...favorit, phase: "tutup" } }, teams[0]);
+  it("has the same form in the second round, with that round's criteria", () => {
+    const criteria = criteriaOf(KARAOKE_CRITERIA, 2).list;
+    show({ ...sample, criteria }, other);
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+    for (const text of [/Menghibur/, /Penampilan Memikat/, /60%/, /40%/]) expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  });
+
+  it("speaks one language, the person's own, criteria included; a name of Admin's own stays as typed", () => {
+    const criteria = [...criteriaOf(KARAOKE_CRITERIA, 2).list, { id: "teamwork" as const, label: "Paling heboh", weight: 0 }];
+    const { container } = render(<LangProvider lang="en"><ToastProvider><KaraokeScreen initial={{ ...sample, demo: false, criteria, me: { groupId: "lain", groupName: "LAIN", isBod: false, mine: null } }} /></ToastProvider></LangProvider>);
+    for (const text of ["Engaging Performance", "Entertaining", "Paling heboh", "Send scores", "Performance order"]) expect(container.textContent).toContain(text);
+    expect(container.textContent).not.toMatch(/Menghibur|Memikat|Nilai |Urutan|Menunggu|Selesai|Geser|dari/);
+  });
+
+  it("tells the favourite of the second round with its result, and asks for no pick", () => {
+    const { id, name } = sample.groups[2];
+    show({ ...sample, demo: true, live: { ...sample.live, voting: false }, favorit: { told: true, onScreen: true, winners: [{ id, number: 3, name, percent: 91.7 }] } }, other);
+    expect(screen.getByRole("heading", { name: `Penampilan Favorit: ${name}` })).toBeTruthy();
+    expect(screen.getByText(/91,7%/)).toBeTruthy();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    cleanup();
-    show({ ...view, favorit: { ...favorit, phase: "umum", winners: [{ ...teams[2], votes: 5, percent: 41.7 }] } }, teams[0]);
-    expect(screen.getByRole("heading", { name: `Penampilan Favorit: ${teams[2].name}` })).toBeTruthy();
-    expect(screen.getByText(/Dipilih 41,7% suara/)).toBeTruthy();
   });
 });

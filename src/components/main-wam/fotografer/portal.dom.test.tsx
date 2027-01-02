@@ -30,13 +30,13 @@ const ui = (props: Partial<Parameters<typeof Portal>[0]> = {}, lang: "id" | "en"
 const photo = (index = 0) => new File([new Uint8Array(2000 + index)], `IMG_${index}.jpg`, { type: "image/jpeg", lastModified: 1_800_000_000_000 + index });
 
 describe("the page", () => {
-  it("says what to do, whose link it is, what is kept, and that the link is not to be passed on", () => {
+  it("says in a few words whose link it is, how many photos at once, and that the link is not to be passed on", () => {
     ui({ demo: { photos: [], counts: [] } });
     expect(screen.getByRole("heading", { level: 1, name: "Unggah foto WAM 2026" })).toBeTruthy();
     expect(screen.getByText("Rina Lensa · Studio Aksara")).toBeTruthy();
-    expect(screen.getByText(/langsung tampil di Galeri peserta dan tersusun sendiri menurut tanggalnya/)).toBeTruthy();
-    expect(screen.getByText(/2\.560 px, jadi simpan berkas aslinya/)).toBeTruthy();
-    expect(screen.getByText(/Jangan dibagikan ke orang lain\. Tautan ini berlaku sampai Jum, 8 Jan\./)).toBeTruthy();
+    expect(screen.getByText("Foto langsung tampil di Galeri peserta.")).toBeTruthy();
+    expect(screen.getByText("Maksimal 200 foto sekali unggah, 60 MB per foto.")).toBeTruthy();
+    expect(screen.getByText("Khusus fotografer, jangan dibagikan. Berlaku sampai Jum, 8 Jan.")).toBeTruthy();
   });
 
   it("has one thing to do: a single button for many photos, and no album to choose", () => {
@@ -48,11 +48,17 @@ describe("the page", () => {
     expect(main.queryByText(/album/i)).toBeNull();
   });
 
+  it("has no language to choose (owner, 2 Jan 2027); the page serves it in Indonesian", () => {
+    ui({ demo: { photos: [], counts: [] } });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText("EN")).toBeNull();
+  });
+
   it("is English when the language is", () => {
     ui({ demo: { photos: [], counts: [] } }, "en");
     expect(screen.getByRole("heading", { level: 1, name: "Upload WAM 2026 photos" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose photos" })).toBeTruthy();
-    expect(screen.getByText(/keep your originals/)).toBeTruthy();
+    expect(screen.getByText("Up to 200 photos per upload, 60 MB per photo.")).toBeTruthy();
   });
 
   it("warns when storage is not ready, instead of letting uploads fail one by one", () => {
@@ -108,6 +114,25 @@ describe("the queue", () => {
     fireEvent.change(screen.getByTestId("pick-files"), { target: { files: [photo(0), photo(5)] } });
     expect(await screen.findByText(/1 foto masuk antrean, 1 dilewati/)).toBeTruthy();
   }, 25_000);
+
+  it("takes photos dropped anywhere on the page, and never lets the browser open them instead", async () => {
+    ui({ demo: { fake: true, photos: [], counts: [] } });
+    const dataTransfer = { types: ["Files"], items: [], files: [photo(0), photo(1)] };
+    const box = screen.getByRole("region", { name: "Unggah foto" });
+    expect(fireEvent.dragOver(screen.getByText("Foto terkirim"), { dataTransfer })).toBe(false);
+    expect(box.getAttribute("data-over")).toBe("true");
+    expect(fireEvent.drop(screen.getByText("Foto terkirim"), { dataTransfer })).toBe(false);
+    expect(await screen.findByText("2 foto masuk antrean.")).toBeTruthy();
+    expect(box.getAttribute("data-over")).toBe("false");
+  });
+
+  it("says how many stayed out of a pick over the limit, and how to send them", async () => {
+    ui({ demo: { fake: true, photos: [], counts: [] } });
+    fireEvent.change(screen.getByTestId("pick-files"), { target: { files: Array.from({ length: 203 }, (_, index) => photo(index)) } });
+    expect(await screen.findByText("3 foto belum masuk")).toBeTruthy();
+    expect(screen.getByText(/Maksimal 200 foto sekali unggah\. Setelah ini selesai, pilih lagi semuanya/)).toBeTruthy();
+    expect(screen.getByText(/dari 200$/)).toBeTruthy();
+  });
 
   it("leaves a folder's other files out (a .DS_Store, a text file) and says so when nothing is a photo", async () => {
     ui({ demo: { fake: true, photos: [], counts: [] } });

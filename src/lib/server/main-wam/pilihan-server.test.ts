@@ -26,7 +26,7 @@ vi.mock("./notes", () => ({
   mainWamAudience: async () => ["p1", "p9"],
   forReader: async <T,>(_me: string, items: T[]) => items,
 }));
-vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false }));
+vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false, mainWamHiddenShared: async () => false }));
 
 const server = await import("./pilihan");
 

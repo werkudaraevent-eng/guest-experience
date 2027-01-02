@@ -1,3 +1,4 @@
+import { TEAM_ID } from "@/lib/main-wam/fotografer/album";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError } from "../../config";
 import type { AlbumRow, PhotographerRow, PhotoRow } from "./store";
@@ -76,11 +77,12 @@ vi.mock("./store", () => {
       data: db.photos.filter(photo => !photo.deletedAt && (!query.photographerId || photo.photographerId === query.photographerId) && (!query.albumId || photo.albumId === query.albumId) && (!query.albumIds || query.albumIds.includes(photo.albumId)) && !query.notAlbumIds?.includes(photo.albumId) && (query.includeHidden || !photo.hiddenAt)
         && (!query.cursor || photo.takenAt < query.cursor.at || (photo.takenAt === query.cursor.at && photo.id < query.cursor.id))).slice(0, query.limit + 1), migrated: !missing(),
     }),
-    replaceLink: async (id: string, link: string, expiresAt?: string | null) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; for (const [key, value] of db.links) if (value === id) db.links.delete(key); db.links.set(link, id); row.revokedAt = null; if (expiresAt !== undefined) row.expiresAt = expiresAt; calls.push(`replace:${expiresAt === undefined ? "keep" : expiresAt}`); return true; },
+    isCurrentLink: async (id: string, link: string) => db.links.get(link) === id,
+    replaceLink: async (id: string, link: string, madeAt: string, expiresAt?: string | null) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; for (const [key, value] of db.links) if (value === id) db.links.delete(key); db.links.set(link, id); row.revokedAt = null; row.tokenMadeAt = madeAt; row.tokenHint = link.slice(-4); if (expiresAt !== undefined) row.expiresAt = expiresAt; calls.push(`replace:${expiresAt === undefined ? "keep" : expiresAt}`); return true; },
     revokeLink: async (id: string) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; row.revokedAt = "2027-01-05T00:00:00.000Z"; return true; },
     deletePhotographer: async (id: string) => { calls.push(`deletePhotographer:${id}`); db.photographers = db.photographers.filter(row => row.id !== id); },
-    insertPhotographer: async (input: { name: string; studio: string | null; expiresAt: string | null; link: string; createdBy: string }) => {
-      const row: PhotographerRow = { id: `fg-${db.photographers.length + 1}`, name: input.name, studio: input.studio, tokenHint: input.link.slice(-4), tokenMadeAt: "2027-01-05T00:00:00.000Z", expiresAt: input.expiresAt, revokedAt: null, createdBy: input.createdBy, lastUploadAt: null, createdAt: "2027-01-05T00:00:00.000Z" };
+    insertPhotographer: async (input: { id: string; madeAt: string; name: string; studio: string | null; expiresAt: string | null; link: string; createdBy: string }) => {
+      const row: PhotographerRow = { id: input.id, name: input.name, studio: input.studio, tokenHint: input.link.slice(-4), tokenMadeAt: input.madeAt.replace("Z", "+00:00"), expiresAt: input.expiresAt, revokedAt: null, createdBy: input.createdBy, lastUploadAt: null, createdAt: "2027-01-05T00:00:00.000Z" };
       db.photographers.push(row); db.links.set(input.link, row.id); return row;
     },
     updatePhotographer: async () => true, setAlbumHidden: async () => true, setPhotoHidden: async () => true, softDeletePhoto: async () => null, deleteAlbum: async () => ({ found: true, photos: [] }),
@@ -160,6 +162,17 @@ describe("a link as a secret", () => {
     expect(tokens.hashLink(first)).toMatch(/^[0-9a-f]{64}$/);
     expect(tokens.hashLink(first)).not.toContain(first.slice(3, 20));
     expect(tokens.linkHint(first)).toBe(first.slice(-4));
+  });
+
+  it("is worked out from the secret, the photographer and the moment: the same again, another for any other", () => {
+    const at = "2027-01-02T03:04:05.678Z", secret = "s".repeat(40);
+    const link = tokens.linkFor("fg-1", at, secret)!;
+    expect(tokens.looksLikeLink(link)).toBe(true);
+    // Postgres writes the same instant its own way.
+    expect(tokens.linkFor("fg-1", "2027-01-02T03:04:05.678+00:00", secret)).toBe(link);
+    for (const other of [tokens.linkFor("fg-2", at, secret), tokens.linkFor("fg-1", "2027-01-02T03:04:05.679Z", secret), tokens.linkFor("fg-1", at, "t".repeat(40))]) expect(other).not.toBe(link);
+    expect(tokens.linkFor("fg-1", at, null)).toBeNull();
+    expect(tokens.linkFor("fg-1", "", secret)).toBeNull();
   });
 
   it("compares two hashes only when both are hashes", () => {
@@ -364,25 +377,22 @@ describe("what a participant may see", () => {
     expect(JSON.stringify(list)).not.toContain("k/");
   });
 
-  it("one album's id stands for everyone's shown albums of the same session or day; 'semua' for every shown album (27 Des 2026)", async () => {
-    const mine = "00000000-0000-4000-8000-000000000001", team = "00000000-0000-4000-8000-000000000004", hiddenPlace = "00000000-0000-4000-8000-000000000005";
-    db.photographers.push(photographer({ id: "fg-2", name: "Tim WAM", studio: null }));
-    db.albums = [album({ id: mine }), album({ id: team, photographerId: "fg-2" }), album({ id: hiddenPlace, photographerId: "fg-3", hiddenAt: "2027-01-05T05:00:00.000Z" }), album({ id: "00000000-0000-4000-8000-000000000006", key: "umum", kind: "umum", day: null })];
-    const at = (id: string, albumId: string, photographerId = "fg-1") => photo({ id: `00000000-0000-4000-8f02-00000000000${id}`, albumId, photographerId });
-    db.photos = [at("1", mine), at("2", team, "fg-2"), at("3", hiddenPlace, "fg-3"), at("4", "00000000-0000-4000-8000-000000000006")];
+  it("one album's id stands for its source's shown albums of the same session or day; 'fotografer' and 'tim' never mix (2 Jan 2027)", async () => {
+    const mine = "00000000-0000-4000-8000-000000000001", second = "00000000-0000-4000-8000-000000000002", team = "00000000-0000-4000-8000-000000000004", hiddenPlace = "00000000-0000-4000-8000-000000000005", general = "00000000-0000-4000-8000-000000000006", hiddenTeam = "00000000-0000-4000-8000-000000000007";
+    db.photographers.push(photographer({ id: "fg-2", name: "Bimo Kamera", studio: null }), photographer({ id: TEAM_ID, name: "Tim WAM", studio: null }));
+    db.albums = [album({ id: mine }), album({ id: second, photographerId: "fg-2" }), album({ id: team, photographerId: TEAM_ID }), album({ id: hiddenPlace, photographerId: "fg-3", hiddenAt: "2027-01-05T05:00:00.000Z" }),
+      album({ id: general, key: "umum", kind: "umum", day: null }), album({ id: hiddenTeam, photographerId: TEAM_ID, key: "umum", kind: "umum", day: null, hiddenAt: "2027-01-05T05:00:00.000Z" })];
+    db.photos = db.albums.map((row, index) => photo({ id: `00000000-0000-4000-8f02-00000000000${index + 1}`, albumId: row.id, photographerId: row.photographerId }));
     db.stats = db.albums.map(row => ({ albumId: row.id, photos: 1, hidden: 0, coverId: null }));
     const ids = (page: { items: { id: string }[] }) => page.items.map(item => item.id.slice(-1));
-    for (const id of [mine, team]) {
-      const place = await gallery.appAlbumPage(id, null);
-      expect(ids(place)).toEqual(["1", "2"]);
-      expect(place.items.map(item => item.photographer.name)).toEqual(["Rina Lensa", "Tim WAM"]);
-      expect(place.total).toBe(2);
-      expect(ids(await gallery.appAlbumIds(id, null))).toEqual(["1", "2"]);
+    for (const [scope, expected] of [[mine, ["1", "2"]], [second, ["1", "2"]], [team, ["3"]], ["fotografer", ["1", "2", "5"]], ["tim", ["3"]], ["semua", ["1", "2", "3", "5"]]] as const) {
+      const page = await gallery.appAlbumPage(scope, null);
+      expect(ids(page)).toEqual(expected);
+      expect(page.total).toBe(expected.length);
+      expect(await gallery.appAlbumIds(scope, null)).toMatchObject({ total: expected.length, next: null });
+      expect(ids(await gallery.appAlbumIds(scope, null))).toEqual(expected);
     }
-    const all = await gallery.appAlbumPage("semua", null);
-    expect(ids(all)).toEqual(["1", "2", "4"]);
-    expect(all.total).toBe(3);
-    expect(await gallery.appAlbumIds("semua", null)).toMatchObject({ total: 3, next: null });
+    await expect(gallery.appAlbumPage(hiddenTeam, null)).rejects.toMatchObject({ status: 404 });
   });
 
   it("pages that id list by the album's own cursor (500 a page) and carries the total on the first page only", async () => {
@@ -461,6 +471,37 @@ describe("before the migration", () => {
 });
 
 describe("the admin's links", () => {
+  it("gives the same working link again at any time, and only the newest one", async () => {
+    const made = await admin.createPhotographer({ name: "Bimo", studio: null, expiresAt: null }, "Admin Contoh", "https://wam.example");
+    expect(await admin.currentLink(made.id, "https://wam.example", NOW)).toEqual({ link: made.link, address: made.address });
+    expect((await portal.authorizeLink(request(), made.link, NOW)).id).toBe(made.id);
+    const renewed = await admin.newLinkFor(made.id, "https://wam.example", undefined, NOW);
+    expect(renewed.link).not.toBe(made.link);
+    expect((await admin.currentLink(made.id, "https://wam.example", NOW)).link).toBe(renewed.link);
+    await expect(portal.authorizeLink(request(), made.link, NOW)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("does not hand out a link that is revoked, expired, unknown, or random from before (that one still works)", async () => {
+    // fg-1's LINK is a random one, like every link made before 2 Jan 2027.
+    await expect(admin.currentLink("fg-1", "https://wam.example", NOW)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("masih berlaku") });
+    expect((await portal.authorizeLink(request(), LINK, NOW)).id).toBe("fg-1");
+    const made = await admin.createPhotographer({ name: "Bimo", studio: null, expiresAt: "2027-01-06T00:00:00.000Z" }, "Admin", "https://wam.example");
+    await expect(admin.currentLink(made.id, "https://wam.example", NOW)).rejects.toMatchObject({ status: 409 });
+    await admin.newLinkFor(made.id, "https://wam.example", null, NOW);
+    await admin.revoke(made.id);
+    await expect(admin.currentLink(made.id, "https://wam.example", NOW)).rejects.toMatchObject({ status: 409 });
+    await expect(admin.currentLink("fg-9", "https://wam.example", NOW)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("never gives a link to Tim WAM's entry; its uploads can be stopped and opened again", async () => {
+    db.photographers.push(photographer({ id: TEAM_ID, name: "Tim WAM" }));
+    await expect(admin.currentLink(TEAM_ID, "https://wam.example", NOW)).rejects.toMatchObject({ status: 404 });
+    await expect(admin.newLinkFor(TEAM_ID, "https://wam.example", undefined, NOW)).rejects.toMatchObject({ status: 404 });
+    await admin.revoke(TEAM_ID);
+    await admin.reopenTeam();
+    expect(db.photographers.at(-1)!.revokedAt).toBeNull();
+  });
+
   it("makes a photographer and gives the link once, as an address under /wam2026/fotografer", async () => {
     const made = await admin.createPhotographer({ name: "Bimo", studio: null, expiresAt: null }, "Admin Contoh", "https://wam.example");
     expect(made.address).toBe(`https://wam.example/wam2026/fotografer/${made.link}`);

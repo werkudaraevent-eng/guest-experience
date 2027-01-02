@@ -3,15 +3,13 @@ import {
   activeTurn,
   applyKaraokeStep,
   countedGroup,
+  criteriaOf,
   EMPTY_COUNTS,
   favoritProblem,
-  favoritStep,
-  favoritTally,
-  favoritVoteRefusal,
+  favoritRanking,
   favoritWinners,
   hideOrder,
   inOrder,
-  isScoredRound,
   KARAOKE_CRITERIA,
   KARAOKE_JURY_MIGRATION,
   KARAOKE_SCREEN_MODES,
@@ -33,10 +31,10 @@ import {
   secondTurnId,
   turnsOf,
   UNSET_GROUP,
+  wheelMs,
   wheelOrder,
   withRounds,
   type Favorit,
-  type FavoritPhase,
   type FavoritResult,
   type KaraokeControlInput,
   type KaraokeCounts,
@@ -101,18 +99,20 @@ const PODIUM_TV_KEY = "mwk_podium_tv";
 /** When the podium was told to the end. Until then the room's Klasemen leaves the points of Karaoke out (karaokeAnnounced). */
 const PODIUM_DONE_KEY = "mwk_podium_selesai";
 const PODIUM_KEYS = [PODIUM_KEY, PODIUM_TV_KEY];
-/** The vote for the favourite of the second round: where it stands, and the winners from the moment they are told. A pick is a row of mw_karaoke_votes on the kelompok's second performance. */
+/** The favourite of the second round from the moment it is told: the winners, and whether the stage screen shows them. */
 const FAVORIT_KEY = "mwk_favorit";
 /** The telling of the winner a stage screen has read, and when. The phones wait for it, as with the podium. */
 const FAVORIT_TV_KEY = "mwk_favorit_tv";
 const FAVORIT_KEYS = [FAVORIT_KEY, FAVORIT_TV_KEY];
+/** The start of the wheel a stage screen has read to its end, and when. The phones wait for it, as with the podium (owner, 2 Jan 2027). */
+const WHEEL_TV_KEY = "mwk_roda_tv";
 type SavedPodium = { ranking: RankedGroup[]; opened: number; before: number; at: string; /** When a stage screen read this press; null: none has. */ seenAt: string | null };
-type SavedFavorit = { phase: FavoritPhase; onScreen: boolean; winners: FavoritResult[]; at: string; /** When a stage screen read the winner; null: none has. */ seenAt: string | null };
+type SavedFavorit = { onScreen: boolean; winners: FavoritResult[]; at: string; /** When a stage screen read the winner; null: none has. */ seenAt: string | null };
 /** What the panitia shows on the screens beside the performances themselves. */
-async function readShown(): Promise<{ podium: SavedPodium | null; favorit: SavedFavorit | null }> {
-  const { data, error } = await db().from("pw_settings").select("key,value").in("key", [...PODIUM_KEYS, ...FAVORIT_KEYS]);
+async function readShown(): Promise<{ podium: SavedPodium | null; favorit: SavedFavorit | null; wheelSeenAt: (press: string) => string | null }> {
+  const { data, error } = await db().from("pw_settings").select("key,value").in("key", [...PODIUM_KEYS, ...FAVORIT_KEYS, WHEEL_TV_KEY]);
   const saved = new Map((error ? [] : ((data ?? []) as Row[])).map(row => [str(row.key), row.value]));
-  return { podium: podiumFrom(saved), favorit: favoritFrom(saved) };
+  return { podium: podiumFrom(saved), favorit: favoritFrom(saved), wheelSeenAt: press => seenAt(saved, WHEEL_TV_KEY, press) };
 }
 /** When the screen read this press, from what it left under its key. */
 const seenAt = (saved: ReadonlyMap<string, unknown>, key: string, press: string): string | null => {
@@ -121,8 +121,8 @@ const seenAt = (saved: ReadonlyMap<string, unknown>, key: string, press: string)
 };
 function favoritFrom(saved: ReadonlyMap<string, unknown>): SavedFavorit | null {
   const value = saved.get(FAVORIT_KEY) as Partial<SavedFavorit> | null | undefined;
-  if (value?.phase !== "buka" && value?.phase !== "tutup" && value?.phase !== "umum") return null;
-  return { phase: value.phase, onScreen: value.onScreen === true, winners: Array.isArray(value.winners) ? value.winners : [], at: str(value.at), seenAt: seenAt(saved, FAVORIT_TV_KEY, str(value.at)) };
+  if (!Array.isArray(value?.winners) || !value.winners.length) return null;
+  return { onScreen: value.onScreen === true, winners: value.winners, at: str(value.at), seenAt: seenAt(saved, FAVORIT_TV_KEY, str(value.at)) };
 }
 function podiumFrom(saved: ReadonlyMap<string, unknown>): SavedPodium | null {
   const value = saved.get(PODIUM_KEY) as Partial<SavedPodium> | null | undefined;
@@ -130,7 +130,7 @@ function podiumFrom(saved: ReadonlyMap<string, unknown>): SavedPodium | null {
   return { ranking: value.ranking.map(row => ({ id: str(row?.id), rank: Number(row?.rank) || 0, percent: typeof row?.percent === "number" ? row.percent : null })), opened: value.opened, before: Number(value.before) || 0, at: str(value.at), seenAt: seenAt(saved, PODIUM_TV_KEY, str(value.at)) };
 }
 
-type Base = { podium: SavedPodium | null; favorit: SavedFavorit | null; migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number | null; criteria: KaraokeCriteria; shuffledAt: string | null; groups: MwGroup[] };
+type Base = { podium: SavedPodium | null; favorit: SavedFavorit | null; migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number | null; criteria: KaraokeCriteria; shuffledAt: string | null; /** When a stage screen read the order this wheel told; null: none has. */ orderSeenAt: string | null; groups: MwGroup[] };
 
 type StateRead = { data: Row | null; error: DbError | null; fresh: boolean };
 /** Admin's settings on the live row, with the criteria once migration 202612260021 has run (`fresh`). */
@@ -138,12 +138,13 @@ export async function readKaraokeState(columns: string): Promise<StateRead> {
   return await readNewColumns(all => db().from("mw_karaoke_state").select(all).eq("id", 1).maybeSingle(), columns, "criteria") as unknown as StateRead;
 }
 
-/** Every score that counts for the points: those of the first round. What is saved on a second performance is a pick for the favourite. */
-export async function readKaraokeVotes() {
+/** Every score that counts for the points: those of the first round. The second is for the favourite alone. */
+export const readKaraokeVotes = () => votesOfRound(round => round === 1);
+async function votesOfRound(wanted: (round: number) => boolean) {
   const [votes, rowsR] = await Promise.all([readVotes(), readRows()]);
   if (votes.error) return votes;
   const rounds = new Map(withRounds(inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf)))).map(turn => [turn.id, turn.round]));
-  return { ...votes, data: (votes.data ?? []).filter(vote => isScoredRound(rounds.get(vote.battle_id) ?? 1)) };
+  return { ...votes, data: (votes.data ?? []).filter(vote => wanted(rounds.get(vote.battle_id) ?? 1)) };
 }
 
 /** Every vote, with the fourth score once migration 202612280060 has run. */
@@ -160,7 +161,7 @@ async function readBase(): Promise<Base> {
   ]);
   const groups = groupsR.data;
   if (rowsR.error) {
-    if (mwMissing(rowsR.error as DbError)) return { podium: null, favorit: null, migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: karaokeBodWeight(undefined), criteria: KARAOKE_CRITERIA, shuffledAt: null, groups };
+    if (mwMissing(rowsR.error as DbError)) return { podium: null, favorit: null, migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: karaokeBodWeight(undefined), criteria: KARAOKE_CRITERIA, shuffledAt: null, orderSeenAt: null, groups };
     mwFail(rowsR.error as DbError, MIGRATION);
   }
   const state = stateR.error ? null : stateR.data;
@@ -173,16 +174,26 @@ async function readBase(): Promise<Base> {
     activeId: second ? secondTurnId(second) : activeId,
     voting: !!str(state?.voting_team),
   };
-  // A performance added or opened again takes the podium and the vote for the favourite away.
-  return { podium: podiumProblem({ turns, live }) ? null : shown.podium, favorit: favoritProblem({ turns, live }) ? null : shown.favorit, migrated: true, turns, live, bodWeight: karaokeBodWeight(state?.bod_weight_pct), criteria: parseKaraokeCriteria(state?.criteria), shuffledAt: str(state?.shuffled_at) || null, groups };
+  // A performance added or opened again takes the podium and the favourite away.
+  return { podium: podiumProblem({ turns, live }) ? null : shown.podium, favorit: favoritProblem({ turns, live }) ? null : shown.favorit, migrated: true, turns, live, bodWeight: karaokeBodWeight(state?.bod_weight_pct), criteria: parseKaraokeCriteria(state?.criteria), shuffledAt: str(state?.shuffled_at) || null, orderSeenAt: shown.wheelSeenAt(str(state?.shuffled_at)), groups };
 }
 
 const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name, number: g.number }));
 const roundOf = (base: Base, turn: { id: string } | null) => withRounds(base.turns).find(t => t.id === turn?.id)?.round ?? 1;
+/** What the performance now on the screens is judged on. */
+const criteriaNow = (base: Base) => criteriaOf(base.criteria, roundOf(base, activeTurn(base.turns, base.live)));
 const orderOf = (base: Base) => orderState(base.shuffledAt, Date.now(), wheelOrder(base.turns).length);
+/** Somebody was scored already: the evening goes on, also without a stage screen. */
+const begun = (base: Base) => base.live.voting || base.turns.some(turn => turn.status !== "menunggu");
+/** The same on a phone: for it the wheel still turns until a moment after a stage screen has read the whole order, however long that takes, or until the first scoring opens. */
+function phoneOrderOf(base: Base) {
+  const order = orderOf(base);
+  if (order !== "terbuka" || !base.turns.length || begun(base)) return order;
+  return base.orderSeenAt && Date.now() - Date.parse(base.orderSeenAt) >= PODIUM_PHONE_MS ? order : "roda";
+}
 /** The state as the room may know it: until the wheel has told the order nobody waiting has a kelompok. While it turns only the stage screen has them, to stop at (`phone`: not it). */
 function roomOf(base: Base, phone: boolean): Omit<Base, "turns"> & { turns: (KaraokeTurn & { round: number })[] } {
-  const order = orderOf(base);
+  const order = phone ? phoneOrderOf(base) : orderOf(base);
   return { ...base, turns: order === "tertutup" || (phone && order === "roda") ? hideOrder(base.turns) : withRounds(base.turns) };
 }
 /** How many places a phone may tell: the last press only a moment after a stage screen has read it. */
@@ -197,11 +208,11 @@ const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g =
 
 /**
  * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
- * audience, and nobody of the kelompok on stage: it does not score itself (owner, 28 Dec 2026).
+ * audience, and scores every kelompok, their own too; participants do not score their own (owner, 2 Jan 2027).
  */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
   const turn = activeTurn(base.turns, base.live);
-  const performer = isScoredRound(roundOf(base, turn)) ? countedGroup(turn) : null;
+  const performer = countedGroup(turn);
   const [votesR, bodR] = await Promise.all([
     turn && performer ? db().from("mw_karaoke_votes").select("is_bod").eq("battle_id", turn.id).eq("team_group_id", performer).limit(1000) : Promise.resolve({ data: [], error: null }),
     db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100),
@@ -211,7 +222,7 @@ async function countsFor(base: Base): Promise<KaraokeCounts> {
   const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
   const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
   const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: jury.size };
 }
 
 /** What every phone asks for each few seconds while Karaoke runs, one read for all of them on this server (shared-read.ts), as the stage screen's (layar.ts). */
@@ -235,10 +246,10 @@ export async function karaokeView(context: MainWamContext, { now = false } = {})
     turn?.groupId ? readNewColumns(all => db().from("mw_karaoke_votes").select(all).eq("battle_id", turn.id).eq("team_group_id", turn.groupId!).eq("voter_id", viewer.id).maybeSingle(), "is_bod,vocal,stage,teamwork", "creativity") : Promise.resolve({ data: null, error: null })
   );
   const row = mineR.error ? null : (mineR.data as unknown as Row | null);
-  const mine = row ? karaokeMarksOf(row, isBod, base.criteria.list) : null;
+  const mine = row ? karaokeMarksOf(row, isBod, criteriaNow(base).list) : null;
   return {
-    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: karaokeCriteriaView(base.criteria),
-    order: orderOf(saved), podium: podiumFor(base, true), favorit: await favoritFor(saved, viewer.id),
+    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: karaokeCriteriaView(criteriaNow(base)),
+    order: phoneOrderOf(saved), podium: podiumFor(base, true), favorit: favoritFor(saved, true),
     me: { groupId: mineGroup?.id ?? null, groupName: mineGroup?.name ?? viewer.group?.name ?? "", isBod, mine },
   };
 }
@@ -256,7 +267,7 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   const voterGroup = groupOfPerson(base.groups, context.viewer.id);
   const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
-  const scores = karaokeVoteScores(input, base.criteria.list);
+  const scores = karaokeVoteScores(input, criteriaOf(base.criteria, roundOf(base, turn)).list);
   if (!scores) throw new ServiceError(422, "Isi nilai setiap kriteria.");
   const { error } = await db().from("mw_karaoke_votes").upsert({
     battle_id: turn!.id,
@@ -270,65 +281,27 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   return karaokeView(context, { now: true });
 }
 
-/** The kelompok that sang twice, by the second performance their votes are kept on. */
-const favoritTurns = (base: Base) => withRounds(base.turns).flatMap(turn => (turn.round === 2 && turn.groupId ? [{ id: turn.id, groupId: turn.groupId }] : []));
-const favoritTeams = (base: Base) => { const sang = new Set(favoritTurns(base).map(turn => turn.groupId)); return base.groups.filter(group => sang.has(group.id)).map(({ id, number, name }) => ({ id, number, name })); };
-/** Every saved pick, the first to vote in front. */
-async function favoritVotes(base: Base): Promise<{ voter: string; group: string; at: string }[]> {
-  const ids = favoritTurns(base).map(turn => turn.id);
-  if (!ids.length) return [];
-  const { data, error } = await db().from("mw_karaoke_votes").select("voter_id,team_group_id,updated_at").in("battle_id", ids).order("updated_at").order("voter_id").limit(1000);
-  if (error) mwFail(error as DbError, MIGRATION);
-  return ((data ?? []) as Row[]).map(row => ({ voter: str(row.voter_id), group: str(row.team_group_id), at: str(row.updated_at) }));
+/** The favourite as a phone or the stage screen may know it: only once told, and on a phone only a moment after a stage screen has read it. */
+function favoritFor({ favorit }: Base, phone: boolean): Favorit | null {
+  if (!favorit || (phone && !(favorit.seenAt && Date.now() - Date.parse(favorit.seenAt) >= PODIUM_PHONE_MS))) return null;
+  return { told: true, onScreen: favorit.onScreen, winners: favorit.winners, ...(phone ? {} : { at: favorit.at }) };
 }
-/** Who voted for the favourite so far, for their faces on the stage screen. */
-export async function favoritVoters(): Promise<string[]> {
-  return [...new Set((await favoritVotes(await readBase())).map(vote => vote.voter))];
+
+/** The kelompok by their result in the second round, mixed as in the first: its own criteria, the same share for the BOD. */
+async function secondRound(base: Base) {
+  const { data, error } = await votesOfRound(round => round > 1);
+  return { error: error as DbError | null, ranking: favoritRanking(base.groups, karaokePoints(data ?? [], { includeStandings: true, bodWeight: base.bodWeight, criteria: criteriaOf(base.criteria, 2) })) };
 }
-/** The vote for the favourite as a phone or the stage screen may know it: the winner only once told, and on a phone only a moment after a stage screen has read it. */
-async function favoritFor(base: Base, viewerId: string | null, phone = true): Promise<Favorit | null> {
+
+/** One step of the panitia about the favourite. The winners are counted when they are told and stay. */
+async function stepFavorit(base: Base, step: "umumkan" | "sembunyi"): Promise<void> {
   const { favorit } = base;
-  if (!favorit) return null;
-  const [votes, bodR] = await Promise.all([favoritVotes(base), db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100)]);
-  const waiting = favorit.phase === "umum" && phone && !(favorit.seenAt && Date.now() - Date.parse(favorit.seenAt) >= PODIUM_PHONE_MS);
-  const mine = viewerId ? votes.filter(vote => vote.voter === viewerId).at(-1)?.group ?? null : undefined;
-  return {
-    phase: waiting ? "tutup" : favorit.phase, onScreen: favorit.onScreen, teams: favoritTeams(base), voted: new Set(votes.map(vote => vote.voter)).size,
-    total: new Set([...base.groups.flatMap(group => group.members.map(m => m.employeeId)), ...(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(row => str(row.employee_id)))]).size,
-    winners: favorit.phase === "umum" && !waiting ? favorit.winners : [], ...(viewerId ? { mine } : {}),
-  };
-}
-
-/** My favourite of the second round. One per person: the new pick is saved first, then an earlier one goes; should that fail, the last one counts (favoritTally). */
-export async function voteFavorit(context: MainWamContext, groupId: string): Promise<KaraokeView> {
-  const base = await readBase();
-  if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");
-  const isBod = context.viewer.roles.includes("bod");
-  const refusal = favoritVoteRefusal({ favorit: base.favorit && { phase: base.favorit.phase, teams: favoritTeams(base) }, groupId, voter: { groupId: groupOfPerson(base.groups, context.viewer.id)?.id ?? null, isBod } });
-  if (refusal) throw new ServiceError(409, refusal);
-  const turns = favoritTurns(base), picked = turns.find(turn => turn.groupId === groupId)!;
-  // The table wants its scores filled in; for a pick they mean nothing.
-  const { error } = await db().from("mw_karaoke_votes").upsert({
-    battle_id: picked.id, team_group_id: groupId, voter_id: context.viewer.id, is_bod: isBod, vocal: 0, stage: 0, teamwork: 0, updated_at: new Date().toISOString(),
-  }, { onConflict: "battle_id,team_group_id,voter_id" });
-  if (error) mwFail(error as DbError, MIGRATION);
-  const others = turns.filter(turn => turn.id !== picked.id).map(turn => turn.id);
-  if (others.length) check(await db().from("mw_karaoke_votes").delete().eq("voter_id", context.viewer.id).in("battle_id", others));
-  return karaokeView(context, { now: true });
-}
-
-/** One step of the panitia in the vote for the favourite. The winners are counted when they are told and stay. */
-async function stepFavorit(base: Base, step: "buka" | "tutup" | "umumkan" | "sembunyi"): Promise<void> {
-  const { voted, tally } = favoritTally(step === "umumkan" ? await favoritVotes(base) : [], favoritTeams(base));
-  let next: ReturnType<typeof favoritStep>;
-  try {
-    next = favoritStep(base.favorit, step, voted);
-  } catch (error) {
-    if (error instanceof KaraokeRefusal) throw new ServiceError(409, error.message);
-    throw error;
-  }
-  const told = base.favorit?.phase === "umum" ? base.favorit : null;
-  await saveSetting(FAVORIT_KEY, { ...next, winners: next.phase !== "umum" ? [] : told?.winners ?? favoritWinners(tally), at: told?.at ?? new Date().toISOString() });
+  if (favorit) return saveSetting(FAVORIT_KEY, { winners: favorit.winners, at: favorit.at, onScreen: step === "umumkan" });
+  if (step === "sembunyi") throw new ServiceError(409, "Favorit belum diumumkan.");
+  const { error, ranking } = await secondRound(base);
+  if (error) mwFail(error, MIGRATION);
+  if (!ranking.length) throw new ServiceError(409, "Belum ada nilai di putaran kedua, jadi belum ada Favorit.");
+  await saveSetting(FAVORIT_KEY, { winners: favoritWinners(ranking), at: new Date().toISOString(), onScreen: true });
 }
 
 /** What the stage screen (or `phone`: the participants' live page) reads. */
@@ -336,12 +309,13 @@ export async function karaokeStage(phone: boolean) {
   const saved = await readBase();
   const base = roomOf(saved, phone);
   const demo = !base.turns.length && (await demoOn());
-  const order = orderOf(saved);
+  const order = phone ? phoneOrderOf(saved) : orderOf(saved);
   return {
-    favorit: base.favorit ? { ...(await favoritFor(saved, null, phone)), at: phone ? undefined : base.favorit.at } as Favorit : null,
-    demo, order, turns: base.turns, live: base.live, groups: base.groups, shuffledAt: order === "roda" ? saved.shuffledAt : null, podium: podiumFor(base, phone),
+    orderTold: !phone && order === "terbuka" && !saved.orderSeenAt ? saved.shuffledAt : null,
+    favorit: favoritFor(saved, phone),
+    demo, order, turns: base.turns, live: base.live, groups: base.groups, shuffledAt: !phone && order === "roda" ? saved.shuffledAt : null, podium: podiumFor(base, phone),
     counts: base.migrated ? await countsFor(base) : EMPTY_COUNTS,
-    criteria: karaokeCriteriaView(base.criteria),
+    criteria: karaokeCriteriaView(criteriaNow(base)),
   };
 }
 
@@ -380,12 +354,15 @@ async function savePodium(base: Base, opened: number | null): Promise<void> {
 }
 
 /** A stage screen has read who the favourite is: from here the phones may follow. The first reading counts. */
-export async function noteStageFavorit({ at: press, phase, onScreen }: Pick<Favorit, "at" | "phase" | "onScreen">): Promise<void> {
-  if (!press || phase !== "umum" || !onScreen) return;
+export async function noteStageFavorit({ at: press, onScreen }: Pick<Favorit, "at" | "onScreen">): Promise<void> {
+  if (!press || !onScreen) return;
   const { data, error } = await db().from("pw_settings").select("value").eq("key", FAVORIT_TV_KEY).maybeSingle();
   if (error || str(((data as Row | null)?.value as Row | null)?.press) === press) return;
   await saveSetting(FAVORIT_TV_KEY, { press, at: new Date().toISOString() });
 }
+
+/** A stage screen has read the whole order of the wheel started at `press`: from here the phones may follow. */
+export const noteStageOrder = (press: string) => saveSetting(WHEEL_TV_KEY, { press, at: new Date().toISOString() });
 
 /** A stage screen has read this press of the podium: from here the phones may follow, and with the winner on it Karaoke's points too. The first reading counts. */
 export async function noteStagePodium({ at: press, opened, count }: Pick<Podium, "at" | "opened" | "count">): Promise<void> {
@@ -415,12 +392,13 @@ async function savedVotes(): Promise<number> {
   return error ? 0 : count ?? 0;
 }
 
-/** The panitia's side: how everyone voted, once the vote is closed. */
+/** The panitia's side: the results of the second round, once everyone sang twice. */
 async function favoritForPanitia(base: Base): Promise<Favorit | null> {
-  const view = await favoritFor(base, null, false);
-  if (!view || !base.favorit) return null;
-  const { at, seenAt, phase, onScreen } = base.favorit;
-  return { ...view, ...(phase === "buka" ? {} : { tally: favoritTally(await favoritVotes(base), view.teams).tally }), screenLate: phase === "umum" && onScreen && !seenAt && Date.now() - Date.parse(at) > PODIUM_SCREEN_LATE_MS };
+  if (favoritProblem(base)) return null;
+  const { favorit } = base, { ranking } = await secondRound(base);
+  if (!favorit) return { told: false, onScreen: false, winners: [], ranking };
+  const { at, seenAt, onScreen, winners } = favorit;
+  return { told: true, onScreen, winners, ranking, screenLate: onScreen && !seenAt && Date.now() - Date.parse(at) > PODIUM_SCREEN_LATE_MS };
 }
 
 /** `testing`: WAM 2026 is in mode uji, so everything may be put back to the start. */
@@ -433,7 +411,8 @@ export async function karaokeControlView({ testing = false }: ControlOptions = {
   return {
     demo: false, migrated: base.migrated, turns: base.turns, live: base.live, order: orderOf(base), counts, groups: groupList(base.groups), bodWeight: base.bodWeight,
     podium: base.podium && { ...podiumOf(base.podium.ranking, base.podium.opened, base.groups, true), screenLate: !base.podium.seenAt && Date.now() - Date.parse(base.podium.at) > PODIUM_SCREEN_LATE_MS },
-    favorit, criteria: karaokeCriteriaView(base.criteria),
+    favorit, criteria: karaokeCriteriaView(criteriaNow(base)),
+    orderLate: !base.orderSeenAt && phoneOrderOf(base) !== orderOf(base) && Date.now() - Date.parse(base.shuffledAt!) > wheelMs(wheelOrder(base.turns).length) + PODIUM_SCREEN_LATE_MS,
     shuffledAt: base.shuffledAt, shuffledAgo: base.shuffledAt ? Date.now() - Date.parse(base.shuffledAt) : null, canReset: testing && base.migrated, savedVotes: votes,
   };
 }
@@ -475,7 +454,7 @@ export async function splitKaraokePairs(): Promise<Map<string, string>> {
 /** One step of the panitia, applied to what is saved: the changed performances, then the live row. */
 export async function controlKaraoke(input: KaraokeControlInput, { testing = false }: ControlOptions = {}): Promise<KaraokeView> {
   if (input.action === "reset" && !testing) throw new ServiceError(409, "Reset hanya bisa selama WAM 2026 dalam mode uji.");
-  if (input.action === "vote_open" || (input.action === "favorit" && input.step === "buka")) await refuseControlWhileLocked("karaoke");
+  if (input.action === "vote_open") await refuseControlWhileLocked("karaoke");
   const split = await splitKaraokePairs();
   const base = await readBase();
   if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");
@@ -501,15 +480,13 @@ export async function controlKaraoke(input: KaraokeControlInput, { testing = fal
     return karaokeControlView({ testing });
   }
   if (input.action === "podium") {
-    if (input.opened !== null && base.favorit?.phase === "buka") throw new ServiceError(409, "Tutup vote Favorit dulu sebelum membuka podium.");
     if (base.favorit?.onScreen) await stepFavorit(base, "sembunyi");
     await savePodium(base, input.opened);
     return karaokeControlView({ testing });
   }
   // Any other step is about the performances again, and new scores wait for a new podium.
   if (base.podium) await savePodium(base, null);
-  if (input.action === "vote_open" || input.action === "reset") await removeSettings([PODIUM_DONE_KEY]);
-  if (input.action === "reset") await removeSettings(FAVORIT_KEYS);
+  if (input.action === "vote_open" || input.action === "reset") await removeSettings([PODIUM_DONE_KEY, ...FAVORIT_KEYS]);
   else if (input.action === "screen" && base.favorit?.onScreen) await stepFavorit(base, "sembunyi");
 
   const saveLive = async (activeId: string | null) => {

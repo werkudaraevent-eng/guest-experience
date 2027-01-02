@@ -9,13 +9,15 @@ import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { csvCell } from "../responses";
+import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
 import { readNewColumns } from "./kolom-baru";
 import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
-import { mainWamHidden } from "../main-wam-visibility";
+import { mainWamHiddenShared } from "../main-wam-visibility";
 import { forReader, mainWamAudience, sendMainWamNote, trySendMainWamNote } from "./notes";
 import { mainWamPeople } from "./people";
+import { inAnyGroup } from "./viewer";
 
 /*
  * Pilihan peserta on the server (FigCraft 21c): a choice that rides on a panitia's Pengumuman
@@ -78,7 +80,7 @@ export async function pesertaIds(): Promise<string[]> {
 }
 
 /** Still trying it out: only the penguji are let in, and they may answer a choice for every peserta too. */
-export const testing = async (context: Pick<MainWamContext, "settings">) => context.settings.mode !== "semua" || mainWamHidden();
+export const testing = async (context: Pick<MainWamContext, "settings">) => context.settings.mode !== "semua" || mainWamHiddenShared();
 
 /** The options, the answers and who it is for, for these choices (read at once). Throws the database's error. */
 async function detailsOf(bases: readonly Pick<Base, "id" | "forAll">[]): Promise<Details> {
@@ -154,6 +156,15 @@ function mineQuery(opts: MineRead, meta: string, receipts: boolean) {
 }
 const newest = (query: ReturnType<typeof mineQuery>, limit: number) => query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit);
 
+const forEveryPeserta = (opts: MineRead) => newest(mineQuery(opts, `${META},${ADDED}`, false).eq("mw_choices.audience", "peserta").eq("mw_choices.active", true), opts.limit);
+const HOME_LIMIT = 20;
+/** The open ones for every peserta as Beranda shows them, one read for all who ask within a few seconds (shared-read.ts). */
+const openForAll = sharedRead(async () => {
+  const read = await forEveryPeserta({ openAt: new Date(), limit: HOME_LIMIT });
+  if (read.error && !mwMissing(read.error)) throw read.error;
+  return read;
+});
+
 /**
  * The choices I may see (newest first, at most `limit` of each kind), optionally only the open ones:
  * those an announcement brought me, and those for every peserta when I am one (or a penguji in mode
@@ -163,7 +174,7 @@ async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migr
   const me = context.viewer.id;
   const [sent, all] = await Promise.all([
     readNewColumns(columns => newest(mineQuery(opts, columns, true).eq("pw_notification_receipts.employee_id", me), opts.limit), META, ADDED),
-    newest(mineQuery(opts, `${META},${ADDED}`, false).eq("mw_choices.audience", "peserta").eq("mw_choices.active", true), opts.limit),
+    opts.openAt ? openForAll().catch(() => forEveryPeserta(opts)) : forEveryPeserta(opts),
   ]);
   if (sent.error) {
     if (mwMissing(sent.error)) return { migrated: false, bases: [] };
@@ -172,11 +183,13 @@ async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migr
   if (all.error && !mwMissing(all.error)) databaseError({ message: all.error.message ?? "", code: all.error.code });
   const basesOf = (data: unknown) => ((data ?? []) as MineRow[]).map(baseOfMine).filter((base): base is Base => !!base && base.active);
   const forAll = all.error ? [] : basesOf(all.data);
-  const mayAnswer = forAll.length > 0 && (await testing(context) || await isPeserta(me));
+  const mayAnswer = forAll.length > 0 && (await testing(context) || await (opts.openAt ? isPesertaShown : isPeserta)(me));
   const received = basesOf(sent.data).filter(base => !base.forAll);
   return { migrated: true, bases: await forReader(me, mayAnswer ? [...forAll, ...received] : received) };
 }
 
+/** The same for Beranda, from the kelompok everyone shares for a few seconds; who answers is looked up now. */
+export const isPesertaShown = (id: string): Promise<boolean> => inAnyGroup(id).catch(() => isPeserta(id));
 export async function isPeserta(id: string): Promise<boolean> {
   const { data, error } = await db().from("mw_group_members").select("employee_id").eq("employee_id", id).limit(1);
   if (error) databaseError({ message: error.message ?? "", code: error.code });
@@ -222,7 +235,7 @@ export async function choiceForMe(context: MainWamContext, id: string, now = new
  */
 export async function choicesForHome(context: MainWamContext, now = new Date()): Promise<ChoiceView[]> {
   try {
-    const read = await readMine(context, { openAt: now, limit: 20 });
+    const read = await readMine(context, { openAt: now, limit: HOME_LIMIT });
     if (!read.bases.length) return [];
     const { views } = await viewsOf(read.bases, context.viewer.id, now);
     return views.filter(view => !view.closed)
@@ -382,6 +395,7 @@ export async function closeChoice(context: MainWamContext, id: string, now = new
   if (result.closed) return result;
   const { error } = await db().from("mw_choices").update({ closed_at: now.toISOString() }).eq("announcement_id", id).is("closed_at", null);
   if (error) mwFail(error, CHOICE_MIGRATION);
+  openForAll.clear();
   return { ...result, closed: true };
 }
 
@@ -421,6 +435,7 @@ export async function editChoice(context: MainWamContext, id: string, input: Cho
     if (error.code === "23505") throw new ServiceError(422, "Nama pilihan sudah ada.");
     mwFail(error, CHOICE_EDIT_MIGRATION);
   }
+  openForAll.clear();
   return reread(context, id, now);
 }
 
@@ -433,6 +448,7 @@ export async function activateChoice(context: MainWamContext, id: string, notify
   if (Date.parse(before.closesAt) <= now.getTime()) throw new ServiceError(422, "Jam tutupnya sudah lewat. Ubah dulu di Atur kuota.");
   const { error } = await db().from("mw_choices").update({ active: true, closed_at: null }).eq("announcement_id", id);
   if (error) mwFail(error, CHOICE_EDIT_MIGRATION);
+  openForAll.clear();
   const result = await reread(context, id, now);
   if (!notify) return { result, notified: null };
   // Mode uji: the penguji, who are the ones that see it (sendMainWamNote never goes past them anyway).
@@ -452,6 +468,7 @@ export async function deactivateChoice(context: MainWamContext, id: string, now 
   await editableChoice(context, id, now);
   const { error } = await db().from("mw_choices").update({ active: false }).eq("announcement_id", id);
   if (error) mwFail(error, CHOICE_EDIT_MIGRATION);
+  openForAll.clear();
   return reread(context, id, now);
 }
 

@@ -337,6 +337,7 @@ export const idPeserta = {
   "peserta.travel.noMySeat": "Kursimu belum ada di denah.",
   "peserta.travel.seatmate": "Teman sebangku: {name}",
   "peserta.travel.noSeatmate": "Kursi sebelahmu kosong.",
+  "peserta.travel.ticketSeat": "Di tiketmu terdaftar Gerbong {coach} · Kursi {seat}. Kursimu sudah diubah panitia, jadi duduk sesuai denah ini.",
   "peserta.travel.singleSeat": "Kursimu kursi tunggal, tidak ada kursi di sebelahnya.",
   "peserta.travel.oursRows": "{count} kursi rombongan WAM di baris {from} sampai {to}",
   "peserta.travel.oursRow": "{count} kursi rombongan WAM di baris {from}",

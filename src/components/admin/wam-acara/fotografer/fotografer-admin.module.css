@@ -28,3 +28,6 @@
 .photoActions { display: flex; flex-wrap: wrap; gap: 4px; }
 .more { display: flex; justify-content: center; }
 .skeleton { aspect-ratio: 1; border-radius: 12px; background: var(--cs-surface-2); }
+/* The two parts of the list: Fotografer, Tim WAM. */
+.part { margin: 0; font-size: 18px; font-weight: 800; color: var(--cs-text); }
+.second { margin-top: 20px; }

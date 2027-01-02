@@ -12,6 +12,8 @@ import { isRecapGame } from "@/lib/main-wam/rekap";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
 import { venuesOfPlace } from "@/lib/main-wam/tempat";
+import { gatherFor } from "@/lib/main-wam/titik";
+import { MyGatherNote } from "@/components/main-wam/titik/MyGatherNote";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { SessionModuleAction } from "@/components/main-wam/modul/SessionModule";
@@ -24,6 +26,7 @@ import { recapsOnPhones } from "@/lib/server/main-wam/rekap";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
 import { loadVenues } from "@/lib/server/main-wam/tempat";
+import { myGathers } from "@/lib/server/main-wam/titik";
 import { pasarAccess } from "@/lib/server/main-wam/pasar";
 import { mySpecial } from "@/lib/server/main-wam/kiriman";
 import { myAwardPlan } from "@/lib/server/main-wam/meja-award";
@@ -45,7 +48,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   note?: ReactNode;
 }) {
   const now = new Date();
-  const data = await loadSession(context, id, now);
+  const [data, gathers] = await Promise.all([loadSession(context, id, now), /^[0-9a-f-]{36}$/i.test(id) ? myGathers(context.viewer, id, now) : []]);
   if (!data) notFound();
   const tab = tabOfSession(data.session, context);
   const closeHref = tab?.startsWith("h") ? mainWamPath.agendaPrep(Number(tab.slice(1))) : mainWamPath.agenda(tab ? Number(tab) : undefined);
@@ -71,7 +74,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
       gameLocked={gameLocked} recapHref={recap && mainWamPath.gameRecap(recap)}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
-        absen: null,
+        absen: <MyGatherNote mine={gatherFor(gathers, data.session.id)} />,
         action: <><SessionModuleAction session={data.session} context={context} now={now} />{note}</>,
         photos: <SessionPhotos session={data.session} context={context} />,
         seat: seatPlan ? <AwardSeatBox plan={seatPlan} /> : null,

@@ -13,6 +13,7 @@ import { adminWaiting, db } from "./admin/common";
 import { mwMissing, type DbError } from "./errors";
 import { mainWamAudience, sendMainWamNoteDetailed } from "./notes";
 import { mainWamEventPeople, mainWamPeople } from "./people";
+import { sharedRead } from "../shared-read";
 import { testerIds } from "./settings";
 import { wrappedVideoAdmin } from "./wrapped";
 
@@ -181,6 +182,13 @@ export async function deliverDue(now = new Date()): Promise<void> {
   for (const row of (data ?? []) as { kind: SpecialKind }[]) await sendReal(row.kind, null).catch(() => undefined);
 }
 
+/** Whether one waits to go out, asked once for everyone who opens Beranda within a few seconds: nearly always none does. */
+const anyDue = sharedRead(async (): Promise<boolean> => {
+  const { data, error } = await db().from("mw_special_sends").select("kind").is("sent_at", null).not("send_at", "is", null).lte("send_at", new Date().toISOString()).limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+});
+
 /** Admin's actions. */
 export async function saveKiriman(input: KirimanInput, by: string | null): Promise<string> {
   switch (input.action) {
@@ -224,7 +232,7 @@ export async function saveKiriman(input: KirimanInput, by: string | null): Promi
 
 /** Beranda: the special cards for this person (received, not opened, and within the card's window). */
 export async function mySpecialCards(employeeId: string, now = new Date()): Promise<SpecialCard[]> {
-  await deliverDue(now).catch(() => undefined);
+  if (await anyDue().catch(() => true)) await deliverDue(now).catch(() => undefined);
   const { data, error } = await db().from("mw_special_recipients").select("kind,opened_at,mw_special_sends!inner(card_until)").eq("employee_id", employeeId).is("opened_at", null);
   if (error) return [];
   return ((data ?? []) as unknown as { kind: SpecialKind; mw_special_sends: { card_until: string | null } | { card_until: string | null }[] }[])

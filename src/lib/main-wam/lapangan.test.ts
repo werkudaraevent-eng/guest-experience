@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleGtsControlView, type GtsControlSession, type GtsControlView } from "./gts";
 import { sampleKaraokeView, type KaraokeView } from "./karaoke";
-import { bingoItem, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, voteInFront, voteItem, wahanaItem, type FieldItem } from "./lapangan";
+import { bingoItem, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, labItem, voteInFront, voteItem, wahanaItem, type FieldItem } from "./lapangan";
 import type { BingoLayar, WahanaLayar } from "./layar";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 
@@ -120,22 +120,19 @@ describe("Karaoke Night", () => {
     expect(done.front).toBe(true);
   });
 
-  it("does not ask for scores in a second round that is for fun", () => {
+  it("asks for scores in the second round as in the first", () => {
     const again = [...turns.map(turn => ({ ...turn, status: "selesai" as const })), { ...turns[0], id: "ulang", status: "menunggu" as const }];
-    const free = karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false } }), true);
-    expect(main(free)!.call.json).toEqual({ action: "finish" });
-    expect(main(free)!.confirm).toBeNull();
+    expect(main(karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false } }), true))!.call.json).toEqual({ action: "vote_open" });
   });
 
-  it("holds the vote for the favourite after the second round, until it is announced", () => {
+  it("offers to tell the favourite after the second round, until it is told", () => {
     const over = [...turns, ...turns.map(turn => ({ ...turn, id: `ulang-${turn.id}` }))].map(turn => ({ ...turn, status: "selesai" as const }));
-    const favorit = { phase: "buka" as const, onScreen: true, teams: [], voted: 12, total: 40, winners: [] };
-    const item = (patch: Partial<KaraokeView>) => karaokeItem(view({ turns: over, live: { ...base.live, activeId: over.at(-1)!.id, voting: false }, ...patch }), false);
-    expect(main(item({}))!.call.json).toEqual({ action: "favorit", step: "buka" });
-    expect(item({ favorit })).toMatchObject({ state: "terbuka", front: true, joined: [{ done: 12, total: 40 }] });
-    expect(main(item({ favorit }))!.confirm!.body).toContain("12 dari 40");
-    expect(main(item({ favorit: { ...favorit, phase: "tutup" } }))!.call.json).toEqual({ action: "favorit", step: "umumkan" });
-    expect(item({ favorit: { ...favorit, phase: "umum" } })).toMatchObject({ state: "selesai", actions: [] });
+    const winner = { id: "k1", number: 1, name: "SATU", percent: 90 };
+    const item = (favorit: KaraokeView["favorit"]) => karaokeItem(view({ turns: over, live: { ...base.live, activeId: over.at(-1)!.id, voting: false }, favorit }), false);
+    const waiting = { told: false, onScreen: false, winners: [], ranking: [winner] };
+    expect(main(item(waiting))!.call.json).toEqual({ action: "favorit", step: "umumkan" });
+    expect(item({ ...waiting, ranking: [] })).toMatchObject({ state: "selesai", actions: [] });
+    expect(item({ ...waiting, told: true, winners: [winner] })).toMatchObject({ state: "selesai", actions: [] });
   });
 
   it("ends after the last performance, and has a row before any order is made", () => {
@@ -154,6 +151,18 @@ describe("Night Bingo, Wahana and what waits", () => {
     expect(wahanaItem(wahana, hours, at("10:00")).status).toBe("Berjalan sampai jam 12.30. 3 foto disetujui, 4 orang sedang naik.");
     expect(wahanaItem(wahana, null, at("10:00"))).toMatchObject({ state: "belum", front: false, status: "Jamnya belum ada di rundown." });
     expect(wahanaItem(wahana, hours, at("13:00")).state).toBe("selesai");
+  });
+
+  it("AI Lab stands in front while uploads are open and during its session, and says while the spill is closed", () => {
+    const group = (number: number, files: number) => ({ id: `g${number}`, number, name: `Contoh ${number}`, files: Array.from({ length: files }, (_, n) => ({ id: `f${n}`, name: "a", size: 1, by: "Contoh", at: hours.startsAt })) });
+    const lab = { storage: true, hours: { open: hours.startsAt, close: hours.endsAt }, groups: [group(1, 2), group(2, 0)] };
+    expect(labItem({ ...lab, phase: "buka" }, false, false, at("10:00"))).toMatchObject({ state: "terbuka", front: true, status: "Unggahan dibuka sampai 12.30.", joined: [{ done: 1, total: 2 }], actions: [{ label: "Tutup unggahan" }] });
+    expect(labItem({ ...lab, phase: "buka" }, true, false, at("10:00")).status).toContain("Peserta belum melihatnya");
+    expect(labItem({ ...lab, phase: "belum" }, false, false, at("08:00"))).toMatchObject({ state: "belum", front: false, joined: [], actions: [] });
+    expect(labItem({ ...lab, phase: "tutup" }, false, true, at("13:00"))).toMatchObject({ state: "selesai", front: true, actions: [], link: "Lihat file" });
+    const session = { id: "s", title: "AI Lab", description: "", place: "", status: "terbit" as const, startsAt: hours.startsAt, endsAt: hours.endsAt };
+    expect(gameIsOn([session], "ai-lab", at("10:00"))).toBe(true);
+    expect(gameIsOn([session], "vote", at("10:00"))).toBe(false);
   });
 
   it("lists only the queues that have something in them", () => {

@@ -83,10 +83,12 @@ export type KaraokeLayar = Base & {
   order: OrderState;
   /** When the wheel was started, while it turns. */
   shuffledAt: string | null;
+  /** The stage screen only: the wheel whose whole order this reading shows for the first time, for the server to note. */
+  orderTold?: string | null;
   criteria: LayarCriterion[];
   /** Only the places already told; null while the panitia keeps it closed. */
   podium: Podium | null;
-  /** The vote for the favourite of the second round; while it is open `voters` and `total` are about it. */
+  /** The favourite of the second round, once told. */
   favorit: Favorit | null;
 };
 

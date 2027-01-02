@@ -30,7 +30,7 @@ const albumName = (album: Pick<AlbumChoice, "kind" | "title" | "day">) => (album
 
 /**
  * Lapangan → Unggah ke Galeri: pick many photos, check the album once, send. Participants see them at once (Momen,
- * Galeri, tab Acara), so the question before sending names the album and says so. Below: what was sent, to look at
+ * Galeri, tab Tim WAM), so the question before sending names the album and says so. Below: what was sent, to look at
  * or take back (a Navigator's own; Panitia WAM sees the whole team's).
  */
 export function TeamGallery({ person, all, choices, suggested, storageReady, open, photos }: TeamGalleryData) {
@@ -113,7 +113,7 @@ export function TeamGallery({ person, all, choices, suggested, storageReady, ope
         </button>
         <Button block icon={<ImagePlus />} disabled={!ready} onClick={() => input.current?.click()}>Pilih foto</Button>
         <input ref={input} type="file" accept="image/*" multiple hidden data-testid="pilih-foto" onChange={event => { const list = Array.from(event.target.files ?? []); event.target.value = ""; choose(list); }} />
-        <p className={css.quiet}>Bisa banyak foto sekaligus. Peserta langsung melihatnya di Momen, Galeri, tab Acara.</p>
+        <p className={css.quiet}>Bisa banyak foto sekaligus. Peserta langsung melihatnya di Momen, Galeri, tab Tim WAM.</p>
       </section>
 
       {total > 0 && !going && <Banner tone="success">{`${total} foto terkirim. Peserta sudah bisa melihatnya.`}</Banner>}
@@ -139,7 +139,7 @@ export function TeamGallery({ person, all, choices, suggested, storageReady, ope
           </li>)}
         </ul> : <EmptyState icon={Images} title="Belum ada foto" size="s">{all ? "Foto yang dikirim tim muncul di sini." : "Foto yang kamu kirim muncul di sini."}</EmptyState>}
         {sent.next && <Button block variant="text" loading={more} loadingLabel="Memuat" onClick={() => void loadMore()}>Muat lagi</Button>}
-        {sent.items.length > 0 && <Button block variant="secondary" icon={<Images />} href={mainWamPath.gallery("fotografer")}>Lihat seperti peserta</Button>}
+        {sent.items.length > 0 && <Button block variant="secondary" icon={<Images />} href={mainWamPath.gallery("tim")}>Lihat seperti peserta</Button>}
       </section>
     </ScreenContent>
 

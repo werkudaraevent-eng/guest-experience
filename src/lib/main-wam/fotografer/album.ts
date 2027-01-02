@@ -103,6 +103,14 @@ export function groupAlbums<T extends Pick<AlbumSummary, "id" | "day" | "sortAt"
 /** The address of every shown album together, in place of an album's id. */
 export const ALL_ALBUMS = "semua";
 
+/** The WAM team's one entry among the photographers (server fotografer/team.ts): the interns and Panitia WAM upload as it, from the app. */
+export const TEAM_ID = "7ea30000-2027-4105-8108-000000000001";
+export const TEAM_NAME = "Tim WAM";
+/** Whose photos: the photographers' from outside (by link) or the team's (owner, 2 Jan 2027: "dipisah saja agar bisa membedakan"). A tab each in Galeri, a section each in Admin; also the scope of "Semua" in that tab. */
+export const PHOTO_SOURCES = ["fotografer", "tim"] as const;
+export type PhotoSource = (typeof PHOTO_SOURCES)[number];
+export const sourceOf = (photographerId: string): PhotoSource => (photographerId === TEAM_ID ? "tim" : "fotografer");
+
 /** A session, a day or Umum in the app's Galeri: the albums of every photographer and of the team for it, as one. */
 export type AlbumPlace = { /** The first album's id: what ?album= and the requests carry. */ id: string; kind: AlbumKind; title: string; day: string | null; photos: number; names: string[]; cover: string | null; albumIds: string[] };
 

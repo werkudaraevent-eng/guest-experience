@@ -645,7 +645,7 @@ export const mainWamPath = {
   /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag); `ke: "instan"` (from the Instan screen) sends an Instan, otherwise a Timeline post. */
   camera: (filter: { sesi?: string; ke?: "instan" } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
   /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
-  gallery: (tab?: "ditandai" | "fotografer", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" || tab === "fotografer" ? tab : undefined, album: tab === "fotografer" ? album : undefined })}`,
+  gallery: (tab?: "ditandai" | "fotografer" | "tim", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab, album: tab === "fotografer" || tab === "tim" ? album : undefined })}`,
   /** M06 Mozaik; `mark` turns "Tandai fotoku" on. */
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
@@ -694,6 +694,8 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** Kendali Vote with this vote in front. */
+  voteControl: (id: string) => `${MAIN_WAM_PATH}/kelola/game/vote${mwQuery({ vote: id })}`,
   /** How a game ended, for participants: open once the panitia announced it (RECAP_GAMES, src/lib/main-wam/rekap.ts). */
   gameRecap: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/rekap`,
   /** Every kelompok's result and photos in one game, and Umumkan rekap (panitia); `team` opens one kelompok. */
@@ -708,6 +710,10 @@ export const mainWamPath = {
   manualPoints: `${MAIN_WAM_PATH}/kelola/nilai`,
   /** Kunci game: every game's lock, open or shut (panitia). */
   locksManage: `${MAIN_WAM_PATH}/kelola/kunci`,
+  /** Titik kumpul: turn a gathering point on, see who is there and where the others are (Panitia WAM). */
+  gatherManage: `${MAIN_WAM_PATH}/kelola/titik`,
+  /** Everyone's absen over all finished points (Panitia WAM). */
+  gatherHistory: `${MAIN_WAM_PATH}/kelola/titik/rekap`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -742,7 +748,14 @@ export const mainWamApi = {
   /** GET {locked}: the games that show only their guide now. */
   gameLocks: `${MAIN_WAM_API}/kunci`,
   /** PUT {game, choice} → {locks}: locks a game, opens it, or lets it follow its session (panitia). */
+  labControl: `${MAIN_WAM_API}/kelola/ai-lab`,
+  /** One file of any kelompok, for who runs the event (a redirect to private storage). */
+  labControlFile: (groupId: string, id: string) => `${MAIN_WAM_API}/kelola/ai-lab/berkas?kelompok=${enc(groupId)}&id=${enc(id)}`,
   locksControl: `${MAIN_WAM_API}/kelola/kunci`,
+  /** POST {run, position | state} → {open, arrived}: where this phone is, while a titik kumpul is on. */
+  gather: `${MAIN_WAM_API}/titik`,
+  /** GET: the open titik kumpul (or `run`) and its people; POST {action, …} → the same (panitia). */
+  gatherControl: (run?: string) => `${MAIN_WAM_API}/kelola/titik${mwQuery({ kumpul: run })}`,
   /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
   liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
@@ -798,7 +811,7 @@ export const mainWamApi = {
   photoDownload: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
   /** GET: the same large file but its bytes through the server (same-origin), for a browser whose storage does not allow reading it (ZIP and capture time). Used only when the direct address fails. */
   photoCopy: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1", salin: "1" })}`,
-  /* Galeri, tab Acara (keputusan 43): the photographers' and the team's albums; the same access as Momen. `id`: "semua" (ALL_ALBUMS) or an album's id, which stands for every album of the same session or day. */
+  /* Galeri, tabs Fotografer and Tim WAM (keputusan 43): their albums; the same access as Momen. `id`: "fotografer", "tim" (PhotoSource) or an album's id, which stands for every album of the same source and session or day. */
   /** GET: the albums that have shown photos (with their photographer and a small cover). */
   photographerAlbums: `${MAIN_WAM_API}/fotografer`,
   /** GET ?sebelum=<cursor "f~…">: one page (60) of that scope, newest capture first; the first page carries the total. */

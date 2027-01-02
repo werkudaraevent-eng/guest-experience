@@ -10,7 +10,7 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("./people", () => ({ mainWamPeople: async () => new Map([["p1", { id: "p1", name: "Rani", fullName: "Rani Contoh", department: "CoE" }], ["p2", { id: "p2", name: "Bima", fullName: "=Bima Contoh", department: " HR " }]]) }));
 vi.mock("./notes", () => ({ sendMainWamNote: vi.fn(), trySendMainWamNote: vi.fn(), mainWamAudience: vi.fn() }));
-vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false }));
+vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false, mainWamHiddenShared: async () => false }));
 
 const server = await import("./makan");
 const NOW = new Date("2026-12-30T03:00:00Z");

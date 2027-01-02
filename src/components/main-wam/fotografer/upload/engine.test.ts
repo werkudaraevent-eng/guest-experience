@@ -34,7 +34,7 @@ describe("the uploader", () => {
     const kept: string[] = [];
     uploader.onKept(id => kept.push(id));
     const result = await uploader.add([file("a.jpg"), file("b.jpg")], "umum");
-    expect(result).toEqual({ added: 2, skipped: 0, duplicates: 0 });
+    expect(result).toEqual({ added: 2, skipped: 0, duplicates: 0, left: 0 });
     await settle(uploader);
     const snapshot = uploader.snapshot();
     expect(snapshot.counts.selesai).toBe(2);
@@ -67,12 +67,33 @@ describe("the uploader", () => {
     expect(uploader.snapshot().counts.selesai).toBe(6);
   });
 
+  it("takes no more than the limit at once; picking them all again when it is done sends the rest", async () => {
+    const { uploader, deps } = make();
+    const all = Array.from({ length: 5 }, (_, index) => file(`p${index}.jpg`, 300 + index));
+    expect(await uploader.add(all, "umum", 3)).toEqual({ added: 3, skipped: 0, duplicates: 0, left: 2 });
+    await settle(uploader);
+    expect(await uploader.add(all, "umum", 3)).toEqual({ added: 2, skipped: 0, duplicates: 3, left: 0 });
+    await settle(uploader);
+    expect(uploader.snapshot().counts.selesai).toBe(5);
+    expect(deps.start).toHaveBeenCalledTimes(5);
+  });
+
+  it("counts what is still waiting against the limit, and never a photo sent before", async () => {
+    const hold = gate();
+    const { uploader, seen } = make({ start: async input => { await hold.wait; return startOk(input); } });
+    await uploader.add([file("a.jpg"), file("b.jpg")], "umum", 2);
+    seen.add("sent.jpg-100-1".padEnd(32, "0").slice(0, 32).replace(/[^0-9a-z]/gi, "a"));
+    expect(await uploader.add([file("sent.jpg"), file("c.jpg")], "umum", 2)).toEqual({ added: 0, skipped: 1, duplicates: 0, left: 1 });
+    hold.open();
+    await settle(uploader);
+  });
+
   it("passes over a file this browser already sent, and the same file picked twice, without any request", async () => {
     const { uploader, deps, seen } = make();
     const again = file("again.jpg");
     seen.add("again.jpg-100-1".padEnd(32, "0").slice(0, 32).replace(/[^0-9a-z]/gi, "a"));
     const result = await uploader.add([again, file("new.jpg"), file("new.jpg")], "umum");
-    expect(result).toEqual({ added: 1, skipped: 1, duplicates: 1 });
+    expect(result).toEqual({ added: 1, skipped: 1, duplicates: 1, left: 0 });
     await settle(uploader);
     expect(uploader.snapshot().counts).toMatchObject({ dilewati: 1, selesai: 1 });
     expect(deps.prepare).toHaveBeenCalledTimes(1);
@@ -211,7 +232,7 @@ describe("the uploader", () => {
     await settle(first.uploader);
     const second = make({ ledger });
     const result = await second.uploader.add([file("a.jpg"), file("b.jpg"), file("c.jpg")], "umum");
-    expect(result).toEqual({ added: 1, skipped: 2, duplicates: 0 });
+    expect(result).toEqual({ added: 1, skipped: 2, duplicates: 0, left: 0 });
     await settle(second.uploader);
     expect(second.deps.start).toHaveBeenCalledTimes(1);
   });

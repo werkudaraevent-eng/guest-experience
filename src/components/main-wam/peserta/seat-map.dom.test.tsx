@@ -32,9 +32,9 @@ const seats = [
 ];
 /* The sample train is Ekonomi; Detail kursi is tried on an eksekutif one. */
 const trains = sampleTrips.map(trip => (trip.kind === "kereta" ? { ...trip, detail: "KA (contoh)" } : trip));
-const mount = (withSeats: boolean) => render(<TravelScreen initial="berangkat" labels={{ berangkat: "Berangkat", pulang: "Pulang" }}
+const mount = (withSeats: boolean, ticket?: string) => render(<TravelScreen initial="berangkat" labels={{ berangkat: "Berangkat", pulang: "Pulang" }}
   steps={{ berangkat: travelSteps(sampleTrips, seats.filter(item => item.employeeId === "me"), "berangkat", null), pulang: [] }}
-  coordinators={{}} changed={{}} migrated seatMaps={withSeats ? seatMapsOf(trains, seats, "me", people) : undefined} />);
+  coordinators={{}} changed={{}} migrated seatMaps={withSeats ? seatMapsOf(trains, seats, "me", people, {}, ticket ? { [train.id]: { me: ticket } } : {}) : undefined} />);
 
 describe("Perjalanan: Detail kursi", () => {
   it("no button without a seat map", () => {
@@ -86,5 +86,18 @@ describe("Perjalanan: Detail kursi", () => {
     const table = within(dialog).getByRole("table", { name: "Gerbong EKS-3" });
     expect(within(table).getByRole("button", { name: "1B, Contoh Citra" })).toBeTruthy();
     expect(within(dialog).getByText("Ketuk kursi untuk melihat nama dan departemen.")).toBeTruthy();
+  });
+
+  it("a small note says the seat on my ticket, only when the map has another", () => {
+    const note = (ticket?: string) => {
+      mount(true, ticket);
+      fireEvent.click(screen.getByRole("button", { name: "Detail kursi" }));
+      const text = within(screen.getByRole("dialog")).queryByText(/^Di tiketmu terdaftar/)?.textContent ?? null;
+      cleanup();
+      return text;
+    };
+    expect(note()).toBeNull();
+    expect(note("Gerbong EKS-4 · Kursi 2C")).toBeNull();
+    expect(note("Gerbong EKS-3 · Kursi 5A")).toBe("Di tiketmu terdaftar Gerbong EKS-3 · Kursi 5A. Kursimu sudah diubah panitia, jadi duduk sesuai denah ini.");
   });
 });

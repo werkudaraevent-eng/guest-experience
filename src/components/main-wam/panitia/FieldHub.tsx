@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, FileUp, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, MapPinCheck, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -16,21 +16,27 @@ import { useServerState } from "./api";
 import { RankingSwitch } from "./RankingSwitch";
 import css from "./field.module.css";
 
-/** Every control, one tap away. The count is what waits for a person there. */
-const MENU: { key: string; label: string; icon: IconProp; href: string; review?: FieldReview["key"] }[] = [
+type MenuTile = { key: string; label: string; icon: IconProp; href: string; review?: FieldReview["key"] };
+/** Every control, one tap away, in the order of the Agenda (owner, 2 Jan 2027). The count is what waits for a person there. */
+const MENU: MenuTile[] = [
   { key: "gts", label: "Games on Board", icon: <Compass />, href: mainWamPath.gameControl("gts") },
-  { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
   { key: "karaoke", label: "Karaoke", icon: <Mic />, href: mainWamPath.gameControl("karaoke") },
+  { key: "ai-lab", label: "AI Lab", icon: <FileUp />, href: mainWamPath.gameControl("ai-lab") },
   { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
-  { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
-  { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
   { key: "olympics", label: EVENT_NAME, icon: <Medal />, href: mainWamPath.gameControl("olympics") },
+  { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
+];
+/** Used all through the event, without an hour of their own in the Agenda. */
+const OTHER_MENU: MenuTile[] = [
+  { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
+  { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
   { key: "galeri", label: "Unggah ke Galeri", icon: <ImageUp />, href: mainWamPath.teamGallery },
   { key: "moderasi", label: "Moderasi", icon: <Flag />, href: mainWamPath.moderation(), review: "momen" },
 ];
 /** Monitoring only. */
 const COMMITTEE_MENU: { label: string; icon: IconProp; href: string; needs?: "absen" | "klasemen" }[] = [
   { label: "Klasemen", icon: <Trophy />, href: mainWamPath.standings, needs: "klasemen" },
+  { label: "Titik kumpul", icon: <MapPinCheck />, href: mainWamPath.gatherManage },
   { label: "Absen wajah", icon: <ScanFace />, href: mainWamPath.attendanceTablet(), needs: "absen" },
   { label: "Pengumuman", icon: <Megaphone />, href: mainWamPath.announce },
   { label: "Rundown live", icon: <CalendarClock />, href: mainWamPath.rundownLive() },
@@ -48,6 +54,7 @@ const POLL_MS = 15_000;
 const send = ({ call }: FieldAction) =>
   call.game === "guess-the-spot" ? mwRequest(mainWamApi.gtsControl, { method: "PUT", json: call.json })
     : call.game === "night-bingo" ? mwRequest(mainWamApi.bingoReview, { method: "POST", json: call.json })
+    : call.game === "ai-lab" ? mwRequest(mainWamApi.labControl, { method: "POST", json: call.json })
     : mwRequest(call.game === "vote" ? mainWamApi.generalVoteControl : mainWamApi.karaokeControl, { method: "POST", json: call.json });
 
 /** One game in front, kept short: how it stands, who joined, and its next step. Its name opens the full control. */
@@ -146,13 +153,14 @@ export function FieldHub({ view, initial, missions = true, attendance = false, s
         {!front.length && <p className={css.quiet}>Belum ada game yang berjalan.</p>}
       </section>
 
-      <section className={css.section} aria-labelledby="mw-menu">
-        <SectionHeader title={<span id="mw-menu">Menu</span>} />
-        <ShortcutGrid label="Menu" className={css.menu}>
-          {MENU.filter(tile => missions || tile.key !== "misi").map(tile =>
-            <ShortcutTile key={tile.key} icon={tile.icon} label={tile.label} href={tile.href} badge={tile.review && waiting(tile.review)} />)}
-        </ShortcutGrid>
-      </section>
+      {[{ id: "mw-menu", title: "Menu", tiles: MENU }, { id: "mw-lainnya", title: "Lainnya", tiles: OTHER_MENU }].map(({ id, title, tiles }) =>
+        <section key={id} className={css.section} aria-labelledby={id}>
+          <SectionHeader title={<span id={id}>{title}</span>} />
+          <ShortcutGrid label={title} className={css.menu}>
+            {tiles.filter(tile => missions || tile.key !== "misi").map(tile =>
+              <ShortcutTile key={tile.key} icon={tile.icon} label={tile.label} href={tile.href} badge={tile.review && waiting(tile.review)} />)}
+          </ShortcutGrid>
+        </section>)}
 
       {monitoring && <section className={css.section} aria-labelledby="mw-khusus">
         <SectionHeader title={<span id="mw-khusus">Khusus panitia</span>} />

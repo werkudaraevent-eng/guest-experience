@@ -8,6 +8,7 @@ import { DEMO_CEKLIS_COOKIE, parseDemoTicks, sampleChecklists } from "@/lib/main
 import { isSampleId } from "@/lib/main-wam/demo-sample";
 import { isSupabaseConfigured, ServiceError } from "../../config";
 import { databaseError } from "../../http";
+import { sharedRead } from "../../shared-read";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { demoRundown } from "../demo";
 import { mwMissing, type Read } from "../errors";
@@ -49,9 +50,12 @@ async function realChecklistsUncached(): Promise<Read<Map<string, SessionCheckli
 }
 export const realChecklists = cache(realChecklistsUncached);
 
+/** The saved checklists as the app shows them, one read for all who ask within a few seconds (shared-read.ts); Admin reads them now. */
+export const shownChecklists = sharedRead(realChecklistsUncached);
+
 /** What the app shows: the saved checklists, or the sample's while Mode demo's sample rundown stands in and nothing is saved. */
 async function checklistsUncached(): Promise<Read<Map<string, SessionChecklist>>> {
-  const real = await realChecklists();
+  const real = await shownChecklists();
   const saved = [...real.data.values()].some(list => list.items.length > 0);
   if (saved || !(await demoRundown())) return real;
   return { data: sampleChecklists(), migrated: true };

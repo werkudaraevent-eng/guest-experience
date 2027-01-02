@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { mainWamCan } from "@/lib/main-wam/access";
-import { dayKey } from "@/lib/main-wam/fotografer/album";
+import { dayKey, TEAM_ID, TEAM_NAME } from "@/lib/main-wam/fotografer/album";
 import type { UploadConfirm, UploadStart } from "@/lib/main-wam/fotografer/schema";
 import type { AlbumChoice } from "@/lib/main-wam/fotografer/types";
 import { wibDate } from "@/lib/main-wam/rundown";
@@ -12,14 +12,11 @@ import { ensureTeamEntry, photoById, photographerById, type PhotographerRow } fr
 
 /*
  * Lapangan → Unggah ke Galeri (owner, 26 Dec 2026: the interns upload photos participants can see). The team is one entry
- * among the photographers, "Tim WAM", so its photos use the same albums, the same Galeri tab and the same Admin screen
- * (hide, delete, and "Cabut tautan" there stops the team's uploads). Nobody holds a link for it: the way in is the sign-in.
+ * among the photographers, "Tim WAM", so its photos use the same albums and the same Admin screen (hide, delete, and
+ * "Hentikan unggahan" there), with a Galeri tab and an Admin section of their own (owner, 2 Jan 2027). Nobody holds a link for it: the way in is the sign-in.
  * Who sent a photo is kept as a mark at the front of its client id, so a Navigator sees and deletes their own only, and
  * Panitia WAM everyone's.
  */
-
-export const TEAM_ID = "7ea30000-2027-4105-8108-000000000001";
-export const TEAM_NAME = "Tim WAM";
 
 type Who = Pick<MainWamViewer, "id" | "roles" | "position">;
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { PHOTO_PAGE } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, downloadName, encodePhotoCursor } from "@/lib/main-wam/fotografer/schema";
-import { ALL_ALBUMS } from "@/lib/main-wam/fotografer/album";
+import { ALL_ALBUMS, sourceOf } from "@/lib/main-wam/fotografer/album";
 import type { AlbumsAnswer, AlbumSummary, PhotoPage, PhotoVariant } from "@/lib/main-wam/fotografer/types";
 import { ID_PAGE, noIds, type IdPage } from "@/lib/main-wam/unduh/ids";
 import { mainWamApi } from "@/lib/routes";
@@ -12,7 +12,7 @@ import { fileAddress, storageReady } from "./storage";
 import { albumById, albumsOf, albumStats, listPhotographers, listPhotoRows, photoById, photosByIds, type AlbumRow, type PhotoQuery } from "./store";
 
 /*
- * The photographers' albums as the app's Galeri shows them (tab "Acara"): the same access as Momen (the caller already
+ * The photographers' albums as the app's Galeri shows them (tabs "Fotografer" and "Tim WAM"): the same access as Momen (the caller already
  * passed requireMainWamApi). Only what is shown reaches a participant: an album that is hidden or deleted, a photo that is
  * hidden or deleted, and an album left with no shown photo are not here, for anyone. Photos of a photographer whose link was
  * revoked or has expired stay (the link only stops uploads).
@@ -45,17 +45,19 @@ export async function appAlbums(now = Date.now()): Promise<AlbumsAnswer> {
 type Scope = { shown: AlbumRow[]; /** Which photos to read. */ of: Pick<PhotoQuery, "albumIds" | "notAlbumIds">; migrated: boolean };
 
 /**
- * What an address asks for: "semua" (every shown album), or one album's id, which stands for its whole place: the shown albums of
- * every photographer and of the team for the same session, day or Umum (keputusan 43, 27 Des 2026). A hidden, deleted or unknown album is 404.
+ * What an address asks for: "fotografer" or "tim" (every shown album of the photographers, or of the team), "semua" (both: pages opened
+ * before they were apart), or one album's id, which stands for its whole place: the shown albums of the same source for the same session,
+ * day or Umum (owner, 2 Jan 2027). A hidden, deleted or unknown album is 404.
  */
 async function scopeOf(id: string): Promise<Scope> {
-  if (id !== ALL_ALBUMS && !/^[0-9a-f-]{36}$/i.test(id)) throw notFound();
+  const source = id === "fotografer" || id === "tim" ? id : null;
+  if (id !== ALL_ALBUMS && !source && !/^[0-9a-f-]{36}$/i.test(id)) throw notFound();
   const { data, migrated } = await albumsOf(null);
-  const shown = data.filter(album => !album.hiddenAt && !album.deletedAt);
-  if (id === ALL_ALBUMS) return { shown, of: { notAlbumIds: data.filter(album => album.hiddenAt).map(album => album.id) }, migrated };
+  const shown = data.filter(album => !album.hiddenAt && !album.deletedAt && (!source || sourceOf(album.photographerId) === source));
+  if (id === ALL_ALBUMS || source) { const inside = new Set(shown); return { shown, of: { notAlbumIds: data.filter(album => !inside.has(album)).map(album => album.id) }, migrated }; }
   const asked = shown.find(album => album.id === id.toLowerCase());
   if (!asked) throw notFound();
-  const place = shown.filter(album => album.key === asked.key);
+  const place = shown.filter(album => album.key === asked.key && sourceOf(album.photographerId) === sourceOf(asked.photographerId));
   return { shown: place, of: { albumIds: place.map(album => album.id) }, migrated };
 }
 
@@ -76,7 +78,7 @@ export async function appAlbumPage(id: string, before: string | null, now = Date
     view: photoId => mainWamApi.photographerFile(photoId, "besar"), download: photoId => mainWamApi.photographerDownload(photoId),
   }, now);
   const last = rows.at(-1);
-  return { items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: scope.migrated && page.migrated };
+  return { items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: scope.migrated && page.migrated, ...(cursor ? {} : { readAt: new Date(now).toISOString() }) };
 }
 
 /**

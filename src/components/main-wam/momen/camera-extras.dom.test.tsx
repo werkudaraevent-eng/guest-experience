@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { LangProvider } from "@/components/main-wam/i18n";
@@ -47,6 +47,7 @@ vi.mock("@/components/main-wam/misi/request", () => ({ misiRequest: request, err
 
 const { CameraScreen } = await import("./CameraScreen");
 const { instanSent } = await import("./instanSent");
+const { modalsGone } = await import("@/components/main-wam/ui/useModal");
 
 const SARI: TagCandidate = { id: "22222222-2222-4222-8222-222222222222", name: "Sari", department: "HRGA", bod: false, seatmate: false, roommate: true };
 const BIMA: TagCandidate = { id: "33333333-3333-4333-8333-333333333333", name: "Bima", department: "Finance", bod: false, seatmate: false, roommate: false };
@@ -73,6 +74,8 @@ function geolocation(permission: PermissionState) {
 const fix = (at = 0) => act(async () => { watchers.forEach(watcher => watcher.ok({ coords: { latitude: GEO.latitude, longitude: GEO.longitude, accuracy: GEO.accuracy }, timestamp: at } as GeolocationPosition)); });
 beforeEach(() => { queue.added = []; queue.cancelled = []; queue.sent = "photo-1"; push.mockClear(); replace.mockClear(); back.mockClear(); instanSent.clear(); request.mockReset(); cleared.mockClear(); window.localStorage.clear(); window.localStorage.setItem("mw-momen-kamera", "izin"); window.localStorage.setItem("mw-momen-tag", "tidak"); geolocation("prompt"); });
 afterEach(() => { cleanup(); setActiveLang("id"); vi.useRealTimers(); });
+// The screen may still be waiting for its last modal to go; its timer must not outlive the page.
+afterAll(async () => { await modalsGone(); await new Promise(resolve => setTimeout(resolve, 50)); });
 
 const camera = (props: { candidates?: TagCandidate[]; detect?: boolean; demo?: Parameters<typeof CameraScreen>[0]["demo"] }) => <LangProvider lang="id"><ToastProvider>
   <CameraScreen sessions={sampleSessions} nowIso="2027-01-05T15:20:00+07:00" absen migrated initialSession={null} demo={props.demo} candidates={props.candidates ?? []} detect={props.detect ?? false} />

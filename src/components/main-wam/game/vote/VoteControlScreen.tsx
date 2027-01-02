@@ -56,9 +56,9 @@ function Counts({ session, board, option }: { session: VoteBoardSession; board: 
  * showing the winners and leaving an option nobody judged ask first. Ubah and Vote baru work here too, also while
  * a vote is open. Several panitia can hold it at once: every phone follows.
  */
-export function VoteControlScreen({ initial }: { initial: VoteBoard }) {
+export function VoteControlScreen({ initial, first = null }: { initial: VoteBoard; /** The vote to put in front while none is open (its link came from elsewhere). */ first?: string | null }) {
   const [board, setBoard] = useState(initial);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(first);
   const [busy, setBusy] = useState<string | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [asking, setAsking] = useState(false);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Tv } from "lucide-react";
 import { ShellActions } from "@/components/main-wam/shell";
 import { IconButton } from "@/components/main-wam/ui";
+import { useGameWords } from "@/components/main-wam/game/useGameWords";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 
@@ -12,7 +13,8 @@ const ASK_MS = 60_000;
 
 /** Lihat live, an icon without words at the end of a game's top bar: an extra, so it takes no room in the game itself (permintaan pemilik 26 Des 2026). */
 export function LiveLink({ game }: { game: LayarGame }) {
-  return <ShellActions><IconButton icon={<Tv />} label="Lihat live" title="Lihat live" href={mainWamPath.gameLive(game)} /></ShellActions>;
+  const label = useGameWords(game).t("karaoke.live.label");
+  return <ShellActions><IconButton icon={<Tv />} label={label} title={label} href={mainWamPath.gameLive(game)} /></ShellActions>;
 }
 
 /** The participants' icon: only while the panitia has this game's Lihat live on. A failed read keeps the icon as it is. */

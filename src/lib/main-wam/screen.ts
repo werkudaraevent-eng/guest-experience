@@ -169,13 +169,15 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
           vote: "Vote",
           misi: "Foto misi",
           olympics: EVENT_NAME,
+          "ai-lab": "AI Lab",
           "award-night": "Kendali Awarding Night",
         };
         if (fourth === "hasil") return { tab: "panitia", level: "detail", title: "Hasil dan rekap", back: { href: href(mainWamPath.gameControl(third)), title: ctrlTitles[third] ?? "Game" } };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
       if (second === "galeri") return { tab: "unggah", level: "detail", title: "Unggah ke Galeri", back: hub };
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", nilai: "Nilai manual", kunci: "Kunci game" };
+      if (second === "titik" && third) return { tab: "panitia", level: "detail", title: "Rekap absen", back: { href: href(mainWamPath.gatherManage), title: "Titik kumpul" } };
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", nilai: "Nilai manual", kunci: "Kunci game", titik: "Titik kumpul" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };

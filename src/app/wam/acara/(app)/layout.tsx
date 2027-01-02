@@ -5,14 +5,16 @@ import { AbsenQueue } from "@/components/main-wam/modul/absen/AbsenQueue";
 import { SessionSheetPending } from "@/components/main-wam/peserta/agenda/SessionSheet";
 import { ScheduleWatch } from "@/components/main-wam/peserta/Live";
 import { MainWamShell, SignInFirst } from "@/components/main-wam/shell";
+import { GatherWatch } from "@/components/main-wam/titik/GatherWatch";
 import { fieldViewOf, mainWamGate, mainWamRole } from "@/lib/main-wam/access";
 import { homeGreeting } from "@/lib/main-wam/greeting";
 import { QR_ABSEN_VISIBLE, moduleOn } from "@/lib/main-wam/modules";
 import { teamPhotoUrls } from "@/lib/server/main-wam/kelompok-foto";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { mainWamUnread } from "@/lib/server/main-wam/notes";
-import { scheduleVersion } from "@/lib/server/main-wam/peserta/version";
+import { frameScheduleVersion } from "@/lib/server/main-wam/peserta/version";
 import { readMainWamSettings } from "@/lib/server/main-wam/settings";
+import { gatherNotice } from "@/lib/server/main-wam/titik";
 import { mainWamViewer } from "@/lib/server/main-wam/viewer";
 
 /*
@@ -34,7 +36,7 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
   if (gate.kind === "tutup") notFound();
   if (gate.kind === "login" || !viewer) return gate.kind === "login" && gate.page === "main" ? children : <SignInFirst />;
   // The schedule's version word as this screen is drawn: ScheduleWatch reloads the screen when it moves (a change by panitia or the admin).
-  const [unread, lang, version, teamPhotos] = await Promise.all([mainWamUnread(viewer.id), readLang(), scheduleVersion().catch(() => null), settings.groupsPublished ? teamPhotoUrls() : {}]);
+  const [unread, lang, version, teamPhotos, gather] = await Promise.all([mainWamUnread(viewer.id), readLang(), frameScheduleVersion().catch(() => null), settings.groupsPublished ? teamPhotoUrls() : {}, gatherNotice(viewer)]);
   return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} field={fieldViewOf(viewer)} demo={settings.moduleConfig.demo} teamPhotos={teamPhotos}>
     {children}
     {sheet}
@@ -44,5 +46,7 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
     {/* Photos taken offline go out (and say "2 foto terkirim") from any screen (agen B, U03). */}
     <MomenQueueRunner />
     <ScheduleWatch initial={version} />
+    {/* While panitia has a titik kumpul on: the position is read when the app opens or the menu changes (KONTRAK, Titik kumpul). */}
+    <GatherWatch point={gather} />
   </MainWamShell>;
 }
