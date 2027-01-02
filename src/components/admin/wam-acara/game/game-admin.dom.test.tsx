@@ -171,11 +171,13 @@ describe("Game dan WLM with real data", () => {
     const fetch = answer({ ok: true, data: empty(), message: "ok" });
     render(<GameAdmin initial={empty()} />);
     fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
-    fireEvent.change(screen.getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
-    fireEvent.change(screen.getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
+    const round = (name: string) => screen.getByRole("region", { name: new RegExp(`Kriteria putaran ${name}`) });
+    fireEvent.change(within(round("pertama")).getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
+    fireEvent.change(within(round("pertama")).getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
+    fireEvent.change(within(round("kedua")).getByLabelText("Kriteria 1"), { target: { value: "Paling menghibur" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }] } });
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }], second: { even: false, list: [{ id: "vocal", label: "Paling menghibur", weight: 60 }, { id: "stage", label: "Penampilan Memikat", weight: 40 }] } } });
   });
 
   it("saves equal Karaoke votes, or a share for the BOD jury", async () => {

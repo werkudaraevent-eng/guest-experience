@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
+import { KARAOKE_CRITERIA, KARAOKE_SECOND_CRITERIA } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE } from "@/lib/main-wam/vote";
 import { gameActionSchema } from "@/lib/main-wam/admin/game-data";
 import { splitOptions } from "@/lib/main-wam/vote-draft";
@@ -255,7 +255,7 @@ describe("saveGameAction", () => {
     await expect(save(KARAOKE_CRITERIA.list.slice(0, 2))).rejects.toMatchObject({ status: 409 });
     const renamed = KARAOKE_CRITERIA.list.map(item => ({ ...item, label: `${item.label} tim` }));
     await save(renamed);
-    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed } });
+    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed, second: KARAOKE_SECOND_CRITERIA } });
   });
 
   it("saves equal Karaoke votes as an empty share, and waits for its migration", async () => {

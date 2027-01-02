@@ -5,11 +5,11 @@ import { Lock, Mic } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
-import { activeTurn, FAVORIT_NAME, isScored, isWholePodium, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
-import { ORDER_CLOSED } from "@/lib/main-wam/layar";
+import { activeTurn, isWholePodium, KARAOKE_SCORE_MAX, karaokeHint, placeOf, sameRound, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { KARAOKE_NAME } from "@/lib/main-wam/games";
 import { mainWamApi } from "@/lib/routes";
 import { shareText } from "@/lib/main-wam/penilaian";
+import { useGameWords } from "../useGameWords";
 import { FavoritCard } from "./FavoritCard";
 import { PodiumCard } from "./PodiumCard";
 import { ScoreSlider } from "./ScoreSlider";
@@ -29,6 +29,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const toast = useToast();
+  const { t, known, locale } = useGameWords("karaoke");
 
   const me = view.me ?? { groupId: null, groupName: "", isBod: false, mine: null };
   const { turns } = view;
@@ -41,13 +42,12 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const sent = !!performance && (view.demo ? sentLocal === performance : !!me.mine);
   const isEditing = !!performance && editing === performance;
   const ready = view.criteria.every(({ id }) => scores[id] !== undefined);
-  const names = new Intl.ListFormat("id-ID").format(view.criteria.map(shareText));
+  const names = new Intl.ListFormat(locale).format(view.criteria.map(item => shareText({ ...item, label: known(item.label) })));
   const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
   const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const rounds = withRounds(turns);
   const listed = sameRound(rounds, turn?.id);
-  const judged = !turn || isScored({ turns }, turn);
 
   const [formFor, setFormFor] = useState<string | null>(null);
   if (performance !== formFor) {
@@ -60,7 +60,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
     if (view.demo) {
       setSentLocal(performance);
       setEditing(null);
-      toast.show({ text: "Nilaimu terkirim", tone: "success" });
+      toast.show({ text: t("karaoke.sent"), tone: "success" });
       return;
     }
     setSending(true);
@@ -68,117 +68,105 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
       const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { turnId: scoring.id, ...Object.fromEntries(view.criteria.map(({ id }) => [id, scores[id]])) } });
       setView(data);
       setEditing(null);
-      toast.show({ text: "Nilaimu terkirim", tone: "success" });
+      toast.show({ text: t("karaoke.sent"), tone: "success" });
     } catch (error) {
-      toast.show({ text: errorText(error), tone: "error" });
-    } finally {
-      setSending(false);
-    }
-  }
-
-  async function pick(groupId: string) {
-    if (sending || !view.favorit) return;
-    setSending(true);
-    try {
-      if (view.demo) setView({ ...view, favorit: { ...view.favorit, mine: groupId } });
-      else setView((await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { favorit: groupId } })).data);
-      toast.show({ text: "Pilihanmu terkirim", tone: "success" });
-    } catch (error) {
-      toast.show({ text: errorText(error), tone: "error" });
+      toast.show({ text: known(errorText(error)), tone: "error" });
     } finally {
       setSending(false);
     }
   }
 
   const favorit = view.favorit ?? null;
-  const picking = !podium && favorit?.phase === "buka";
-  const statusPill = picking ? "Vote dibuka" : scoring ? "Penilaian dibuka" : turn?.status === "selesai" ? "Selesai" : turn?.status === "berlangsung" ? "Sedang tampil"
-    : turn && view.live.screenMode === "tampil" ? "Giliran tampil" : "Menunggu";
+  const statusPill = t(favorit ? "karaoke.pill.told" : scoring ? "karaoke.pill.open" : turn?.status === "selesai" ? "karaoke.pill.done" : turn?.status === "berlangsung" ? "karaoke.pill.now"
+    : turn && view.live.screenMode === "tampil" ? "karaoke.pill.next" : "karaoke.pill.waiting");
+  const place = turn && !podium && !favorit ? placeOf(rounds, turn.id) : null;
+  const winners = podium && isWholePodium(podium) ? podium.rows.filter(row => row.rank === 1).map(row => row.name) : null;
+  const many = view.criteria.length > 1;
 
   return (
     <ScreenContent>
       <div className={css.stack}>
         <section className={`${css.card} ${css.cardDark}`}>
           <div className={css.row}>
-            <span className={css.kickerDark}>{turn && !podium && !favorit ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
-            <Pill tone="onmedia">{podium ? "Podium" : turning ? "Memutar roda" : statusPill}</Pill>
+            <span className={css.kickerDark}>{place ? t(place.second ? "karaoke.placeSecond" : "karaoke.place", { n: place.n, total: place.total }).toUpperCase() : t("karaoke.day")}</span>
+            <Pill tone="onmedia">{podium ? "Podium" : turning ? t("karaoke.pill.wheel") : statusPill}</Pill>
           </div>
-          <h2 className={css.heading}>{podium ? (isWholePodium(podium) ? `Selamat, ${podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?") : turning ? "Siapa tampil dulu?" : picking ? "Siapa favoritmu?" : favorit ? FAVORIT_NAME : turn?.group ?? KARAOKE_NAME}</h2>
-          {podium ? null : favorit ? <p className={css.bodyDark}>{favorit.voted} dari {favorit.total} sudah memilih</p> : scoring ? (
-            <p className={css.bodyDark}>{audience + bod} dari {audienceTotal + bodTotal} sudah menilai</p>
+          <h2 className={css.heading}>{winners ? t("karaoke.winner", { names: new Intl.ListFormat(locale).format(winners) }) : podium ? t("karaoke.whoWins") : turning ? t("karaoke.whoFirst") : favorit ? t("karaoke.favorit") : turn?.group ?? KARAOKE_NAME}</h2>
+          {podium || favorit ? null : scoring ? (
+            <p className={css.bodyDark}>{t("karaoke.voted", { n: audience + bod, total: audienceTotal + bodTotal })}</p>
           ) : (
-            <p className={css.bodyDark}>{turning ? "Roda sedang mengumumkan urutan di layar panggung." : !turn ? (!turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : `Tampil pertama: ${turns[0].group}.`) : !judged ? SECOND_ROUND_FREE : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
+            <p className={css.bodyDark}>{turning ? t("karaoke.wheel") : !turn ? (!turns.length ? t("karaoke.noOrder") : view.order === "tertutup" ? t("karaoke.orderClosed") : t("karaoke.first", { name: turns[0].group })) : t(turn.status === "selesai" ? "karaoke.closed" : "karaoke.soon")}</p>
           )}
         </section>
 
         {podium && <PodiumCard podium={podium} />}
-        {favorit && (!podium || favorit.winners.length > 0) && <FavoritCard favorit={favorit} ownGroupId={me.groupId} sending={sending} onSend={groupId => void pick(groupId)} />}
-        {podium || favorit ? null : !judged ? null : !scoring ? (
+        {favorit && <FavoritCard favorit={favorit} />}
+        {podium || favorit ? null : !scoring ? (
           <section className={css.card}>
             <div className={css.row}>
-              <h2 className={css.heading}>Cara menilai</h2>
+              <h2 className={css.heading}>{t("karaoke.how")}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>Kelompok tampil bergiliran. Nilai tiap kelompok, kecuali kelompokmu sendiri. {names}. {view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai {KARAOKE_SCORE_MAX}.</p>
+            <p className={css.body}>{t(many ? "karaoke.how.many" : "karaoke.how.one", { names, max: KARAOKE_SCORE_MAX })}</p>
           </section>
         ) : isOwnTeam ? (
           <section className={css.card}>
             <div className={css.row}>
-              <h2 className={css.heading}>Kelompokmu sedang dinilai</h2>
+              <h2 className={css.heading}>{t("karaoke.own")}</h2>
               <Lock size={20} aria-hidden />
             </div>
-            <p className={css.body}>Kelompokmu tidak menilai dirinya sendiri.</p>
+            <p className={css.body}>{t("karaoke.known.refuse.own")}</p>
           </section>
         ) : showForm ? (
           <section className={css.card}>
             <div className={css.row}>
-              <h2 className={css.heading}>Nilai {scoring.group}</h2>
+              <h2 className={css.heading}>{t("karaoke.score", { name: scoring.group })}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{view.criteria.length > 1 ? "Geser nilai tiap kriteria, lalu kirim." : "Geser nilainya, lalu kirim."} 1 paling rendah, {KARAOKE_SCORE_MAX} paling bagus. Bisa diubah selama penilaian dibuka.</p>
+            <p className={css.body}>{t(many ? "karaoke.slide.many" : "karaoke.slide.one", { max: KARAOKE_SCORE_MAX })}</p>
 
             {view.criteria.map(item => {
-              const hint = karaokeHint(item);
+              const hint = karaokeHint(item), label = known(item.label);
               return (
                 <div key={item.id} className={css.scoreInputRow}>
                   <div className={css.row}>
-                    <h3 className={css.body}><b>{item.label}</b></h3>
+                    <h3 className={css.body}><b>{label}</b></h3>
                     <span className={css.body}>{item.weight}%</span>
                   </div>
-                  {hint && <p className={css.body}>{hint}</p>}
-                  <ScoreSlider label={item.label} value={scores[item.id]} onChange={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
+                  {hint && <p className={css.body}>{known(hint)}</p>}
+                  <ScoreSlider label={label} value={scores[item.id]} onChange={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
                 </div>
               );
             })}
 
             <Button block disabled={!ready || sending} onClick={submit}>
-              {sent ? "Simpan perubahan nilai" : "Kirim nilai"}
+              {t(sent ? "karaoke.saveChange" : "karaoke.send")}
             </Button>
           </section>
         ) : (
           <section className={`${css.card} ${css.cardSuccess}`}>
-            <h2 className={css.heading}>Nilaimu terkirim</h2>
-            <p className={css.body}>Terima kasih sudah menilai {scoring.group}. Kamu masih dapat mengubah nilai selama penilaian dibuka.</p>
-            <Button variant="secondary" block onClick={() => setEditing(performance)}>Ubah nilai</Button>
+            <h2 className={css.heading}>{t("karaoke.sent")}</h2>
+            <p className={css.body}>{t("karaoke.thanks", { name: scoring.group })}</p>
+            <Button variant="secondary" block onClick={() => setEditing(performance)}>{t("karaoke.change")}</Button>
           </section>
         )}
 
         {turns.length > 0 && view.order === "terbuka" && !podium && (
           <section className={css.card}>
-            <h2 className={css.heading}>Urutan tampil{(listed[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
-            {listed.map((t, i) => (
-              <div key={t.id} className={css.row}>
-                <p className={css.body}><b>{i + 1}</b> · {t.group}</p>
-                <Pill tone={t.status === "berlangsung" ? "active" : t.status === "selesai" ? "success" : "neutral"}>
-                  {t.status === "berlangsung" ? "Sedang tampil" : t.status === "selesai" ? "Selesai" : "Menunggu"}
+            <h2 className={css.heading}>{t((listed[0]?.round ?? 1) > 1 ? "karaoke.orderSecond" : "karaoke.order")}</h2>
+            {listed.map((row, i) => (
+              <div key={row.id} className={css.row}>
+                <p className={css.body}><b>{i + 1}</b> · {row.group}</p>
+                <Pill tone={row.status === "berlangsung" ? "active" : row.status === "selesai" ? "success" : "neutral"}>
+                  {t(row.status === "berlangsung" ? "karaoke.pill.now" : row.status === "selesai" ? "karaoke.pill.done" : "karaoke.pill.waiting")}
                 </Pill>
               </div>
             ))}
           </section>
         )}
 
-        {view.demo && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
-        {!view.demo && !view.migrated && <Banner tone="warning">{KARAOKE_NAME} menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+        {view.demo && <Banner tone="warning">{t("karaoke.demo")}</Banner>}
+        {!view.demo && !view.migrated && <Banner tone="warning">{t("karaoke.update", { name: KARAOKE_NAME })}</Banner>}
       </div>
     </ScreenContent>
   );

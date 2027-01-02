@@ -18,7 +18,7 @@ import { bingoSize } from "@/lib/main-wam/bingo";
 import { cluesReady, playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
-import { KARAOKE_SCORE_MAX, KARAOKE_SCORES } from "@/lib/main-wam/karaoke";
+import { criteriaOf, KARAOKE_SCORE_MAX, KARAOKE_SCORES, type KaraokeCriteriaSet } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { GtsBank } from "./GtsBank";
@@ -484,15 +484,26 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
             ]} />
             {karaoke.bodWeight !== null && <SidesFields bodWeight={karaoke.bodWeight} onChange={bodWeight => setKaraoke({ ...karaoke, bodWeight })} />}
             {data.flexible ? (
-              <section className={css.wrap} aria-label="Kriteria">
-                <h3 className={css.cardTitle}>{`Kriteria penilaian, masing-masing 1 sampai ${KARAOKE_SCORE_MAX}`}</h3>
-                <p className={css.subText}>Juri BOD dan peserta menilai kriteria yang sama. Putaran kedua tidak dinilai: peserta memilih Penampilan Favorit, dan itu tidak masuk poin.</p>
-                <CriteriaFields list={karaoke.criteria.list} even={karaoke.criteria.even} min={1} canAdd={karaoke.criteria.list.length < KARAOKE_SCORES.length}
-                  newId={() => KARAOKE_SCORES.find(id => !karaoke.criteria.list.some(item => item.id === id)) ?? KARAOKE_SCORES[0]} onChange={criteria => setKaraoke({ ...karaoke, criteria })} />
-              </section>
+              <>
+                {[
+                  { round: 1, title: `Kriteria putaran pertama, masing-masing 1 sampai ${KARAOKE_SCORE_MAX}`, text: "Juri BOD dan peserta menilai kriteria yang sama. Hasilnya menjadi podium dan poin." },
+                  { round: 2, title: "Kriteria putaran kedua", text: "Nilai tertinggi menjadi Penampilan Favorit. Tidak masuk podium dan poin." },
+                ].map(({ round, title, text }) => {
+                  const { list, even } = criteriaOf(karaoke.criteria, round);
+                  const save = (next: KaraokeCriteriaSet) => setKaraoke({ ...karaoke, criteria: round > 1 ? { ...karaoke.criteria, second: next } : { ...karaoke.criteria, ...next } });
+                  return (
+                    <section key={round} className={css.wrap} aria-label={title}>
+                      <h3 className={css.cardTitle}>{title}</h3>
+                      <p className={css.subText}>{text}</p>
+                      <CriteriaFields list={list} even={even} min={1} canAdd={list.length < KARAOKE_SCORES.length}
+                        newId={() => KARAOKE_SCORES.find(id => !list.some(item => item.id === id)) ?? KARAOKE_SCORES[0]} onChange={save} />
+                    </section>
+                  );
+                })}
+              </>
             ) : <p className={css.subText}>Kriteria dan persennya bisa diubah sesudah pembaruan sistem (migrasi 202612260021).</p>}
             <div className={css.actionRow}>
-              <button type="button" className={css.secondaryBtn} disabled={busy || !!criteriaProblem(karaoke.criteria)} onClick={() => void send({ action: "karaoke_state", ...karaoke }, "Pengaturan Karaoke disimpan.")}>Simpan pengaturan</button>
+              <button type="button" className={css.secondaryBtn} disabled={busy || [1, 2].some(round => criteriaProblem(criteriaOf(karaoke.criteria, round)))} onClick={() => void send({ action: "karaoke_state", ...karaoke }, "Pengaturan Karaoke disimpan.")}>Simpan pengaturan</button>
             </div>
 
             {editingTurn && (

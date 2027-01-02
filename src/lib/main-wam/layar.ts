@@ -88,7 +88,7 @@ export type KaraokeLayar = Base & {
   criteria: LayarCriterion[];
   /** Only the places already told; null while the panitia keeps it closed. */
   podium: Podium | null;
-  /** The vote for the favourite of the second round; while it is open `voters` and `total` are about it. */
+  /** The favourite of the second round, once told. */
   favorit: Favorit | null;
 };
 

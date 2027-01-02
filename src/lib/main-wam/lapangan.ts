@@ -3,7 +3,7 @@ import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
-import { activeTurn, favoritProblem, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
+import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
@@ -27,7 +27,7 @@ export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "night-bingo"; json: { action: "buka" | "tutup" } }
-  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "buka" | "tutup" | "umumkan" } };
+  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "umumkan" } };
 export type FieldAction = {
   label: string;
   /** `maju`: the next step of the event, the one big button. `lain`: while it runs by itself (more time, close early). */
@@ -187,20 +187,12 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
       front: on, joined: [], actions: view.order === "roda" ? [] : view.order === "tertutup" ? [spin] : first ? [call(first)] : [], link: "Lihat detail",
     };
   }
-  const favorit = view.favorit ?? null;
-  if (!view.podium && !favoritProblem(view) && favorit?.phase !== "umum") {
-    const act = (step: "buka" | "tutup" | "umumkan", label: string, done: string, confirm: FieldAction["confirm"]): FieldAction => ({ label, kind: "maju", call: { game: "karaoke", json: { action: "favorit", step } }, done, confirm });
-    return {
-      key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: favorit?.phase === "buka" ? "terbuka" : "belum", front: true, link: "Lihat detail",
-      status: !favorit ? "Semua kelompok sudah tampil dua kali. Vote Favorit belum dibuka." : favorit.phase === "buka" ? "Peserta sedang memilih Penampilan Favorit." : "Vote Favorit ditutup. Pemenangnya belum diumumkan.",
-      joined: favorit ? [{ label: "Sudah memilih", done: favorit.voted, total: Math.max(favorit.voted, favorit.total) }] : [],
-      actions: [!favorit ? act("buka", "Buka vote Favorit", "Vote Favorit dibuka", null) : favorit.phase === "buka"
-        ? act("tutup", "Tutup vote Favorit", "Vote Favorit ditutup", { title: "Tutup vote Favorit?", body: `${favorit.voted} dari ${favorit.total} orang sudah memilih. Bisa dibuka lagi sebelum diumumkan.`, confirmLabel: "Tutup vote" })
-        : act("umumkan", "Umumkan Favorit", "Favorit tampil di layar panggung", { title: "Umumkan Favorit?", body: "Pemenangnya langsung tampil di layar panggung.", confirmLabel: "Umumkan" })],
-    };
-  }
+  if (!view.podium && view.favorit?.told === false && view.favorit.ranking?.length) return {
+    key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: "belum", front: true, link: "Lihat detail",
+    status: "Semua kelompok sudah tampil dua kali. Penampilan Favorit belum diumumkan.", joined: [],
+    actions: [{ label: "Umumkan Favorit", kind: "maju", call: { game: "karaoke", json: { action: "favorit", step: "umumkan" } }, done: "Favorit tampil di layar panggung", confirm: { title: "Umumkan Favorit?", body: "Pemenangnya langsung tampil di layar panggung.", confirmLabel: "Umumkan" } }],
+  };
   const step = stepOf(active, view.live);
-  const scored = isScored(view, active);
   const next = upcomingTurn(view.turns, active.id);
   const started = view.turns.some(turn => turn.status !== "menunggu");
   const over = step === "done" && !next;
@@ -208,16 +200,14 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const actions: FieldAction[] = step === "vote" ? [
     { label: "Tutup penilaian", kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `Penilaian ${active.group} ditutup`, confirm: { title: `Tutup penilaian ${active.group}?`, body: `${bod < bodTotal ? `Juri BOD baru ${bod} dari ${bodTotal}. ` : ""}Sesudah ditutup, ${active.group} tidak bisa dinilai lagi.`, confirmLabel: "Tutup penilaian" } },
-  ] : step === "idle" && !scored ? [
-    { label: `${active.group} selesai tampil`, kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `${active.group} selesai tampil`, confirm: null },
   ] : step === "idle" ? [
     { label: `Buka penilaian ${active.group}`, kind: "maju", call: { game: "karaoke", json: { action: "vote_open" } }, done: `${active.group} sedang dinilai`, confirm: { title: `Buka penilaian ${active.group}?`, body: "Buka setelah penampilannya selesai. Peserta langsung bisa memberi nilai.", confirmLabel: "Buka penilaian" } },
   ] : next ? [call(next)] : [];
   return {
     key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state,
-    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. ${scored ? "Penilaian belum dibuka." : "Putaran kedua, tanpa penilaian."}` : `Belum mulai. Tampil pertama: ${active.group}.`,
+    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. Penilaian belum dibuka.` : `Belum mulai. Tampil pertama: ${active.group}.`,
     front: !over && (on || started || step === "vote"),
-    joined: step === "vote" || (step === "done" && !over && scored) ? [
+    joined: step === "vote" || (step === "done" && !over) ? [
       { label: "Penonton", done: audience, total: Math.max(audience, audienceTotal) },
       ...(bodTotal ? [{ label: "Juri BOD", done: bod, total: Math.max(bod, bodTotal) }] : []),
     ] : [],
