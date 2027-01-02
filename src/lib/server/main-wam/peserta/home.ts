@@ -10,6 +10,7 @@ import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import type { RecapGame } from "@/lib/main-wam/rekap";
 import { wibDate } from "@/lib/main-wam/rundown";
+import { gatherFor } from "@/lib/main-wam/titik";
 import type { MwSession } from "@/lib/main-wam/types";
 import { myChecks, readChecklists } from "../ceklis/data";
 import { mealsForHome } from "../makan";
@@ -20,6 +21,7 @@ import type { MainWamContext } from "../gate";
 import { recapsOnPhones } from "../rekap";
 import { readLang } from "../lang";
 import { surveyFor } from "../survey";
+import { myGathers } from "../titik";
 import { openVoteFor } from "../vote";
 
 /*
@@ -65,7 +67,7 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
   const reading = shownSessions().then(read => ({ ...read, failed: false })).catch(() => ({ data: [] as MwSession[], migrated: true, failed: true }));
   // Module Ceklis off: the Persiapan agendas (before the first day) do not exist for participants.
   const showing = reading.then(read => visibleSessions(read.data, settings.event, modules.ceklis));
-  const [sessionsRead, sessions, survey, prep, attendance, pinned, questions, categories, voted, trips, seats, choices, meals, vote, recaps] = await Promise.all([
+  const [sessionsRead, sessions, survey, prep, attendance, pinned, questions, categories, voted, trips, seats, choices, meals, vote, recaps, gathers] = await Promise.all([
     reading,
     showing,
     // Survei reads the questionnaire only once its session has started (surveyFor, audit R7).
@@ -85,6 +87,7 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     openVoteFor(context, now).catch(none(null)),
     // A Navigator has no game screens, so no recap either.
     isNavigator(viewer) ? new Map<RecapGame, string>() : recapsOnPhones(context, now.getTime()),
+    myGathers(viewer, undefined, now),
   ]);
   const checkedIn = new Map(attendance.map(row => [row.sessionId, row.checkedInAt]));
   const view = nowView({ sessions, now, event: settings.event, absenOn, checkedIn, qr: QR_ABSEN_VISIBLE, lang });
@@ -101,5 +104,5 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
   ];
   const picked = pickCard(candidates, modules, now);
   const refreshAt = nextChangeAt(sessions, now, [...pinned.map(note => note.pinnedUntil), ...candidates.map(card => card.until), ...choices.map(choice => choice.closesAt), meals?.closesAt, countdown ? nextWibMidnight(now) : null]);
-  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, ceklis, choices, meals, countdown };
+  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, gather: gatherFor(gathers, view.kind === "sesi" && !countdown ? view.sessionId : undefined), ceklis, choices, meals, countdown };
 }

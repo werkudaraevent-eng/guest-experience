@@ -12,6 +12,8 @@ import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { ManualScreen } from "@/components/main-wam/panitia/nilai/ManualScreen";
 import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScreen";
 import { SportScreen } from "@/components/main-wam/panitia/nilai/SportScreen";
+import { GatherScreen } from "@/components/main-wam/panitia/titik/GatherScreen";
+import { HistoryScreen } from "@/components/main-wam/panitia/titik/HistoryScreen";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
 import { RecapControlScreen } from "@/components/main-wam/game/rekap/RecapControlScreen";
@@ -28,6 +30,7 @@ import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
   announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
+import { gatherHistorySample, gatherKnownSample, gatherSample } from "./titik-sample";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +47,7 @@ type Screen = { path: string; peran: string; waktu?: string; body: ReactNode };
 
 /**
  * Area C (panitia) in the real frame, sample data, no sign-in, 404 in production:
- * ?layar=hub|beranda|k02|k05|k05t|k06|k08|k09|karbon|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
+ * ?layar=hub|titik|beranda|k02|k05|k05t|k06|k08|k09|karbon|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
  */
 export default async function DevMainWamPanitia({ searchParams }: { searchParams: Promise<{ layar?: string; varian?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -56,6 +59,8 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       : { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body:
         varian === "lapangan" || varian === "rekap" ? <FieldHub view="lapangan" initial={{ ...fieldBoardSample(varian === "rekap"), ...(varian === "rekap" && { recaps: fieldRecaps(["night-bingo"]) }) }} />
           : <FieldHub view="monitoring" initial={fieldBoardSample(varian === "tenang")} attention={varian === "tenang" ? [] : fieldAttention} rankingOpen={false} /> },
+    // Titik kumpul: a point that is on. ?varian=siap (saved places, none on), kosong (none saved yet), rekap (everyone over the finished ones).
+    titik: () => varian === "rekap" ? { path: mainWamPath.gatherHistory, peran: "panitia", body: <HistoryScreen data={gatherHistorySample()} /> } : ({ path: mainWamPath.gatherManage, peran: "panitia", body: <GatherScreen initial={gatherSample(varian === "siap" || varian === "kosong" ? varian : "aktif")} known={gatherKnownSample} /> }),
     // Beranda of a panitia: the same as a peserta's, no card of the tools.
     beranda: () => ({ path: mainWamPath.home, peran: "panitia", waktu: "panitia", body: <Beranda peran="panitia" waktu="panitia" /> }),
     k02: () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, MapPinCheck, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -31,6 +31,7 @@ const MENU: { key: string; label: string; icon: IconProp; href: string; review?:
 /** Monitoring only. */
 const COMMITTEE_MENU: { label: string; icon: IconProp; href: string; needs?: "absen" | "klasemen" }[] = [
   { label: "Klasemen", icon: <Trophy />, href: mainWamPath.standings, needs: "klasemen" },
+  { label: "Titik kumpul", icon: <MapPinCheck />, href: mainWamPath.gatherManage },
   { label: "Absen wajah", icon: <ScanFace />, href: mainWamPath.attendanceTablet(), needs: "absen" },
   { label: "Pengumuman", icon: <Megaphone />, href: mainWamPath.announce },
   { label: "Rundown live", icon: <CalendarClock />, href: mainWamPath.rundownLive() },

@@ -12,6 +12,7 @@ import { mainWamPath } from "@/lib/routes";
 
 type Answer = { data: { updated_at: string }[] | null; count: number | null; error: { message?: string; code?: string } | null };
 let sessions: Answer, trips: Answer;
+let gather: { id: string; mw_gather_points: { name: string } }[] = [];
 let vote: { data: { id: string; closes_at: string }[] | null; error: Answer["error"] };
 const seen: { table: string; ops: [string, unknown[]][] }[] = [];
 function from(table: string) {
@@ -19,7 +20,7 @@ function from(table: string) {
   seen.push(call);
   const chain: Record<string | symbol, unknown> = new Proxy({}, {
     get(_t, prop) {
-      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : table === "mw_vote_sessions" ? vote : table === "mw_trips" ? trips : { data: null, count: null, error: null });
+      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : table === "mw_vote_sessions" ? vote : table === "mw_trips" ? trips : table === "mw_gather_runs" ? { data: gather, error: null } : { data: null, count: null, error: null });
       return (...args: unknown[]) => { call.ops.push([String(prop), args]); return chain; };
     },
   });
@@ -40,7 +41,7 @@ const { scheduleVersion } = await import("./version");
 const route = await import("@/app/api/wam/acara/agenda/versi/route");
 
 const ok = (count: number, at: string): Answer => ({ data: [{ updated_at: at }], count, error: null });
-beforeEach(() => { seen.length = 0; gate = "masuk"; vote = { data: [], error: null }; sessions = ok(40, "2027-01-05T01:00:00+00:00"); trips = ok(6, "2026-12-01T00:00:00+00:00"); });
+beforeEach(() => { seen.length = 0; gather = []; gate = "masuk"; vote = { data: [], error: null }; sessions = ok(40, "2027-01-05T01:00:00+00:00"); trips = ok(6, "2026-12-01T00:00:00+00:00"); });
 
 describe("scheduleVersion", () => {
   it("changes when a session is saved, added or taken away, or a travel step is saved", async () => {
@@ -69,6 +70,14 @@ describe("scheduleVersion", () => {
     vote = { data: [{ id: "v1", closes_at: "2027-01-06T13:10:00+00:00" }], error: null };
     expect(await scheduleVersion()).not.toBe(base);
     vote = { data: null, error: { message: "boom", code: "XX000" } };
+    expect(await scheduleVersion()).toBe(base);
+  });
+
+  it("changes when the panitia turns a titik kumpul on and again when it is over, so a phone already open starts and stops", async () => {
+    const base = await scheduleVersion();
+    gather = [{ id: "k1", mw_gather_points: { name: "Stasiun Contoh" } }];
+    expect(await scheduleVersion()).not.toBe(base);
+    gather = [];
     expect(await scheduleVersion()).toBe(base);
   });
 

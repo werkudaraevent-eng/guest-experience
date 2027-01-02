@@ -6,6 +6,7 @@ import { t, type Lang } from "../i18n";
 import { noteTone } from "../notify";
 import { RECAP_TITLES, type RecapGame } from "../rekap";
 import { QR_ABSEN_VISIBLE } from "../modules";
+import type { MyGather } from "../titik";
 import { DEFAULT_EVENT } from "../settings";
 import type { MealsView } from "../makan";
 import type { ChoiceView } from "../pilihan";
@@ -434,6 +435,8 @@ export type HomeData = {
   now: NowView;
   /** The three places of the slide: Selesai, Sekarang, Akan datang. Left out: both sides empty. */
   slides?: HomeSlides;
+  /** Titik kumpul: my absen from the phone's position for the session on the card (gatherFor). */
+  gather?: MyGather | null;
   /** The Sekarang card's session (for agen D's SessionAbsen), when it has one. */
   session: MwSession | null;
   card: HomeCardView | null;

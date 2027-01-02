@@ -119,7 +119,7 @@ export function NowSlides({ data, absen, serverNow }: { data: HomeData; absen?: 
     : { slot, key: `${key}:empty`, title: "", label: t(`peserta.slides.${place.empty ?? "noUpcoming"}`), empty: place.empty ?? "noUpcoming", node: <VacantCard slot={slot as "done" | "upcoming"} reason={place.empty ?? "noUpcoming"} /> };
   const slides: Slide[] = [
     side("done", before, "d"),
-    { slot: "now", key: "now", title: nowTitle, label: nowTitle, empty: null, node: <NowCard view={view} absen={absen} serverNow={serverNow} ceklis={data.ceklis} /> },
+    { slot: "now", key: "now", title: nowTitle, label: nowTitle, empty: null, node: <NowCard view={view} absen={absen} serverNow={serverNow} ceklis={data.ceklis} gather={data.gather} /> },
     side("upcoming", after, "u"),
   ];
   const nowIndex = 1;
