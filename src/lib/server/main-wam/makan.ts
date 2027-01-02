@@ -11,11 +11,12 @@ import { sniffDrinkPhoto, squarePhoto } from "../coffee/menu";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { csvCell } from "../responses";
+import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
 import { mainWamPeople } from "./people";
-import { isPeserta, pesertaIds, testing } from "./pilihan";
+import { isPeserta, isPesertaShown, pesertaIds, testing } from "./pilihan";
 
 /*
  * Vote menu makan on the server (owner, 28 Dec 2026): who may choose (every member of a kelompok; in mode uji the
@@ -62,25 +63,33 @@ function viewOf(vote: Vote, stored: MealPicks, now: Date): MealsView {
   return { closesAt: vote.closesAt, closed: choiceClosed(vote, now), menu, picks: knownPicks(menu, stored), again: chooseAgain(vote.menu, stored, tr) };
 }
 
+/** The vote as Beranda shows it, one read for all who ask within a few seconds (shared-read.ts); who saves reads it now. */
+const shownVote = sharedRead(readVote);
+
+/** Where the vote and "is this one of the peserta" are read from. */
+type Ask = { read: () => Promise<Vote | null>; member: (id: string) => Promise<boolean> };
+const NOW: Ask = { read: readVote, member: id => isPeserta(id) };
+const SHOWN: Ask = { read: shownVote, member: id => isPesertaShown(id) };
+
 type Mine = { vote: Vote; stored: MealPicks };
-async function readMine(context: MainWamContext): Promise<Mine | null> {
-  const vote = await readVote();
-  if (!vote?.active || !(await testing(context) || await isPeserta(context.viewer.id))) return null;
+async function readMine(context: MainWamContext, { read, member }: Ask = NOW): Promise<Mine | null> {
+  const vote = await read();
+  if (!vote?.active || !(await testing(context) || await member(context.viewer.id))) return null;
   const { data, error } = await db().from("mw_meal_picks").select("question,option").eq("employee_id", context.viewer.id);
   if (error) return broken(error);
   return { vote, stored: picksFrom(data ?? []) };
 }
 
 /** The vote with my picks; null when it is hidden, not for me, or before the migration. */
-export async function mealsForMe(context: MainWamContext, now = new Date()): Promise<MealsView | null> {
-  const mine = await readMine(context);
+export async function mealsForMe(context: MainWamContext, now = new Date(), ask = NOW): Promise<MealsView | null> {
+  const mine = await readMine(context, ask);
   return mine && viewOf(mine.vote, mine.stored, now);
 }
 
 /** Beranda's card. Never fails Beranda: null on any error. */
 export async function mealsForHome(context: MainWamContext, now = new Date()): Promise<MealsView | null> {
   try {
-    const view = await mealsForMe(context, now);
+    const view = await mealsForMe(context, now, SHOWN);
     return view && mealsOnHome(view, now) ? view : null;
   } catch { return null; }
 }
@@ -147,6 +156,7 @@ export async function setMealMenu(settings: MainWamContext["settings"], input: M
   const { data, error } = await db().from("mw_meal_vote").update({ menu: next, menu_version: vote.version + 1, updated_at: now.toISOString() }).eq("id", true).eq("menu_version", vote.version).select("menu_version");
   if (error) mwFail(error, MEALS_MENU_MIGRATION);
   if (!data?.length) throw new ServiceError(409, CHANGED);
+  shownVote.clear();
   return { saved: true, board: await mealsBoard(settings, now) };
 }
 
@@ -174,6 +184,7 @@ export async function setMeals(settings: MainWamContext["settings"], input: Meal
     ...(input.active === undefined ? {} : { active: input.active }), ...(input.closesAt === undefined ? {} : { closes_at: input.closesAt }), updated_at: now.toISOString(),
   }).eq("id", true);
   if (error) mwFail(error, MEALS_MIGRATION);
+  shownVote.clear();
   return mealsBoard(settings, now);
 }
 

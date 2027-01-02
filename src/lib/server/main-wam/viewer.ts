@@ -40,6 +40,8 @@ const groupsByPerson = sharedRead(async (): Promise<Map<string, ViewerGroup>> =>
 export async function viewerGroupsWord(): Promise<string> {
   return shortWord([...(await groupsByPerson())].map(([id, group]) => [id, group.number, group.name, group.coordinator]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
 }
+/** Whether someone is in a kelompok, published or not, from the same shared read: for showing only. Throws on a failure. */
+export const inAnyGroup = async (employeeId: string): Promise<boolean> => (await groupsByPerson()).has(employeeId);
 /** Admin changed the kelompok or who is in them: this server shows it at once. */
 export const viewerGroupsChanged = () => groupsByPerson.clear();
 

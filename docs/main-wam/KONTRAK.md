@@ -1339,6 +1339,13 @@ Pemilik: "bisakah kita kirim notif dengan ada pilihan bisa menyebut nama nya mas
   (`sharedRead(...).within(ms)`), juga yang dibuat halaman Klasemen. Sesudah peringkat dibuka, kedua layar itu menghitung ulang belasan
   tabel hampir di setiap kunjungan. Halaman Klasemen, BOD, Moxy, dan rekap tetap `groupStandings` (5 detik). Kunci skor selalu dibaca
   langsung, jadi skor yang dikunci tampil seketika.
+- **Beranda** (2 Jan 2027, lima orang membukanya bersamaan dan menunggu 3 sampai 4 detik): yang sama untuk semua orang dibaca bersama.
+  5 detik: ceklis (`shownChecklists`), vote makan, pilihan untuk semua peserta, tambahan jejak karbon, tampil atau tidaknya WAM 2026, dan
+  "adakah kiriman atau game yang waktunya tiba". 1 menit (`CARBON_CARD_MS`): orang, kamar, perjalanan, dan kursi di balik kartu Jejak karbon;
+  halaman Jejak karbon membacanya langsung. Jadwal, Vote umum, dan saklar peringkat tetap dibaca langsung, karena termasuk kata versi.
+- **Kata versi di bingkai** (`frameScheduleVersion`) boleh berumur 30 detik. Ia boleh lebih tua dari layarnya (HP memuat ulang sekali lagi),
+  tidak pernah lebih baru: HP akan mengira sudah memuat yang belum tampil. Karena itu isi yang termasuk kata versi jangan dibaca bersama.
+- Kartu Momen di Beranda memakai `newForMe`, yang hanya membaca yang digambar kartu itu (tanpa caption, komentar, tag, reaksi, tempat).
 - Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
   prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
 
@@ -1347,6 +1354,7 @@ Pemilik: "bisakah kita kirim notif dengan ada pilihan bisa menyebut nama nya mas
 - Beranda (`page.tsx`) memulai bacaan tiap kartu (`newForMe`, `loadCarbon`, `mosaicSummary`, `loadPetaForParticipant`) bersama `loadHome`.
   Kartunya tetap memanggil pembacanya sendiri: pembaca itu dibungkus `cache()` React, jadi panggilan kedua dengan `context` dan `now`
   yang sama adalah bacaan yang sama. Kartu baru di Beranda: bungkus pembacanya dan mulai di tempat yang sama.
+- Kartu Jejak karbon, Momen, dan Mozaik menyusul lewat `Suspense` dengan kerangka setinggi aslinya: bagian atas tidak menunggunya.
 - Bacaan yang dimulai lebih awal diberi `.catch(() => undefined)`, supaya kegagalannya tidak lolos sebelum kartunya menunggunya.
 - Misi (`loadMisi`): poin dihitung **sesudah** `creditFromAbsen`, karena penyelesaian yang dibuat di sana membawa poinnya (trigger).
   `misi-read.test.ts` menjaga urutan itu dan jumlah gilirannya.

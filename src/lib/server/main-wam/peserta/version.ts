@@ -60,5 +60,13 @@ export async function scheduleVersion(now = new Date()): Promise<string> {
   return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${settings.latihan?.vote ? "" : voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}`;
 }
 
-/** The same word for every phone that asks within a few seconds (shared-read.ts); the frame, which a phone compares it with, reads it now. */
+/** The same word for every phone that asks within a few seconds (shared-read.ts). */
 export const sharedScheduleVersion = sharedRead(() => scheduleVersion());
+/** How old the word beside a screen may be. */
+const FRAME_WORD_MS = 30_000;
+/**
+ * The word a screen is drawn with, which the phone compares the next one with. It may be older than the screen (the phone then
+ * reloads once more than it had to, only when something changed in that half minute) and never newer: what it stands for is
+ * read by the screen itself after it. So the open phones' own asking keeps it at hand, and opening a screen costs no read for it.
+ */
+export const frameScheduleVersion = (): Promise<string> => sharedScheduleVersion.within(FRAME_WORD_MS);

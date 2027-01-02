@@ -6,7 +6,7 @@ import {
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../../r2";
-import { itemFromRow, ITEM_COLUMNS, realChecklists } from "../ceklis/data";
+import { itemFromRow, ITEM_COLUMNS, realChecklists, shownChecklists } from "../ceklis/data";
 import { adminFail, adminWaiting, db } from "./common";
 
 /*
@@ -69,6 +69,7 @@ export async function saveChecklist(sessionId: string, input: ChecklistInput): P
     const { error } = await db().from("mw_checklist_items").delete().in("id", removed.map(item => item.id));
     if (error) adminFail(error, refusals);
   }
+  shownChecklists.clear();
   // Storage: the photos nobody uses any more (removed items, replaced photos).
   const still = new Set(keys);
   const orphans = before.items.map(item => item.photo?.key).filter((key): key is string => !!key && !still.has(key));
