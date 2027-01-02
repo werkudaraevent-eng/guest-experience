@@ -330,6 +330,21 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getByText("Belum ada urutan tampil")).toBeTruthy();
   });
 
+  it("draws the Karaoke order from here, after asking, until the wheel has told it", async () => {
+    const groups = [1, 2].map(n => ({ id: uuid(n), number: n, name: `TIM ${n}` }));
+    const turns = groups.map(({ id }, i) => ({ id: uuid(20 + i), time: `20.2${i}`, groupId: id, status: "menunggu" as const }));
+    const fetch = answer({ ok: true, data: empty({ groups, turns: [...turns].reverse(), orderTold: true }), message: "ok" });
+    render(<GameAdmin initial={empty({ groups, turns })} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Werkudara Got Talent: Karaoke Night" }));
+    fireEvent.click(screen.getByRole("button", { name: "Acak urutan" }));
+    const ask = await screen.findByRole("dialog", { name: "Acak urutan tampil?" });
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Acak urutan" }));
+    await waitFor(() => expect(sentBody(fetch)).toEqual({ action: "karaoke_shuffle" }));
+    await screen.findByText(/sudah diumumkan lewat roda/);
+    expect(screen.queryByRole("button", { name: "Acak urutan" })).toBeNull();
+  });
+
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Kunci game", "Games on Board", "Werkudara Got Talent: Karaoke Night", "BNS Bingo Thriller", "Gelanggang Nusantara", "Jatim Park Time Bank Race", "Vote", "Poin WLM"]);

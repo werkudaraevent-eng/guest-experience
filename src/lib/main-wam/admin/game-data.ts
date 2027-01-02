@@ -67,6 +67,8 @@ export type GameAdminData = {
   testing?: boolean;
   groups: GameGroup[];
   turns: GameTurn[];
+  /** The wheel has told the room who sings when, so no new order is drawn. */
+  orderTold?: boolean;
   karaoke: GameKaraokeState;
   votes: GameVote[];
   /** Migration 202612260021 has run: a vote's settings and the Karaoke criteria can be saved. */
@@ -172,6 +174,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
   }),
   z.object({ action: z.literal("karaoke_delete"), id: turnId }),
+  /** Draws who sings when; the order stays as it is from there, for the wheel to tell. */
+  z.object({ action: z.literal("karaoke_shuffle") }),
   z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100).nullable(), criteria: karaokeCriteriaSchema }),
   z.object({ action: z.literal("vote_save"), ...voteFields, status }),
   z.object({ action: z.literal("vote_delete"), id }),

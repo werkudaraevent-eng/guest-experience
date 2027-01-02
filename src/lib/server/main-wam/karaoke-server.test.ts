@@ -245,7 +245,34 @@ describe("Karaoke panitia steps", () => {
     const all = ["MERAH", "BIRU"], none = ["", ""];
     expect(await seen(null)).toEqual(["tertutup", none, none, none, all]);
     expect(await seen(0)).toEqual(["roda", none, none, all, all]);
-    expect(await seen(wheelMs(2) + 50)).toEqual(["terbuka", all, all, all, all]);
+    // The wheel is over, but no stage screen has read the whole order yet: a phone still waits.
+    expect(await seen(wheelMs(2) + 50)).toEqual(["roda", none, none, all, all]);
+  });
+
+  it("gives a phone the order only a moment after a stage screen has read all of it, or once the first scoring opens", async () => {
+    battleStatus = "menunggu";
+    added = [{ id: SECOND, sort: 2, group_a_id: G_BIRU, group_b_id: null, scheduled_time: "20.48", status: "menunggu" }];
+    const shuffled_at = new Date(Date.now() - 60_000).toISOString();
+    state = { screen_mode: "jadwal", active_battle_id: null, voting_team: null, bod_weight_pct: 60, shuffled_at };
+    let tv: { press: string; at: string } | null = null;
+    fake.answer = q => (q.table === "pw_settings" ? { data: tv ? [{ key: "mwk_roda_tv", value: tv }] : [] } : answer(q));
+    const phone = async () => { newRequest(false); return (await server.karaokeView(as("e-biru-1"))).order; };
+    const late = async () => { newRequest(false); return (await server.karaokeControlView()).orderLate; };
+    expect([await phone(), await late(), (await server.karaokeStage(false)).orderTold]).toEqual(["roda", true, shuffled_at]);
+    expect((await server.karaokeStage(true)).orderTold).toBeNull();
+    await server.noteStageOrder(shuffled_at);
+    const [saved] = fake.queries.filter(q => q.table === "pw_settings" && has(q, "upsert")).map(q => callsOf(q, "upsert")[0][0] as { key: string; value: { press: string; at: string } });
+    expect(saved).toMatchObject({ key: "mwk_roda_tv", value: { press: shuffled_at } });
+    tv = saved.value;
+    expect([await phone(), await late(), (await server.karaokeStage(false)).orderTold]).toEqual(["roda", false, null]);
+    tv = { press: shuffled_at, at: new Date(Date.now() - PODIUM_PHONE_MS - 1).toISOString() };
+    expect(await phone()).toBe("terbuka");
+    // What a screen read of an earlier wheel does not count.
+    tv = { ...tv, press: "2027-01-05T12:00:00Z" };
+    expect(await phone()).toBe("roda");
+    battleStatus = "berlangsung";
+    state = { ...state, screen_mode: "vote", active_battle_id: BATTLE, voting_team: "a" };
+    expect([await phone(), await late()]).toEqual(["terbuka", false]);
   });
 
   it("reads a saved pair as two performances, the second halfway to the next row", () => {

@@ -27,7 +27,7 @@ import { plainName } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, movedTimes, nextTurnTime, parseKaraokeCriteria, turnsOf, type KaraokeCriteria } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
-import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
+import { controlKaraoke, karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { noteGtsOpened, openDueGames } from "../gts";
 import { allLocks } from "../kunci";
 import { layarLinks, replaceLayarLinks } from "../layar";
@@ -86,7 +86,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     client.from("mw_bingo_settings").select("ai_auto_pass_pct,ai_review_pct,max_retries").eq("id", 1).maybeSingle(),
     client.from("mw_groups").select("id,number,name").order("number").limit(200),
     client.from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200),
-    readKaraokeState("include_standings,bod_weight_pct"),
+    readKaraokeState("include_standings,bod_weight_pct,shuffled_at"),
     readSessions(),
     client.from("mw_group_members").select("employee_id,group_id").limit(2000),
     // A page holds 1,000 rows, whatever the limit asks for: the ledger is read page by page.
@@ -218,7 +218,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
   const settings = await readMainWamSettingsNow();
-  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, locks: await allLocks(settings), testing: settings.mode === "uji", groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
+  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, locks: await allLocks(settings), testing: settings.mode === "uji", groups, turns, orderTold: !!str(karaokeRow?.shuffled_at), karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -370,6 +370,9 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       check(await client.from("mw_karaoke_battles").delete().eq("id", split.get(input.id) ?? input.id), { inUse: IN_USE });
       break;
     }
+    case "karaoke_shuffle":
+      await controlKaraoke({ action: "shuffle" });
+      break;
     case "karaoke_state":
       await saveKaraokeState(input);
       break;

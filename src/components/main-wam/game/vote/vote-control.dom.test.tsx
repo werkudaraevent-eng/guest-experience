@@ -169,6 +169,9 @@ describe("Ruang kontrol Karaoke", () => {
     const [first, second] = fresh.turns.map(turn => turn.group);
     expect(screen.getByText(/Hanya panitia yang melihat urutan ini/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Panggil/ })).toBeNull();
+    // Drawing a new order needs no Ubah first.
+    await tap("Acak urutan");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Batal" }));
     await tap("Putar roda");
     const wheel = screen.getByRole("region", { name: "Roda urutan tampil" });
     const waiting = () => (wheel.querySelector("ol")!.textContent!.match(/Belum diputar/g) ?? []).length;

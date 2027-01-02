@@ -103,6 +103,8 @@ export type KaraokeView = {
   /** The panitia's side: when the wheel was started and how many ms ago that is. */
   shuffledAt?: string | null;
   shuffledAgo?: number | null;
+  /** The panitia only: the wheel is over, but no stage screen has shown the whole order yet, so the phones wait too. */
+  orderLate?: boolean;
   /** The panitia may put everything back to the start (mode uji only), and how many scores that removes. */
   canReset?: boolean;
   savedVotes?: number;
@@ -554,7 +556,7 @@ export function favoritVoteRefusal({ favorit, groupId, voter }: { favorit: Pick<
 /** POST /karaoke: my favourite of the second round (replacing mine while the vote is open). */
 export const favoritVoteSchema = z.object({ favorit: uuid }).strict();
 
-/** Phones tell a place this long after a stage screen has read it, so that screen is always first. */
+/** Phones tell a place of the podium, and the order of the wheel, this long after a stage screen has read it, so that screen is always first. */
 export const PODIUM_PHONE_MS = 5_000;
 /** A stage screen reads a press within a few seconds; past this the panitia is told to look at it. */
 export const PODIUM_SCREEN_LATE_MS = 7_000;

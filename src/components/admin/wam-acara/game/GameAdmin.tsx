@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ChangeEvent, type ReactNode } from "react";
-import { FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Trash2, Trophy } from "lucide-react";
+import { FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Shuffle, Trash2, Trophy } from "lucide-react";
 import {
   BINGO_SIZE,
   sampleGameAdminData,
@@ -204,6 +204,12 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       `Penampilan ${groupName(draft.groupId)} disimpan.`,
     );
     if (ok) setEditingTurn(null);
+  }
+
+  /** An order already there may have been handed to the kelompok, so a new one asks first. */
+  async function drawOrder() {
+    if (data.turns.length && !(await confirm({ title: "Acak urutan tampil?", body: "Semua kelompok mendapat urutan baru, dan urutan sekarang hilang. Peserta dan layar TV tidak melihat perubahannya.", confirmLabel: "Acak urutan" }))) return;
+    await send({ action: "karaoke_shuffle" }, "Urutan tampil diacak dan tersimpan. Roda akan berhenti sesuai urutan ini.");
   }
 
   /** Every delete asks first, naming the item, in the danger colour. */
@@ -461,7 +467,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <div>
                 <h2 className={css.cardTitle}>Werkudara Got Talent: Karaoke Night</h2>
                 <p className={css.cardSub}>
-                  Kelompok tampil bergiliran menurut urutan di bawah dan langsung dinilai. Peserta dan layar TV baru tahu urutannya lewat roda di awal. Kendali saat acara memakai <Link href={mainWamPath.gameControl("karaoke")} className={css.noteLink}>Ruang kontrol HP panitia</Link>.
+                  Kelompok tampil bergiliran menurut urutan di bawah dan langsung dinilai. Kendali saat acara memakai <Link href={mainWamPath.gameControl("karaoke")} className={css.noteLink}>Ruang kontrol HP panitia</Link>.
                 </p>
               </div>
               <button type="button" className={css.primaryBtn} disabled={busy || !data.groups.length} onClick={() => setEditingTurn(newTurn())}>
@@ -518,8 +524,15 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               </div>
             )}
           </div>
+          <div className={css.cardHead}>
+            <div>
+              <h3 className={css.cardTitle}>Urutan tampil</h3>
+              <p className={css.cardSub}>{data.orderTold ? "Urutan sudah diumumkan lewat roda, jadi tidak bisa diacak lagi. Satu kelompok masih bisa dipindah lewat Ubah." : "Urutan ini tetap sampai kamu mengubahnya, dan hanya panitia yang melihatnya. Roda di layar TV berhenti sesuai urutan ini, lalu HP peserta menyusul."}</p>
+            </div>
+            {!data.orderTold && <button type="button" className={css.secondaryBtn} disabled={busy || data.groups.length < 2} onClick={() => void drawOrder()}><Shuffle size={16} aria-hidden /> Acak urutan</button>}
+          </div>
           {data.turns.length === 0 ? (
-            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada urutan tampil">Tambah kelompok satu per satu, atau acak urutannya di Ruang kontrol HP panitia.</Empty>
+            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada urutan tampil">Tekan Acak urutan untuk semua kelompok sekaligus, atau tambah kelompok satu per satu.</Empty>
           ) : (
             <div className={css.tableWrap}>
               <table className={css.table}>

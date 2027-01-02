@@ -30,7 +30,7 @@ import { bingoHours, wahanaHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import type { MainWamContext } from "./gate";
 import { mwFail, mwMissing, type DbError } from "./errors";
-import { favoritVoters, karaokeStage, noteStageFavorit, noteStagePodium } from "./karaoke";
+import { favoritVoters, karaokeStage, noteStageFavorit, noteStageOrder, noteStagePodium } from "./karaoke";
 import { lockOf } from "./kunci";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { mainWamPeople } from "./people";
@@ -143,7 +143,7 @@ async function karaokeLayar(now: Date, phone = false): Promise<KaraokeLayar> {
     teams: groups.map(({ number, name }) => ({ number, name })),
     turns: view.turns.map(t => ({ id: t.id, order: t.order, round: t.round, status: t.status, team: t.hidden ? null : { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
     activeId: view.live.activeId, voting: view.live.voting, total: picking ? picking.total : view.counts.audienceTotal + view.counts.bodTotal,
-    voters: voters.map(id => ({ id, initials: initialsOf(people?.get(id)?.name ?? ""), photo: people?.get(id)?.photo ?? null })), shuffledAt: view.shuffledAt,
+    voters: voters.map(id => ({ id, initials: initialsOf(people?.get(id)?.name ?? ""), photo: people?.get(id)?.photo ?? null })), shuffledAt: view.shuffledAt, orderTold: view.orderTold,
     order: view.order, criteria: view.criteria.map(({ label, weight }) => ({ label, weight })), podium: view.podium, favorit: view.favorit,
   };
 }
@@ -291,7 +291,8 @@ export async function layarScreen(key: string, game: string): Promise<TvView | n
     // Without its recap the screen still shows the game.
     isRecapGame(game) ? recapForTv(game).catch(() => null) : null,
   ]);
-  // The phones follow the podium only once a screen has it.
+  // The phones follow the wheel and the podium only once a screen has them.
+  if (view.game === "karaoke" && view.orderTold) await noteStageOrder(view.orderTold).catch(() => undefined);
   if (view.game === "karaoke" && view.podium) await noteStagePodium(view.podium).catch(() => undefined);
   else if (view.game === "karaoke" && view.favorit) await noteStageFavorit(view.favorit).catch(() => undefined);
   return { ...withVoterPhotos(view, key), teamPhotos, ...(closing && { closing }) };

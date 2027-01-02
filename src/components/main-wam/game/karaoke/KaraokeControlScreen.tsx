@@ -185,6 +185,8 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
         {stale && <Banner tone="offline" title="Sambungan terputus">Angka di layar ini mungkin belum yang terbaru.</Banner>}
         {!view.demo && !view.migrated && <Banner tone="warning">{KARAOKE_NAME} menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
 
+        {view.orderLate && <Banner tone="warning">Layar TV belum menampilkan urutannya. Periksa layarnya; HP peserta ikut menunggu sampai penilaian pertama dibuka.</Banner>}
+
         {active ? (
           <section className={css.card} aria-label="Kelompok yang tampil">
             <div className={css.row}>
@@ -288,10 +290,8 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
               ))}
             </ol>
           )}
-          {(arranging || !turns.length) && <div className={css.stack}>
-            {(closed && free.length > 1 || !turns.length) && <Button block size="m" variant="secondary" icon={<Shuffle />} disabled={!view.groups.length || busy} onClick={() => (turns.length ? setDrawing(true) : void run({ action: "shuffle" }, "Urutan tampil dibuat"))}>Acak urutan</Button>}
-            <Button block size="m" variant="secondary" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => setAdding(true)}>Tambah kelompok</Button>
-          </div>}
+          {(closed && free.length > 1 || !turns.length) && <Button block size="m" variant="secondary" icon={<Shuffle />} disabled={!view.groups.length || busy} onClick={() => (turns.length ? setDrawing(true) : void run({ action: "shuffle" }, "Urutan tampil dibuat"))}>Acak urutan</Button>}
+          {(arranging || !turns.length) && <Button block size="m" variant="secondary" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => setAdding(true)}>Tambah kelompok</Button>}
         </section>
 
         {turns.length > 0 && !hasSecond && (

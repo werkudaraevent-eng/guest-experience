@@ -279,6 +279,20 @@ describe("saveGameAction", () => {
     expect(gameActionSchema.safeParse({ action: "karaoke_save", place: 1, groupId: "", status: "menunggu" }).success).toBe(false);
   });
 
+  it("draws a new karaoke order, and none once the wheel told it", async () => {
+    const row = (n: number) => ({ id: uuid(n), sort: n, group_a_id: uuid(100 + n), group_b_id: null, scheduled_time: `20.2${n}`, status: "menunggu" });
+    let shuffled_at: string | null = null;
+    db.answer = call => ({ data: call.table === "mw_karaoke_battles" ? [row(1), row(2), row(3)] : call.table === "mw_karaoke_state" ? { shuffled_at } : call.filters.some(([name]) => name === "maybeSingle") ? null : [], error: null });
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    expect((await saveGameAction({ action: "karaoke_shuffle" })).orderTold).toBe(false);
+    expect(writes("mw_karaoke_battles").map(call => (call.args[0] as { group_a_id: string }).group_a_id)).toEqual([uuid(102), uuid(103), uuid(101)]);
+    db.calls = [];
+    shuffled_at = "2026-01-05T13:00:00Z";
+    await expect(saveGameAction({ action: "karaoke_shuffle" })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("sudah diumumkan") });
+    expect(writes("mw_karaoke_battles")).toEqual([]);
+    random.mockRestore();
+  });
+
   it("saves where a BNS mission is played and what a ride is, and before their migration saves the rest", async () => {
     const cell = { action: "bingo_cell_save" as const, row: 2, col: 3, category: "Rides" as const, title: "Mega Disco", description: "", placeName: "Mega Disco", about: "Cakram besar.", points: 150 };
     const ride = { action: "ride_save" as const, id: uuid(40), name: "Scream Tower", tier: "Seru" as const, points: 150, heightReq: "", photoRule: "", about: "Naik ke puncak menara.", slotsPerGroup: 3, active: true, reserve: false };
