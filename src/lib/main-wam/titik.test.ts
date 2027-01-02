@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivedRows, awaySections, gatherActionSchema, gatherLine, gatherPingSchema, judgeGather, roundDistance, type GatherRow } from "./titik";
+import { arrivedRows, awaySections, gatherActionSchema, gatherLine, gatherPingSchema, judgeGather, roundDistance, type GatherRow, gatherFor, likelySession } from "./titik";
 
 /* Titik kumpul: what a reading says, what may be kept of it, and how the panitia's list reads. Made-up coordinates and names. */
 
@@ -61,5 +61,24 @@ describe("the panitia's list", () => {
   });
   it("says it in words", () => {
     expect(rows.map(gatherLine)).toEqual(["07.41, dari lokasi HP", "450 m dari titik, jam 07.41", "2,0 km dari titik, jam 07.41", "2,1 km dari titik, jam 07.41", "Izin lokasi ditolak, jam 07.41", "Contoh", "1,2 km dari titik, jam 07.41"]);
+  });
+});
+
+describe("for a session", () => {
+  const at = (time: string) => `2027-01-05T${time}:00+07:00`;
+  const sessions = [{ id: "kereta", title: "Kereta", startsAt: at("10:35"), endsAt: at("16:30") }, { id: "makan", title: "Makan", startsAt: at("17:45"), endsAt: null }];
+  it("offers the session that runs, else the next one", () => {
+    expect(likelySession(sessions, new Date(at("09:50")))).toBe("kereta");
+    expect(likelySession(sessions, new Date(at("12:00")))).toBe("kereta");
+    expect(likelySession(sessions, new Date(at("17:00")))).toBe("makan");
+    expect(likelySession(sessions, new Date(at("21:00")))).toBeNull();
+  });
+  it("tells a person what is open or done, never what they missed", () => {
+    const done = { sessionId: "kereta", name: "Stasiun", open: false, arrivedAt: at("09:50") }, missed = { sessionId: "makan", name: "Resto", open: false, arrivedAt: null };
+    expect(gatherFor([missed, done], "kereta")).toBe(done);
+    expect(gatherFor([missed, done], "makan")).toBeNull();
+    expect(gatherFor([missed])).toBeNull();
+    const now = { ...missed, open: true };
+    expect(gatherFor([now, done], "kereta")).toBe(now);
   });
 });

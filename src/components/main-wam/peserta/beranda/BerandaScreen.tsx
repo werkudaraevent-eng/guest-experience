@@ -8,6 +8,7 @@ import { MealsHomeCard } from "@/components/main-wam/makan/MealsHomeCard";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Card, CardHead } from "@/components/main-wam/ui";
+import { MyGatherNote } from "@/components/main-wam/titik/MyGatherNote";
 import { OfflineBanner, RefreshAt, RetryBanner } from "../Live";
 import { CountdownHero } from "./Countdown";
 import { HomeCard } from "./HomeCard";
@@ -47,6 +48,8 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
       : data.countdown
         ? <><CountdownHero countdown={data.countdown} />{slots.dresscode}</>
         : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
+    {/* Without a session's card (before the first day, the day done) the absen says it here. */}
+    {data.migrated && !data.failed && (data.countdown || data.now.kind !== "sesi") && <MyGatherNote mine={data.gather ?? null} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
     {data.meals && <MealsHomeCard meals={data.meals} />}
     {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}

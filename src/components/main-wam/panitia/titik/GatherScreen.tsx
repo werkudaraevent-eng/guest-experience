@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { CircleCheck, MapPin, Plus, Search, Trash2 } from "lucide-react";
+import { CircleCheck, ClipboardList, MapPin, Plus, Search, Trash2 } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, Button, ConfirmDialog, EmptyState, List, ListRow, SectionHeader, Segmented, Sheet, SrOnly, SwitchRow, Text, TextField, useToast } from "@/components/main-wam/ui";
 import type { KnownPoint } from "@/lib/main-wam/momen/place";
 import { searchAttendees } from "@/lib/main-wam/panitia/attendance";
-import { clock, count, dayAt } from "@/lib/main-wam/panitia/format";
-import { arrivedRows, awaySections, GATHER_HOURS, gatherLine, type GatherAction, type GatherBoard, type GatherPoint, type GatherRow } from "@/lib/main-wam/titik";
-import { mainWamApi } from "@/lib/routes";
+import { clock, count } from "@/lib/main-wam/panitia/format";
+import { arrivedRows, awaySections, GATHER_HOURS, gatherLine, likelySession, runWhen, sessionLabel, type GatherAction, type GatherBoard, type GatherPoint, type GatherRow } from "@/lib/main-wam/titik";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useLiveRefresh, useServerState } from "../api";
 import { Bar, EmptyBlock } from "../parts";
 import shared from "../panitia.module.css";
@@ -34,10 +34,12 @@ export function GatherScreen({ initial, known }: { initial: GatherBoard; known: 
   const [starting, setStarting] = useState<GatherPoint | null>(null);
   const [hours, setHours] = useState<Hours>("2");
   const [notify, setNotify] = useState(true);
+  const [session, setSession] = useState("");
+  const [dropping, setDropping] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [undoing, setUndoing] = useState<GatherRow | null>(null);
 
-  const { run, rows, points, history } = board;
+  const { run, rows, points, history, sessions } = board;
   /** An earlier run is on screen: asked for by its id, so the poll keeps it there. */
   const past = run && !run.open ? run.id : undefined;
   const load = useCallback(async (id?: string) => {
@@ -59,6 +61,7 @@ export function GatherScreen({ initial, known }: { initial: GatherBoard; known: 
       return false;
     } finally { setBusy(null); }
   }
+  const start = (point: GatherPoint) => { setSession(likelySession(sessions, new Date()) ?? ""); setStarting(point); };
   const show = (id?: string) => { setQuery(""); setTab("belum"); void load(id); window.scrollTo?.({ top: 0 }); };
 
   if (!board.migrated) return <ScreenContent><Banner tone="info" title="Menunggu pembaruan sistem">Titik kumpul aktif setelah pembaruan sistem dijalankan.</Banner></ScreenContent>;
@@ -78,11 +81,14 @@ export function GatherScreen({ initial, known }: { initial: GatherBoard; known: 
         <Text as="h2" variant="title">{run.name}</Text>
         <Text>{`${count(arrived.length)} dari ${count(rows.length)} sudah sampai`}</Text>
         <Bar value={percent} label={`${percent}% sudah sampai`} />
-        <Text variant="caption" color="2">{run.open ? `Jarak ${run.radiusM} m, aktif sampai jam ${clock(run.closesAt)}` : `Selesai. Aktif sejak ${dayAt(run.openedAt)}`}</Text>
+        <Text variant="caption" color="2">{run.open ? `${run.session ? `${run.session}. ` : ""}Jarak ${run.radiusM} m, aktif sampai jam ${clock(run.closesAt)}` : `Selesai. ${runWhen(run)}`}</Text>
       </div>
       {run.open
         ? <Button variant="secondary" block disabled={busy !== null} onClick={() => setFinishing(true)}>Selesaikan titik</Button>
-        : <Button variant="secondary" block onClick={() => show()}>Tutup riwayat ini</Button>}
+        : <div className={css.past}>
+          <Button variant="secondary" block onClick={() => show()}>Tutup riwayat ini</Button>
+          <Button variant="text" block icon={<Trash2 />} disabled={busy !== null} onClick={() => setDropping(true)}>Hapus dari riwayat</Button>
+        </div>}
       <div className={shared.tools}>
         <Segmented label="Tampilkan" value={tab} onChange={setTab} options={[{ value: "belum", label: `Belum sampai (${count(away)})` }, { value: "sampai", label: `Sampai (${count(arrived.length)})` }]} />
         <TextField label={<SrOnly>Cari nama</SrOnly>} className={shared.noLabel} search icon={<Search />} placeholder="Cari nama" value={query} onChange={event => setQuery(event.target.value)} type="search" enterKeyHint="search" autoComplete="off" />
@@ -109,25 +115,31 @@ export function GatherScreen({ initial, known }: { initial: GatherBoard; known: 
       {points.length > 0 && <List label="Titik tersimpan">
         {points.map(point => <ListRow key={point.id} className={shared.person} title={point.name} sub={`Jarak ${point.radiusM} m`}
           trailing={openRun?.pointId === point.id ? <span className={css.on}>Aktif</span>
-            : <Button size="m" disabled={busy !== null} aria-label={`Aktifkan ${point.name}`} onClick={() => setStarting(point)}>Aktifkan</Button>} />)}
+            : <Button size="m" disabled={busy !== null} aria-label={`Aktifkan ${point.name}`} onClick={() => start(point)}>Aktifkan</Button>} />)}
       </List>}
       <Button block variant={points.length ? "tonal" : "primary"} icon={<Plus />} onClick={() => setAdding(true)}>Tambah titik</Button>
     </section>
 
     {history.length > 0 && !past && <section className={css.section}>
       <SectionHeader title="Riwayat" />
-      <List label="Riwayat">{history.map(item => <ListRow key={item.id} title={item.name} sub={dayAt(item.openedAt)} onClick={() => show(item.id)} />)}</List>
+      <List label="Riwayat">{history.map(item => <ListRow key={item.id} title={item.name} sub={runWhen(item)} onClick={() => show(item.id)} />)}</List>
+      <Button block variant="tonal" icon={<ClipboardList />} href={mainWamPath.gatherHistory}>Rekap per orang</Button>
     </section>}
 
     <NewPoint open={adding} known={known} busy={busy === "simpan"} onClose={() => setAdding(false)} onSave={async input => { if (await act({ action: "simpan", ...input })) setAdding(false); }} />
 
     <Sheet open={!!starting} onClose={() => setStarting(null)} locked={busy !== null} title={`Aktifkan ${starting?.name ?? ""}`}
-      footer={<Button block loading={busy === "aktifkan"} onClick={async () => { if (starting && await act({ action: "aktifkan", pointId: starting.id, hours: Number(hours) as (typeof GATHER_HOURS)[number], notify })) { setStarting(null); setTab("belum"); } }}>Aktifkan titik</Button>}>
+      footer={<Button block loading={busy === "aktifkan"} onClick={async () => { if (starting && await act({ action: "aktifkan", pointId: starting.id, hours: Number(hours) as (typeof GATHER_HOURS)[number], notify, sessionId: session || null })) { setStarting(null); setTab("belum"); } }}>Aktifkan titik</Button>}>
       <div className={css.form}>
         {openRun && <Banner tone="warning">{`${openRun.name} akan diselesaikan. Hanya satu titik yang bisa aktif.`}</Banner>}
+        {sessions.length > 0 && <label className={css.field}><span>Untuk sesi</span>
+          <select className={css.select} value={session} onChange={event => setSession(event.target.value)}>
+            {sessions.map(item => <option key={item.id} value={item.id}>{sessionLabel(item)}</option>)}
+            <option value="">Tanpa sesi</option>
+          </select></label>}
         <div className={css.field}><span>Selesai sendiri setelah</span>
           <Segmented label="Selesai sendiri setelah" value={hours} onChange={setHours} options={GATHER_HOURS.map(value => ({ value: `${value}` as Hours, label: `${value} jam` }))} /></div>
-        <SwitchRow title="Kirim notifikasi ke peserta" sub="Meminta mereka membuka aplikasi saat sampai." checked={notify} onChange={setNotify} />
+        <SwitchRow title="Kirim notifikasi ke peserta" sub="Meminta mereka membuka aplikasi dan mengizinkan lokasi." checked={notify} onChange={setNotify} />
         <p className={css.note}>Lokasi terbaca saat peserta membuka aplikasi atau pindah menu. HP yang tidak membuka aplikasi tidak terbaca.</p>
         <Button variant="text" icon={<Trash2 />} disabled={busy !== null} onClick={async () => { if (starting && await act({ action: "hapus", pointId: starting.id })) setStarting(null); }}>Hapus dari daftar</Button>
       </div>
@@ -135,6 +147,9 @@ export function GatherScreen({ initial, known }: { initial: GatherBoard; known: 
     <ConfirmDialog open={finishing} onCancel={() => setFinishing(false)} busy={busy === "selesai"} busyLabel="Menyimpan…" title={`Selesaikan ${openRun?.name ?? "titik"}?`}
       body="HP peserta berhenti membaca lokasi. Daftarnya tetap ada di Riwayat." confirmLabel="Selesaikan titik"
       onConfirm={async () => { if (openRun) await act({ action: "selesai", runId: openRun.id }); setFinishing(false); }} />
+    <ConfirmDialog open={dropping} onCancel={() => setDropping(false)} busy={busy === "buang"} busyLabel="Menghapus…" title={`Hapus ${run?.name ?? "titik"} dari riwayat?`}
+      body="Untuk titik percobaan. Absen di titik ini tidak ikut dihitung di rekap per orang." confirmLabel="Hapus dari riwayat"
+      onConfirm={async () => { if (past) { const done = await act({ action: "buang", runId: past }); if (done) show(); } setDropping(false); }} />
     <ConfirmDialog open={!!undoing} onCancel={() => setUndoing(null)} busy={busy !== null} busyLabel="Menyimpan…" title={`Batalkan catatan ${undoing?.name ?? ""}?`} body="Orang ini kembali ke Belum sampai." confirmLabel="Batalkan catatan" cancelLabel="Kembali"
       onConfirm={async () => { if (run && undoing) await act({ action: "hadir", runId: run.id, employeeId: undoing.id, present: false }, undoing.id); setUndoing(null); }} />
   </ScreenContent>;

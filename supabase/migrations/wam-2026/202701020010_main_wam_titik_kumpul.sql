@@ -2,7 +2,8 @@
 -- WAM 2026, "Titik kumpul" (owner, 2 Jan 2027): panitia turns a gathering point on in Monitoring; while it is on, a
 -- participant's phone that opens the app or changes menu says whether it is there.
 --   mw_gather_points   the places panitia saved (name, coordinates, radius).
---   mw_gather_runs     one time a place was turned on; at most one is open.
+--   mw_gather_runs     one time a place was turned on, for a session of the rundown when panitia chose one; at most one is
+--                      open. They stay: the history per person is read from them. removed_at: a trial, left out of it.
 --   mw_gather_people   per run and person: how they stand. NEVER the phone's coordinates, only the rounded distance to the
 --                      point and the name of a known place nearby.
 --   mw_gather_ping()   saves one answer in one statement; an arrival is never undone by a later reading.
@@ -33,6 +34,10 @@ create table if not exists public.mw_gather_runs (
   check (closes_at > opened_at)
 );
 create index if not exists mw_gather_runs_point on public.mw_gather_runs (point_id);
+-- Added the same day (owner, 18.02 WIB); on their own so the file also completes a database that ran its first version.
+alter table public.mw_gather_runs add column if not exists session_id uuid references public.mw_sessions (id) on delete set null;
+alter table public.mw_gather_runs add column if not exists removed_at timestamptz;
+create index if not exists mw_gather_runs_session on public.mw_gather_runs (session_id);
 -- At most one open run.
 create unique index if not exists mw_gather_runs_one_open on public.mw_gather_runs ((true)) where closed_at is null;
 

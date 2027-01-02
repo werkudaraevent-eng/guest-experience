@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { gatherKnownSample, gatherSample } from "@/app/dev-preview/wam2026/panitia/titik-sample";
+import { gatherHistorySample, gatherKnownSample, gatherSample } from "@/app/dev-preview/wam2026/panitia/titik-sample";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 /* Titik kumpul, the panitia's screen: save a place without typing coordinates, turn it on, and record by hand who has no usable phone. */
@@ -10,6 +10,7 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("@/components/main-wam/peserta/request", async original => ({ ...(await original<object>()), mwRequest: request }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined, push: () => undefined }), usePathname: () => "/wam2026/kelola/titik" }));
 const { GatherScreen } = await import("./GatherScreen");
+const { HistoryScreen } = await import("./HistoryScreen");
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -35,9 +36,30 @@ describe("GatherScreen", () => {
     const sheet = within(screen.getByRole("dialog", { name: "Aktifkan Stasiun Contoh" }));
     fireEvent.click(sheet.getByRole("switch"));
     fireEvent.click(sheet.getByText("4 jam"));
+    fireEvent.change(sheet.getByLabelText("Untuk sesi"), { target: { value: off.sessions[1].id } });
     expect(posted()).toEqual([]);
     fireEvent.click(sheet.getByRole("button", { name: "Aktifkan titik" }));
-    await waitFor(() => expect(posted()).toEqual([{ action: "aktifkan", pointId: off.points[0].id, hours: 4, notify: false }]));
+    await waitFor(() => expect(posted()).toEqual([{ action: "aktifkan", pointId: off.points[0].id, hours: 4, notify: false, sessionId: off.sessions[1].id }]));
+  });
+
+  it("takes a trial out of the history only after a yes", async () => {
+    const past = { ...on, run: { ...on.run!, open: false, closedAt: on.run!.closesAt } };
+    draw(past);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus dari riwayat" }));
+    expect(posted()).toEqual([]);
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hapus dari riwayat" }));
+    await waitFor(() => expect(posted()).toEqual([{ action: "buang", runId: past.run.id }]));
+  });
+
+  it("the history per person starts with who was recorded least, and says why when it knows", () => {
+    render(<HistoryScreen data={gatherHistorySample()} />);
+    const rows = screen.getAllByRole("button").map(node => node.textContent);
+    expect(rows[0]).toContain("Tercatat 0 dari 2");
+    expect(rows.at(-1)).toContain("Tercatat 2 dari 2");
+    fireEvent.click(screen.getByRole("button", { name: /Contoh Sepuluh/ }));
+    const sheet = within(screen.getByRole("dialog", { name: "Contoh Sepuluh" }));
+    expect(sheet.getByText(/Tidak tercatat\. Belum mengizinkan lokasi, jam 07\.08/)).toBeTruthy();
+    expect(sheet.getByText(/Tidak tercatat\. Tidak membuka aplikasi/)).toBeTruthy();
   });
 
   it("records someone by hand", async () => {

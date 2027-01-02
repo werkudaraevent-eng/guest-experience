@@ -710,6 +710,8 @@ export const mainWamPath = {
   locksManage: `${MAIN_WAM_PATH}/kelola/kunci`,
   /** Titik kumpul: turn a gathering point on, see who is there and where the others are (Panitia WAM). */
   gatherManage: `${MAIN_WAM_PATH}/kelola/titik`,
+  /** Everyone's absen over all finished points (Panitia WAM). */
+  gatherHistory: `${MAIN_WAM_PATH}/kelola/titik/rekap`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 

@@ -6,7 +6,9 @@ import { CalendarCheck, CalendarDays, ChevronRight, CircleCheck, Clock, ListChec
 import type { NowView } from "@/lib/main-wam/peserta/home";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
-import { BracketCard, Card, CardHead, EyebrowLabel, PulseDot, SrOnly } from "@/components/main-wam/ui";
+import { BracketCard, Button, Card, CardHead, EyebrowLabel, PulseDot, SrOnly } from "@/components/main-wam/ui";
+import { askGather, useGatherWords } from "@/components/main-wam/titik/MyGatherNote";
+import type { MyGather } from "@/lib/main-wam/titik";
 import { Until } from "../Live";
 import css from "./beranda.module.css";
 
@@ -18,7 +20,8 @@ import css from "./beranda.module.css";
  * ini selesai" with tomorrow's first session. The title and place open Detail sesi; the Absen button
  * sits beside that link, never inside it.
  */
-export function NowCard({ view, absen, serverNow, ceklis }: { view: NowView; absen?: ReactNode; serverNow: string; /** Module Ceklis: this agenda has a checklist that is not finished (one reminder line). */ ceklis?: { done: number; total: number } | null }) {
+export function NowCard({ view, absen, serverNow, ceklis, gather }: { view: NowView; absen?: ReactNode; serverNow: string; /** Module Ceklis: this agenda has a checklist that is not finished (one reminder line). */ ceklis?: { done: number; total: number } | null; /** Titik kumpul: absen is open for me, or when I was recorded. */ gather?: MyGather | null }) {
+  const gatherWords = useGatherWords();
   const t = useT();
   if (view.kind === "kosong") {
     return <Card as="article">
@@ -64,7 +67,11 @@ export function NowCard({ view, absen, serverNow, ceklis }: { view: NowView; abs
       </div>
       <div className={css.absen}>{absen}</div>
     </div>}
-    {!view.absen && view.statusText && <div className={css.foot}><span className={css.here}><CircleCheck aria-hidden />{view.statusText}</span></div>}
+    {gather && <div className={css.foot}>
+      <span className={css.here}>{gather.arrivedAt ? <CircleCheck aria-hidden /> : <MapPin aria-hidden />}{gatherWords(gather)}</span>
+      {!gather.arrivedAt && <div className={css.absen}><Button variant="secondary" onClick={askGather}>{t("titik.session.now")}</Button></div>}
+    </div>}
+    {!view.absen && !gather && view.statusText && <div className={css.foot}><span className={css.here}><CircleCheck aria-hidden />{view.statusText}</span></div>}
   </BracketCard>;
 }
 

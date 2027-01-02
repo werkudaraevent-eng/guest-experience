@@ -8,7 +8,7 @@
 export type GatherFix = { latitude: number; longitude: number; accuracy: number };
 export type FixFailure = "ditolak" | "gagal";
 
-export function bestFix({ goodM = 50, waitMs = 10_000 }: { goodM?: number; waitMs?: number } = {}): Promise<GatherFix> {
+export function bestFix({ goodM = 50, waitMs = 10_000, keptMs = 15_000 }: { goodM?: number; waitMs?: number; /** How old a position the phone still holds may be; 0 for who just pressed the button after walking on. */ keptMs?: number } = {}): Promise<GatherFix> {
   return new Promise((resolve, reject: (reason: FixFailure) => void) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) { reject("gagal"); return; }
     const phone = navigator.geolocation;
@@ -28,7 +28,7 @@ export function bestFix({ goodM = 50, waitMs = 10_000 }: { goodM?: number; waitM
       if (!best) timer = window.setTimeout(finish, waitMs);
       if (!best || coords.accuracy < best.accuracy) best = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
       if (best.accuracy <= goodM) finish();
-    }, error => finish(error.code === error.PERMISSION_DENIED ? "ditolak" : "gagal"), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 15_000 });
+    }, error => finish(error.code === error.PERMISSION_DENIED ? "ditolak" : "gagal"), { enableHighAccuracy: true, timeout: 20_000, maximumAge: keptMs });
     if (over) phone.clearWatch(watch);
   });
 }

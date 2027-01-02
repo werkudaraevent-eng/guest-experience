@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { distanceMeters, judgePosition, validLatLng, type LatLng } from "./misi/geo";
 import { nearestPlace, type KnownPoint } from "./momen/place";
-import { clock } from "./panitia/format";
+import { clock, dayAt } from "./panitia/format";
+import { wibDate, wibTime } from "./rundown";
 
 /*
  * Titik kumpul (owner, 2 Jan 2027): panitia turns a place on in Monitoring; while it is on, the app reads the phone's position
@@ -30,8 +31,10 @@ const id = z.uuid("Titik tidak dikenali.");
 export const gatherActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("simpan"), name: z.string().trim().min(1, "Isi nama titik.").max(60, "Nama paling panjang 60 huruf."), ...coordinate, radiusM: oneOf(GATHER_RADII, "Pilih jarak.") }).strict(),
   z.object({ action: z.literal("hapus"), pointId: id }).strict(),
-  z.object({ action: z.literal("aktifkan"), pointId: id, hours: oneOf(GATHER_HOURS, "Pilih lamanya."), notify: z.boolean() }).strict(),
+  z.object({ action: z.literal("aktifkan"), pointId: id, hours: oneOf(GATHER_HOURS, "Pilih lamanya."), notify: z.boolean(), sessionId: z.uuid("Sesi tidak dikenali.").nullable() }).strict(),
   z.object({ action: z.literal("selesai"), runId: id }).strict(),
+  /** A trial: gone from the history and from everyone's count. */
+  z.object({ action: z.literal("buang"), runId: id }).strict(),
   z.object({ action: z.literal("hadir"), runId: id, employeeId: z.uuid("Orang ini tidak dikenal."), present: z.boolean() }).strict(),
 ]);
 export type GatherAction = z.infer<typeof gatherActionSchema>;
@@ -42,14 +45,16 @@ export const gatherPingSchema = z.union([
   z.object({ run: id, state: z.enum(["izin", "ditolak", "gagal"]) }).strict(),
 ]);
 export type GatherPing = z.infer<typeof gatherPingSchema>;
-/** `open` false: panitia has finished the point, the phone stops reading. */
-export type GatherAnswer = { open: boolean; arrived: boolean };
+/** `open` false: panitia has finished the point, the phone stops reading. `state` and `distanceM` are this person's own; `at`: when they were recorded. */
+export type GatherAnswer = { open: boolean; arrived: boolean; state?: GatherState; distanceM?: number | null; at?: string | null };
+/** What the person's own screens say of a run (the session it belongs to, Beranda): open and not recorded yet, or recorded. Never that they were missing. */
+export type MyGather = { sessionId: string | null; name: string; open: boolean; arrivedAt: string | null };
 
 /** The open point as a participant's phone knows it: no coordinates. Null: nothing to do for this person. */
 export type GatherNotice = { run: string; name: string } | null;
 
 export type GatherPoint = { id: string; name: string; lat: number; lng: number; radiusM: number };
-export type GatherRun = { id: string; pointId: string; name: string; radiusM: number; openedAt: string; closesAt: string; closedAt: string | null; open: boolean };
+export type GatherRun = { id: string; pointId: string; name: string; radiusM: number; openedAt: string; closesAt: string; closedAt: string | null; open: boolean; /** The session it was turned on for. */ session: string | null };
 export type GatherRow = {
   id: string; name: string; department: string; photo: string | null;
   /** Null: the app was not opened since the point was turned on. */
@@ -64,7 +69,14 @@ export type GatherBoard = {
   rows: GatherRow[];
   points: GatherPoint[];
   history: GatherRun[];
+  /** Today's sessions, to turn a point on for. */
+  sessions: GatherSession[];
 };
+export type GatherSession = { id: string; title: string; startsAt: string; endsAt: string | null };
+
+/** One person over every finished run (panitia only). */
+export type GatherPersonHistory = { id: string; name: string; department: string; photo: string | null; arrived: number; marks: (GatherRow & { runId: string })[] };
+export type GatherHistory = { migrated: boolean; runs: GatherRun[]; people: GatherPersonHistory[] };
 
 /** 50 m steps under a kilometre, 100 m above: enough to know where, too coarse to follow someone. */
 export const roundDistance = (metres: number) => { const step = metres < 1000 ? 50 : 100; return Math.max(step, Math.round(metres / step) * step); };
@@ -109,3 +121,32 @@ export function gatherLine(row: GatherRow): string {
   const at = row.seenAt ? `, jam ${clock(row.seenAt)}` : "";
   return row.state === "jauh" ? `${row.distanceM === null ? "Di luar titik" : `${distanceText(row.distanceM)} dari titik`}${at}` : `${WHY[row.state]}${at}`;
 }
+
+/** The session a point is most likely turned on for: the one running, else the next one today; null when today has none left. */
+export function likelySession(sessions: readonly GatherSession[], now: Date): string | null {
+  const at = now.getTime();
+  const sorted = [...sessions].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const running = sorted.filter(item => Date.parse(item.startsAt) <= at && item.endsAt !== null && Date.parse(item.endsAt) > at).at(-1);
+  return (running ?? sorted.find(item => Date.parse(item.startsAt) > at))?.id ?? null;
+}
+export const sessionsToday = (sessions: readonly GatherSession[], now: Date) => sessions.filter(item => wibDate(item.startsAt) === wibDate(now.toISOString()));
+export const sessionLabel = (session: GatherSession) => `${wibTime(session.startsAt).replace(":", ".")} ${session.title}`;
+
+/** Of my runs, the one a screen speaks of: one that is open and waits for me, else the last I was recorded in. `sessionId` undefined: a screen without a session. */
+export function gatherFor(mine: readonly MyGather[], sessionId?: string): MyGather | null {
+  const fits = (item: MyGather) => sessionId === undefined || item.sessionId === null || item.sessionId === sessionId;
+  return mine.find(item => item.open && !item.arrivedAt) ?? mine.find(item => item.arrivedAt && fits(item)) ?? null;
+}
+
+/** Everyone's history, who was recorded least first. A row that is missing says the app was not opened. */
+export function gatherHistory(runs: readonly GatherRun[], people: readonly Pick<GatherRow, "id" | "name" | "department" | "photo">[], rows: readonly { runId: string; personId: string; row: Pick<GatherRow, "state" | "arrivedAt" | "method" | "distanceM" | "near" | "seenAt"> }[]): GatherPersonHistory[] {
+  const said = new Map(rows.map(item => [`${item.runId}:${item.personId}`, item.row]));
+  const nothing = { state: null, arrivedAt: null, method: null, distanceM: null, near: null, seenAt: null };
+  return people.map(person => {
+    const marks = runs.map(run => ({ ...person, ...(said.get(`${run.id}:${person.id}`) ?? nothing), runId: run.id }));
+    return { ...person, arrived: marks.filter(mark => mark.arrivedAt).length, marks };
+  }).sort((a, b) => a.arrived - b.arrived || a.name.localeCompare(b.name, "id"));
+}
+/** The line of one run in a person's history. */
+export const historyLine = (row: GatherRow) => (row.arrivedAt || row.state ? gatherLine(row) : "Tidak membuka aplikasi");
+export const runWhen = (run: GatherRun) => [run.session, dayAt(run.openedAt)].filter(Boolean).join(" · ");

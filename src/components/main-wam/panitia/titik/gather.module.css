@@ -10,3 +10,6 @@
 .good { display: flex; align-items: center; gap: var(--mw-space-4); margin: 0; font: var(--mw-type-body-small); color: var(--mw-success); }
 .good > svg { flex: none; width: 16px; height: 16px; }
 .check { width: 20px; height: 20px; color: var(--mw-primary); }
+.past { display: flex; flex-direction: column; gap: var(--mw-space-4); }
+.select { width: 100%; min-height: 48px; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-12); background: var(--mw-surface); color: var(--mw-text-1); font: var(--mw-type-body); }
+.select:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
