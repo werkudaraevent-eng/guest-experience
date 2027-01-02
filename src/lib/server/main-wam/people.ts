@@ -38,6 +38,10 @@ async function photosUncached(): Promise<Map<string, string>> {
  * whoever changes theirs must see it at once, whichever server answers.
  */
 const sharedNames = sharedRead(() => listPeople());
+/** id → the nama panggilan, for a screen that shows no profile photo beside it (Beranda's Momen card): without the photos' own read. */
+export async function shownNames(): Promise<Map<string, string>> {
+  return new Map((await sharedNames()).map(person => [person.id, person.name]));
+}
 
 async function peopleUncached(): Promise<Map<string, MwPerson & { fullName: string; active: boolean }>> {
   const [people, photos, demo] = await Promise.all([sharedNames(), photosUncached(), demoOn()]);

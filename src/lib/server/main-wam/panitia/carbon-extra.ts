@@ -5,6 +5,7 @@ import { mainWamCan } from "@/lib/main-wam/access";
 import { carbonExtraSchema, type CarbonExtra, type CarbonExtraBoard } from "@/lib/main-wam/panitia/carbon-extra";
 import { ServiceError } from "../../config";
 import { databaseError, validate } from "../../http";
+import { sharedRead } from "../../shared-read";
 import type { MainWamContext } from "../gate";
 import { mainWamEventPeople, mainWamPeople } from "../people";
 import { db, limitPerPerson } from "./common";
@@ -39,6 +40,13 @@ export async function carbonExtras(): Promise<{ list: CarbonExtra[]; storage: Ca
   } catch { return { list: [], storage: "error" }; }
 }
 
+/** The same for everyone's card on Beranda, a few seconds old at most (shared-read.ts); throws when they could not be read, so that is not kept. */
+export const shownExtras = sharedRead(async () => {
+  const extras = await carbonExtras();
+  if (extras.storage === "error") throw new Error("main-wam: tambahan jejak karbon tidak terbaca");
+  return extras;
+});
+
 /** Panitia WAM: 404 for everyone else (nobody learns that it exists). */
 function requireCarbonCommittee(context: MainWamContext): MainWamContext {
   if (!mainWamCan(context.viewer, "kelola")) throw new ServiceError(404, "Halaman tidak ditemukan.");
@@ -66,6 +74,7 @@ export async function addCarbonExtra(context: MainWamContext, body: unknown, now
   if (storage === "ok" && list.length >= MAX_ENTRIES) throw new ServiceError(409, "Catatan sudah penuh. Gabungkan beberapa catatan dulu.");
   const { error } = await db().from("pw_settings").insert({ key: keyOf(randomBytes(16).toString("hex")), value: { input, by: viewer.id, at: now.toISOString() }, updated_at: now.toISOString() });
   if (error) failWrite(error);
+  shownExtras.clear();
   return carbonExtraBoard(context);
 }
 
@@ -77,6 +86,7 @@ export async function changeCarbonExtra(context: MainWamContext, id: unknown, bo
   await limitPerPerson("karbon-tambahan", viewer.id, 120);
   const { data, error } = await db().from("pw_settings").update({ value: { input, by: viewer.id, at: now.toISOString() }, updated_at: now.toISOString() }).eq("key", key).select("key");
   if (error) failWrite(error);
+  shownExtras.clear();
   if (!data?.length) throw new ServiceError(404, "Catatan ini sudah dihapus.");
   return carbonExtraBoard(context);
 }
@@ -88,5 +98,6 @@ export async function removeCarbonExtra(context: MainWamContext, id: unknown): P
   await limitPerPerson("karbon-tambahan", viewer.id, 120);
   const { error } = await db().from("pw_settings").delete().eq("key", key);
   if (error) failWrite(error);
+  shownExtras.clear();
   return carbonExtraBoard(context);
 }
