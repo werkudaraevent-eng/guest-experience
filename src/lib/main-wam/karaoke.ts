@@ -49,7 +49,9 @@ export const KARAOKE_SCORE_MIN = 1;
 export const KARAOKE_SCORE_MAX = 100;
 /** What one person gives, criterion by criterion. */
 export type KaraokeMarks = Partial<Record<KaraokeScoreKey, number>>;
-export type KaraokeCriteria = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
+export type KaraokeCriteriaSet = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
+/** `second`: what the second round is judged on. */
+export type KaraokeCriteria = KaraokeCriteriaSet & { second?: KaraokeCriteriaSet };
 export const KARAOKE_CRITERIA: KaraokeCriteria = {
   even: false,
   list: [
@@ -57,8 +59,12 @@ export const KARAOKE_CRITERIA: KaraokeCriteria = {
     { id: "creativity", label: "Kreativitas & Konsep", weight: 20 }, { id: "teamwork", label: "Kekompakan Tim", weight: 15 },
   ],
 };
+/** The second round until Admin saves its own (owner, 2 Jan 2027). */
+export const KARAOKE_SECOND_CRITERIA: KaraokeCriteriaSet = { even: false, list: [{ id: "vocal", label: "Menghibur", weight: 60 }, { id: "stage", label: "Penampilan Memikat", weight: 40 }] };
+/** What a performance of this round is judged on. */
+export const criteriaOf = (criteria: KaraokeCriteria, round: number): KaraokeCriteriaSet => (round > 1 ? criteria.second ?? KARAOKE_SECOND_CRITERIA : criteria);
 const HINTS: Record<KaraokeScoreKey, string> = {
-  vocal: "Pitch dan intonasi tepat, ritme dan tempo sesuai lagu, artikulasi jelas",
+  vocal: "Nada dan intonasi tepat, ritme dan tempo sesuai lagu, artikulasi jelas",
   stage: "Ekspresi dan penjiwaan lagu, penguasaan panggung, interaksi dengan penonton",
   creativity: "Interpretasi atau aransemen lagu, kostum dan properti sesuai tema, koreografi orisinal",
   teamwork: "Seluruh anggota ikut tampil, gerak dan vokal sinkron, transisi rapi",
@@ -68,21 +74,23 @@ export const karaokeHint = ({ id, label }: { id: KaraokeScoreKey; label: string 
   (KARAOKE_CRITERIA.list.some(item => item.id === id && item.label === label) ? HINTS[id] : null);
 const isScoreKey = (id: string): id is KaraokeScoreKey => (KARAOKE_SCORES as readonly string[]).includes(id);
 
-/** What the first round is judged on; the second has no scores (Penampilan Favorit, below). */
-export const karaokeCriteriaSchema = z.object({
+const criteriaSetSchema = z.object({
   even: z.boolean(),
   list: z.array(criterionSchema.extend({ id: z.enum(KARAOKE_SCORES) })).min(1, "Pakai paling sedikit satu kriteria.").max(KARAOKE_SCORES.length),
 }).superRefine((value, context) => {
   const problem = new Set(value.list.map(item => item.id)).size !== value.list.length ? "Kriteria tidak dikenali." : criteriaProblem(value);
   if (problem) context.addIssue({ code: "custom", message: problem });
 });
+export const karaokeCriteriaSchema = criteriaSetSchema.and(z.object({ second: criteriaSetSchema.optional() }));
 
-/** The saved criteria (jsonb); nothing saved yet means the owner's four. */
-export function parseKaraokeCriteria(value: unknown): KaraokeCriteria {
+function parseCriteriaSet(value: unknown, otherwise: KaraokeCriteriaSet): KaraokeCriteriaSet {
   const raw = (value ?? {}) as Record<string, unknown>;
   const list = (Array.isArray(raw.list) ? raw.list : []).map(parseCriterion).flatMap(item => (item && isScoreKey(item.id) ? [{ ...item, id: item.id }] : []));
-  return list.length ? { list, even: raw.even !== false } : KARAOKE_CRITERIA;
+  return list.length ? { list, even: raw.even !== false } : otherwise;
 }
+/** The saved criteria (jsonb); nothing saved yet means the owner's four, and for the second round its own two. */
+export const parseKaraokeCriteria = (value: unknown): KaraokeCriteria =>
+  ({ ...parseCriteriaSet(value, KARAOKE_CRITERIA), second: parseCriteriaSet((value as { second?: unknown } | null | undefined)?.second, KARAOKE_SECOND_CRITERIA) });
 
 export type KaraokeView = {
   /** Mode demo's sample: steps and votes stay on the phone. */
@@ -96,19 +104,21 @@ export type KaraokeView = {
   groups: KaraokeGroup[];
   /** The BOD jury's share in percent; null: every vote counts the same. */
   bodWeight: number | null;
-  /** What everyone judges a performance on; weight in percent. */
+  /** What everyone judges the performance now on stage on, by its round; weight in percent. */
   criteria: { id: KaraokeScoreKey; label: string; weight: number }[];
   /** Whether the room knows who sings when. Until it does, the turns that are waiting come without their kelompok (not to the panitia). */
   order: OrderState;
   /** The panitia's side: when the wheel was started and how many ms ago that is. */
   shuffledAt?: string | null;
   shuffledAgo?: number | null;
+  /** The panitia only: the wheel is over, but no stage screen has shown the whole order yet, so the phones wait too. */
+  orderLate?: boolean;
   /** The panitia may put everything back to the start (mode uji only), and how many scores that removes. */
   canReset?: boolean;
   savedVotes?: number;
   /** The ranking being told, from the last place to the winner; null while it is not on the screens. */
   podium?: Podium | null;
-  /** The vote for the favourite of the second round; null before it is opened. */
+  /** The favourite of the second round; for the room null until it is told, for the panitia until everyone sang twice. */
   favorit?: Favorit | null;
   /** The participant's side only. */
   me?: { groupId: string | null; groupName: string; isBod: boolean; mine: KaraokeMarks | null };
@@ -150,8 +160,8 @@ export const karaokeControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reset") }).strict(),
   /** The second round: every kelompok of the first once more, in the same order. */
   z.object({ action: z.literal("second_add") }).strict(),
-  /** The vote for the favourite of the second round: open it, close it, tell the winner, or take it off the stage screen. */
-  z.object({ action: z.literal("favorit"), step: z.enum(["buka", "tutup", "umumkan", "sembunyi"]) }).strict(),
+  /** The favourite of the second round: tell it on the stage screen, or take it off there. */
+  z.object({ action: z.literal("favorit"), step: z.enum(["umumkan", "sembunyi"]) }).strict(),
   z.object({ action: z.literal("turn_add"), groupId: uuid }).strict(),
   z.object({ action: z.literal("turn_delete"), id: z.string().min(1).max(64) }).strict(),
 ]);
@@ -184,8 +194,8 @@ export const inOrder = <T extends { time: string }>(turns: readonly T[]): (T & {
   [...turns].sort((a, b) => minutes(a.time) - minutes(b.time)).map((turn, i) => ({ ...turn, order: i + 1 }));
 
 /**
- * The round of every performance: a kelompok's second time on stage is the second round. The first round is
- * judged; the second is for fun, and afterwards everyone picks its favourite (owner, 29 Dec 2026).
+ * The round of every performance: a kelompok's second time on stage is the second round. Both are judged the same way, each
+ * on its own criteria (owner, 2 Jan 2027). The first makes the podium and the points, the second the favourite (below).
  */
 export function withRounds<T extends { groupId: string | null; round?: number }>(turns: readonly T[]): (T & { round: number })[] {
   const times = new Map<string, number>();
@@ -195,23 +205,22 @@ export function withRounds<T extends { groupId: string | null; round?: number }>
     return { ...turn, round: turn.round ?? round };
   });
 }
-export const isScoredRound = (round: number): boolean => round === 1;
-/** Is this performance judged at all? */
-export const isScored = ({ turns }: Pick<KaraokeView, "turns">, turn: { id: string }): boolean =>
-  isScoredRound(withRounds(turns).find(t => t.id === turn.id)?.round ?? 1);
 type Rounded = { id: string; round: number };
 /** The performances of the same round as this one. */
 export const sameRound = <T extends Rounded>(turns: readonly T[], id: string | undefined): T[] => {
   const round = turns.find(t => t.id === id)?.round ?? 1;
   return turns.filter(t => t.round === round);
 };
-/** "Penampilan 2 dari 6", counted within its round. */
-export function placeText(turns: readonly Rounded[], id: string): string {
+/** Its place, counted within its round. */
+export function placeOf(turns: readonly Rounded[], id: string): { second: boolean; n: number; total: number } {
   const round = sameRound(turns, id);
-  const place = `${round.findIndex(t => t.id === id) + 1} dari ${round.length}`;
-  return (round[0]?.round ?? 1) > 1 ? `Putaran kedua, penampilan ${place}` : `Penampilan ${place}`;
+  return { second: (round[0]?.round ?? 1) > 1, n: round.findIndex(t => t.id === id) + 1, total: round.length };
 }
-export const SECOND_ROUND_FREE = "Putaran kedua untuk seru-seruan, tanpa nilai. Sesudah semua tampil, pilih Penampilan Favorit.";
+/** "Penampilan 2 dari 6" */
+export function placeText(turns: readonly Rounded[], id: string): string {
+  const { second, n, total } = placeOf(turns, id);
+  return `${second ? "Putaran kedua, penampilan" : "Penampilan"} ${n} dari ${total}`;
+}
 
 export type KaraokeRow = { id: string; groupAId: string | null; groupBId: string | null; time: string; status: KaraokeStatus };
 /** The second performance of a saved pair, until it has a row of its own. */
@@ -367,7 +376,6 @@ function callUp(state: State, id: string, voted: boolean): State {
 export function applyKaraokeStep(state: State, input: KaraokeControlInput, context: StepContext): State {
   const { turns, live } = state;
   const active = activeTurn(turns, live);
-  const scored = !active || isScored(state, active);
   const voted = context.voted ?? false;
   const mark = (id: string, status: KaraokeStatus) => turns.map(t => (t.id === id ? { ...t, status } : t));
   switch (input.action) {
@@ -375,12 +383,10 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       if (!active) throw new KaraokeRefusal(turns.length ? "Panggil dulu kelompok yang tampil." : "Belum ada kelompok di jadwal tampil.");
       if (active.status === "selesai") throw new KaraokeRefusal("Kelompok ini sudah selesai dinilai. Siapkan kelompok berikutnya.");
       if (!active.groupId) throw new KaraokeRefusal("Atur kelompok yang tampil dulu.");
-      if (!scored) throw new KaraokeRefusal("Putaran kedua tidak dinilai. Sesudah semua tampil, buka vote Favorit.");
       return { turns: mark(active.id, "berlangsung"), live: { ...live, screenMode: "vote", activeId: active.id, voting: true } };
     }
     case "finish": {
-      // A performance that is not judged goes from waiting straight to done.
-      if (!active || !(active.status === "berlangsung" || (!scored && active.status === "menunggu"))) throw new KaraokeRefusal("Belum ada kelompok yang sedang dinilai.");
+      if (active?.status !== "berlangsung") throw new KaraokeRefusal("Belum ada kelompok yang sedang dinilai.");
       return { turns: mark(active.id, "selesai"), live: { ...live, screenMode: "selesai", activeId: active.id, voting: false } };
     }
     case "next": {
@@ -465,7 +471,7 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
 export type PodiumRow = { position: number; /** What is said: the same result shares it. */ rank: number; number: number; name: string; /** The result of all its votes, 0 to 100 with one decimal; null without a vote. */ percent: number | null };
 export type RankedGroup = { id: string; rank: number; percent?: number | null };
 /** "86,1%"; empty without a vote. */
-export const percentText = (percent: number | null): string => (percent === null ? "" : `${percent.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
+export const percentText = (percent: number | null, locale = "id-ID"): string => (percent === null ? "" : `${percent.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
 /** `rows`: only the places told, best first; `opened` one more than `count`: the whole podium. */
 export type Podium = { count: number; opened: number; rows: PodiumRow[]; /** The stage screen only: when this was pressed, so the server knows what the screen has read. */ at?: string; /** The panitia only: no stage screen has read the last press yet, so the phones wait too. */ screenLate?: boolean };
 export const isWholePodium = ({ count, opened }: Pick<Podium, "count" | "opened">): boolean => opened > count;
@@ -484,90 +490,51 @@ export function podiumOf(ranking: readonly RankedGroup[], opened: number, groups
   return { count: rows.length, opened: Math.min(opened, rows.length + 1), rows: all ? rows : rows.filter(row => row.position > rows.length - opened) };
 }
 /*
- * Penampilan Favorit (owner, 29 Dec 2026): the second round has no scores. Once everyone sang twice, each person picks one
- * kelompok, never their own; a BOD's vote counts like any other. It is an award of its own: the ranking, the podium and the
- * Klasemen know nothing of it. Who leads is told to nobody but the panitia, and to them once the vote is closed.
+ * Penampilan Favorit: the kelompok with the best result in the second round, scored like the first but on its own criteria
+ * (owner, 2 Jan 2027, in place of one pick a person). An award of its own: the ranking, the podium and the Klasemen know
+ * nothing of it. Until the panitia tells it on the stage screen, nobody else is sent who leads.
  */
 export const FAVORIT_NAME = "Penampilan Favorit";
-export type FavoritPhase = "buka" | "tutup" | "umum";
-export type FavoritTeam = { id: string; number: number; name: string };
-export type FavoritResult = FavoritTeam & { votes: number; percent: number };
+/** `percent`: the result of all the scores, 0 to 100 with one decimal. */
+export type FavoritResult = { id: string; number: number; name: string; percent: number };
 export type Favorit = {
-  phase: FavoritPhase;
+  told: boolean;
   /** The stage screen shows it. */
   onScreen: boolean;
-  /** Who can be picked, in the kelompok's own order. */
-  teams: FavoritTeam[];
-  voted: number;
-  total: number;
-  /** Told: the winner, or everyone who shares the most votes. Empty until then. */
+  /** The best, or everyone who shares that result. */
   winners: FavoritResult[];
-  /** The panitia only, once closed: every kelompok, the most votes first. */
-  tally?: FavoritResult[];
+  /** The panitia only: everyone scored in the second round, best first. */
+  ranking?: FavoritResult[];
   /** The panitia only: the winner is told, but no stage screen has read it yet, so the phones wait too. */
   screenLate?: boolean;
   /** The stage screen only: when the winner was told, so the server knows what the screen has read. */
   at?: string;
-  /** My choice, on my own phone. */
-  mine?: string | null;
 };
-/** Why the vote for the favourite cannot be held now (null: it can). */
+/** Why the favourite cannot be told now (null: it can). */
 export function favoritProblem({ turns, live }: State): string | null {
-  if (!withRounds(turns).some(turn => turn.round > 1)) return "Vote Favorit untuk putaran kedua. Tambahkan putaran kedua dulu.";
-  return !live.voting && turns.every(turn => turn.status === "selesai") ? null : "Vote Favorit dibuka sesudah semua kelompok tampil di putaran kedua.";
+  if (!withRounds(turns).some(turn => turn.round > 1)) return "Penampilan Favorit diambil dari nilai putaran kedua. Tambahkan putaran kedua dulu.";
+  return !live.voting && turns.every(turn => turn.status === "selesai") ? null : "Penampilan Favorit diumumkan sesudah semua kelompok tampil di putaran kedua.";
 }
-type FavoritState = Pick<Favorit, "phase" | "onScreen">;
-/** One step of the panitia in the vote for the favourite; `voted`: how many voted so far. */
-export function favoritStep(now: FavoritState | null, step: "buka" | "tutup" | "umumkan" | "sembunyi", voted: number): FavoritState {
-  if (step === "buka") {
-    if (now?.phase === "umum") throw new KaraokeRefusal("Penampilan Favorit sudah diumumkan.");
-    return { phase: "buka", onScreen: true };
-  }
-  if (!now) throw new KaraokeRefusal("Buka vote Favorit dulu.");
-  if (step === "sembunyi") return { ...now, onScreen: false };
-  if (step === "tutup") {
-    if (now.phase !== "buka") throw new KaraokeRefusal("Vote Favorit sudah ditutup.");
-    return { phase: "tutup", onScreen: true };
-  }
-  if (now.phase === "buka") throw new KaraokeRefusal("Tutup vote Favorit dulu.");
-  if (!voted) throw new KaraokeRefusal("Belum ada yang memilih, jadi belum ada Favorit.");
-  return { phase: "umum", onScreen: true };
-}
-/** One vote per person: the last one they sent, should an earlier one still be saved. */
-export function favoritTally(votes: readonly { voter: string; group: string; at: string }[], teams: readonly FavoritTeam[]): { voted: number; tally: FavoritResult[] } {
-  const last = new Map<string, { group: string; at: number }>();
-  for (const { voter, group, at } of votes) if (Date.parse(at) >= (last.get(voter)?.at ?? -Infinity)) last.set(voter, { group, at: Date.parse(at) });
-  const picks = [...last.values()];
-  const tally = teams.map(team => { const count = picks.filter(pick => pick.group === team.id).length; return { ...team, votes: count, percent: picks.length ? Math.round((count / picks.length) * 1000) / 10 : 0 }; });
-  return { voted: picks.length, tally: tally.sort((a, b) => b.votes - a.votes || a.number - b.number) };
-}
-/** The most votes; the same number shares it. */
-export const favoritWinners = (tally: readonly FavoritResult[]): FavoritResult[] => tally.filter(row => row.votes > 0 && row.votes === tally[0].votes);
-export const favoritNames = (winners: readonly { name: string }[]): string => new Intl.ListFormat("id-ID").format(winners.map(({ name }) => name));
-/** Why this person may not pick this kelompok (null: they may). */
-export function favoritVoteRefusal({ favorit, groupId, voter }: { favorit: Pick<Favorit, "phase" | "teams"> | null; groupId: string; voter: { groupId: string | null; isBod: boolean } }): string | null {
-  if (favorit?.phase !== "buka") return "Vote Favorit belum dibuka atau sudah ditutup.";
-  if (!voter.groupId && !voter.isBod) return "Vote ini hanya untuk peserta kelompok dan BOD.";
-  if (voter.groupId === groupId) return "Kelompokmu sendiri tidak bisa dipilih.";
-  return favorit.teams.some(team => team.id === groupId) ? null : "Kelompok tidak ditemukan. Muat ulang halaman.";
-}
-/** POST /karaoke: my favourite of the second round (replacing mine while the vote is open). */
-export const favoritVoteSchema = z.object({ favorit: uuid }).strict();
+/** Everyone with a score in the second round, best first; `points` are of that round only. */
+export const favoritRanking = (groups: readonly { id: string; number: number; name: string }[], points: ReadonlyMap<string, number>): FavoritResult[] =>
+  podiumRanking(groups, points).flatMap(({ id, percent }) => { const group = groups.find(item => item.id === id)!; return typeof percent === "number" ? [{ id, number: group.number, name: group.name, percent }] : []; });
+export const favoritWinners = (ranking: readonly FavoritResult[]): FavoritResult[] => ranking.filter(row => row.percent === ranking[0].percent);
+export const favoritNames = (winners: readonly { name: string }[], locale = "id-ID"): string => new Intl.ListFormat(locale).format(winners.map(({ name }) => name));
 
-/** Phones tell a place this long after a stage screen has read it, so that screen is always first. */
+/** Phones tell a place of the podium, and the order of the wheel, this long after a stage screen has read it, so that screen is always first. */
 export const PODIUM_PHONE_MS = 5_000;
 /** A stage screen reads a press within a few seconds; past this the panitia is told to look at it. */
 export const PODIUM_SCREEN_LATE_MS = 7_000;
 
 /**
- * Why this person may not score this performance now (null: they may). The kelompok on stage never scores
- * itself, a BOD in it neither (owner, 28 Dec 2026, evening); outside a kelompok only BOD score (as the jury). One row per person per performance:
+ * Why this person may not score this performance now (null: they may). Participants never score their own
+ * kelompok; a BOD scores every one, their own too (owner, 2 Jan 2027); outside a kelompok only BOD score (as the jury). One row per person per performance:
  * sending again replaces it while the vote is open (the design's "Ubah nilai").
  */
 export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: KaraokeLive; voter: { groupId: string | null; isBod: boolean } }): string | null {
   const { turn, live, voter } = input;
   if (!turn?.groupId || !live.voting || live.activeId !== turn.id || turn.status !== "berlangsung") return "Penilaian untuk penampilan ini belum dibuka atau sudah ditutup.";
-  if (voter.groupId === turn.groupId) return "Kelompokmu tidak menilai dirinya sendiri.";
+  if (voter.groupId === turn.groupId && !voter.isBod) return "Kelompokmu tidak menilai dirinya sendiri.";
   if (!voter.groupId && !voter.isBod) return "Penilaian hanya untuk peserta kelompok dan BOD.";
   return null;
 }
@@ -595,7 +562,7 @@ export const KARAOKE_JURY_MIGRATION = "202612280060_main_wam_karaoke_juri.sql";
 /** The saved share of the BOD jury; empty: every vote counts the same; no settings yet: 60% (owner, 28 Dec 2026). */
 export const karaokeBodWeight = (value: unknown): number | null =>
   (value === undefined ? DEFAULT_BOD_WEIGHT : typeof value === "number" && Number.isFinite(value) ? value : null);
-export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number | null; criteria?: KaraokeCriteria };
+export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number | null; criteria?: KaraokeCriteriaSet };
 /** Points per 0 to 100 combined score: 92.3 gives 923 (the scale of the Klasemen's sample, "Karaoke 923"). */
 export const KARAOKE_POINTS_PER_SCORE = 10;
 
@@ -629,7 +596,7 @@ export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: Karaok
   return result;
 }
 
-export const karaokeCriteriaView = ({ list, even }: KaraokeCriteria): KaraokeView["criteria"] => shares({ list, even }).map(({ id, label, weight }) => ({ id, label, weight }));
+export const karaokeCriteriaView = ({ list, even }: KaraokeCriteriaSet): KaraokeView["criteria"] => shares({ list, even }).map(({ id, label, weight }) => ({ id, label, weight }));
 
 /** Mode demo with nothing saved: the sample, the third kelompok being scored (31 of 50, BOD 1 of 2). */
 export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): KaraokeView {

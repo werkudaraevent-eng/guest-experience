@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
+import { KARAOKE_CRITERIA, KARAOKE_SECOND_CRITERIA } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE } from "@/lib/main-wam/vote";
 import { gameActionSchema } from "@/lib/main-wam/admin/game-data";
 import { splitOptions } from "@/lib/main-wam/vote-draft";
@@ -255,7 +255,7 @@ describe("saveGameAction", () => {
     await expect(save(KARAOKE_CRITERIA.list.slice(0, 2))).rejects.toMatchObject({ status: 409 });
     const renamed = KARAOKE_CRITERIA.list.map(item => ({ ...item, label: `${item.label} tim` }));
     await save(renamed);
-    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed } });
+    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed, second: KARAOKE_SECOND_CRITERIA } });
   });
 
   it("saves equal Karaoke votes as an empty share, and waits for its migration", async () => {
@@ -277,6 +277,20 @@ describe("saveGameAction", () => {
     await saveGameAction({ action: "karaoke_save", place: 4, groupId: uuid(104), status: "menunggu" });
     expect(writes("mw_karaoke_battles").map(call => call.args[0])).toEqual([expect.objectContaining({ scheduled_time: "20.32", group_a_id: uuid(104), group_b_id: null })]);
     expect(gameActionSchema.safeParse({ action: "karaoke_save", place: 1, groupId: "", status: "menunggu" }).success).toBe(false);
+  });
+
+  it("draws a new karaoke order, and none once the wheel told it", async () => {
+    const row = (n: number) => ({ id: uuid(n), sort: n, group_a_id: uuid(100 + n), group_b_id: null, scheduled_time: `20.2${n}`, status: "menunggu" });
+    let shuffled_at: string | null = null;
+    db.answer = call => ({ data: call.table === "mw_karaoke_battles" ? [row(1), row(2), row(3)] : call.table === "mw_karaoke_state" ? { shuffled_at } : call.filters.some(([name]) => name === "maybeSingle") ? null : [], error: null });
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    expect((await saveGameAction({ action: "karaoke_shuffle" })).orderTold).toBe(false);
+    expect(writes("mw_karaoke_battles").map(call => (call.args[0] as { group_a_id: string }).group_a_id)).toEqual([uuid(102), uuid(103), uuid(101)]);
+    db.calls = [];
+    shuffled_at = "2026-01-05T13:00:00Z";
+    await expect(saveGameAction({ action: "karaoke_shuffle" })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("sudah diumumkan") });
+    expect(writes("mw_karaoke_battles")).toEqual([]);
+    random.mockRestore();
   });
 
   it("saves where a BNS mission is played and what a ride is, and before their migration saves the rest", async () => {

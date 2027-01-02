@@ -34,6 +34,7 @@ import { enPasar } from "./en/pasar";
 import { enAiLab } from "./en/ai-lab";
 import { enTempat } from "./en/tempat";
 import { enTitik } from "./en/titik";
+import { enKaraoke } from "./en/karaoke";
 
 /*
  * Main WAM's texts in English: a translation of id.ts with exactly the same keys and the same
@@ -41,4 +42,4 @@ import { enTitik } from "./en/titik";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enMakan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enPanitiaKarbon, ...enDresscode, ...enKelompokFoto, ...enMejaAward, ...enTanya, ...enOlympics, ...enPasar, ...enAiLab, ...enTempat, ...enTitik };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enMakan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enPanitiaKarbon, ...enDresscode, ...enKelompokFoto, ...enMejaAward, ...enTanya, ...enOlympics, ...enPasar, ...enAiLab, ...enTempat, ...enTitik, ...enKaraoke };
