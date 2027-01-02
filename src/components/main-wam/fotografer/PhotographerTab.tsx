@@ -19,6 +19,7 @@ import type { AlbumSummary, AlbumsAnswer, PhotographerPhotoItem, PhotoPage } fro
 import { clock, shortDate } from "@/lib/main-wam/i18n";
 import { wibDate, wibTime } from "@/lib/main-wam/rundown";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
+import { markPhotographerSeen } from "./PhotographerNewsLine";
 import css from "./photographer-tab.module.css";
 import grid from "@/components/main-wam/momen/gallery.module.css";
 
@@ -102,11 +103,13 @@ function AlbumGrid({ source, place, names, photos, albumIds: inside, demo, downl
 
   const applyPage = useCallback((cursor: string | null, data: PhotoPage) => {
     setFailed(false);
+    // All of the photographers' photos, newest first: Momen's line about new ones has done its work.
+    if (id === "fotografer" && data.readAt) markPhotographerSeen(data.readAt);
     setPage(current => ({
       items: cursor ? [...current.items, ...data.items.filter(item => !current.items.some(other => other.id === item.id))] : data.items,
       next: data.next, total: cursor ? current.total : data.total ?? data.items.length, status: "ok",
     }));
-  }, []);
+  }, [id]);
   const load = useCallback((cursor: string | null) => {
     if (demo) return;
     setBusy(true);

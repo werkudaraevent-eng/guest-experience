@@ -273,6 +273,15 @@ export async function listPhotoRows(query: PhotoQuery): Promise<{ data: PhotoRow
   return { data: ((data ?? []) as Raw[]).map(photoOf), migrated: true };
 }
 
+/** The photos sent last (by when they arrived, not when they were taken), without these albums'. Throws before the migration too: a shared read keeps no failure. */
+export async function latestPhotoRows(notAlbumIds: string[], limit: number): Promise<PhotoRow[]> {
+  let request = db().from("mw_photographer_photos").select(PHOTO_COLUMNS).is("deleted_at", null).is("hidden_at", null);
+  if (notAlbumIds.length) request = request.not("album_id", "in", `(${notAlbumIds.join(",")})`);
+  const { data, error } = await request.order("created_at", { ascending: false }).limit(limit);
+  if (error) fail(error);
+  return ((data ?? []) as Raw[]).map(photoOf);
+}
+
 export async function setPhotoHidden(id: string, hidden: boolean, by: string): Promise<boolean> {
   const { data, error } = await db().from("mw_photographer_photos").update({ hidden_at: hidden ? new Date().toISOString() : null, hidden_by: hidden ? by.slice(0, 120) : null }).eq("id", id).is("deleted_at", null).select("id");
   if (error) return fail(error);

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { AlertTriangle, Check, ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
-import { useKnown, useLang, useT, LanguageSetting } from "@/components/main-wam/i18n";
+import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
 import { Banner, Button, ConfirmDialog, EmptyState, Pill, ProgressBar, Sheet, Skeleton, ToastProvider, useToast } from "@/components/main-wam/ui";
 import { AUTO_ALBUM, clockOf } from "@/lib/main-wam/fotografer/album";
 import type { AlbumChoice, PhotographerPhotoItem } from "@/lib/main-wam/fotografer/types";
 import { clientIdOf } from "@/lib/main-wam/fotografer/client-id";
+import { MAX_SOURCE_BYTES } from "@/lib/main-wam/fotografer/limits";
 import { shortDate } from "@/lib/main-wam/i18n";
 import { wibDate } from "@/lib/main-wam/rundown";
 import { photographerPortalApi } from "@/lib/routes";
@@ -22,7 +23,7 @@ import css from "./portal.module.css";
  * account, no app frame. One page with one thing to do (owner, 28 Dec 2026: "buat jadi 1 saja agar fotografer menunya simple dan
  * mereka tidak lupa"): pick photos (or drop them, folders too). No album to choose: the server files each photo under the day it
  * was taken. Watch them go three at a time, retry what failed, and see (and delete) what was sent, by day. Photos show in the
- * app's Galeri at once. Phone and desktop. The kit's tokens and components, like the rest of Main WAM.
+ * app's Galeri at once. Phone and desktop, Indonesian only (the page that serves it says so). The kit's tokens and components, like the rest of Main WAM.
  */
 
 /** Previews: no requests; `items` are shown as the queue, `photos` as the grid, `fake` runs a pretend upload. */
@@ -264,7 +265,6 @@ function PortalBody({ link, state, demo }: PortalProps) {
         <p className={css.label}>{[state.photographer.name, state.photographer.label].filter(Boolean).join(" · ")}</p>
         <p className={css.lead}>{t("fotografer.lead")}</p>
       </div>
-      <div className={css.lang}><LanguageSetting inline /></div>
     </header>
 
     {!state.storageReady && <Banner tone="warning" title={t("fotografer.storageOff.title")}>{t("fotografer.storageOff.body")}</Banner>}
@@ -273,6 +273,7 @@ function PortalBody({ link, state, demo }: PortalProps) {
     <section className={css.drop} aria-label={t("fotografer.upload.heading")} data-over={over ? "true" : "false"}
       onDragOver={event => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={event => void onDrop(event)}>
       <Button block icon={ImagePlus} disabled={!state.storageReady || snapshot.invalid} onClick={() => files.current?.click()}>{t("fotografer.pick.photos")}</Button>
+      <p className={css.dropNote}>{t("fotografer.drop.size", { mb: MAX_SOURCE_BYTES / 1024 / 1024 })}</p>
       <p className={css.dropNote}>{t("fotografer.drop.note")}</p>
       <p className={css.dragNote}>{t("fotografer.drop.title")}</p>
       <input ref={files} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple hidden onChange={() => void pickFrom(files.current)()} data-testid="pick-files" />

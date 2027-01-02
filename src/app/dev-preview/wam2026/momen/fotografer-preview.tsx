@@ -6,7 +6,7 @@ import { LangProvider } from "@/components/main-wam/i18n";
 import { Gallery } from "@/components/main-wam/momen/Gallery";
 import { MainWamTheme } from "@/components/main-wam/theme";
 import { sampleAlbumPages, sampleAlbums, sampleOwnCounts, sampleOwnPhotos, samplePortalState, sampleQueue, sampleTeamAlbums } from "@/lib/main-wam/fotografer/sample";
-import { t, type Lang } from "@/lib/main-wam/i18n";
+import { translator, type Lang } from "@/lib/main-wam/i18n";
 import { sampleGalleryMine, sampleTagged } from "@/lib/main-wam/momen/sample";
 import { DemoGallery } from "./unduh-demo";
 import { UNDUH_STATES, unduhLook, type DemoSwitches, type UnduhState } from "./unduh-states";
@@ -63,9 +63,9 @@ export function fotograferPreview(layar: string, lang: Lang, mode: string | unde
   }
 
   const themeMode = mode === "dark" || mode === "light" ? mode : "system";
-  const page = (children: ReactNode) => <MainWamTheme theme={null} mode={themeMode}><LangProvider lang={lang}>{children}</LangProvider></MainWamTheme>;
-  if (layar === "F02-tidak-berlaku") return page(<InvalidLink t={(key, vars) => t(lang, key, vars)} />);
-  const state = samplePortalState(lang, layar === "F02-tanpa-penyimpanan" ? { storageReady: false } : layar === "F02-kosong" || layar === "F02-memuat" || layar === "F02-gagal-muat" ? { counts: [], total: 0 } : {});
+  const page = (children: ReactNode) => <MainWamTheme theme={null} mode={themeMode}><LangProvider lang="id">{children}</LangProvider></MainWamTheme>;
+  if (layar === "F02-tidak-berlaku") return page(<InvalidLink t={translator("id")} />);
+  const state = samplePortalState("id", layar === "F02-tanpa-penyimpanan" ? { storageReady: false } : layar === "F02-kosong" || layar === "F02-memuat" || layar === "F02-gagal-muat" ? { counts: [], total: 0 } : {});
   const photos = sampleOwnPhotos(18);
   switch (layar) {
     case "F02-antrean": return page(<Portal link={LINK} state={state} demo={{ items: sampleQueue("antrean"), photos, counts: sampleOwnCounts }} />);

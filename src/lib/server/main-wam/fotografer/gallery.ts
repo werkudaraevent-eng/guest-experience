@@ -78,7 +78,7 @@ export async function appAlbumPage(id: string, before: string | null, now = Date
     view: photoId => mainWamApi.photographerFile(photoId, "besar"), download: photoId => mainWamApi.photographerDownload(photoId),
   }, now);
   const last = rows.at(-1);
-  return { items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: scope.migrated && page.migrated };
+  return { items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: scope.migrated && page.migrated, ...(cursor ? {} : { readAt: new Date(now).toISOString() }) };
 }
 
 /**

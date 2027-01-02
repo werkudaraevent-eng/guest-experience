@@ -1,0 +1,9 @@
+/* Momen: the line about the photographers' new photos. Tokens only. */
+.line {
+  display: flex; align-items: center; gap: var(--mw-space-12); margin: 0 var(--mw-space-16); padding: var(--mw-space-8) var(--mw-space-12) var(--mw-space-8) var(--mw-space-8);
+  border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface);
+}
+.thumbs { display: flex; flex: none; }
+.thumbs img { display: block; width: 44px; height: 44px; object-fit: cover; border: 2px solid var(--mw-surface); border-radius: var(--mw-radius-12); background: var(--mw-foto-empty); }
+.thumbs img + img { margin-left: calc(-1 * var(--mw-space-24)); }
+.text { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }

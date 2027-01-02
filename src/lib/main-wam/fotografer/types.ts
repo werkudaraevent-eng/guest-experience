@@ -5,7 +5,7 @@
  * These are the shapes the portal, the admin and the app share. Pure.
  */
 
-/** The three sizes of a photographer's photo (the original is not kept): besar 2560 px (what is downloaded), sedang 640 px, kecil 320 px (the grid). */
+/** The three sizes of a photographer's photo (the original is not kept): besar 2560 px (what is downloaded), sedang 1080 px, kecil 560 px (the grid); 640 and 320 before 2 Jan 2027. */
 export const PHOTO_VARIANTS = ["besar", "sedang", "kecil"] as const;
 export type PhotoVariant = (typeof PHOTO_VARIANTS)[number];
 
@@ -65,4 +65,7 @@ export type AlbumSummary = {
 export type AlbumsAnswer = { albums: AlbumSummary[]; migrated: boolean };
 
 /** One page of an album (the app) or of a photographer's own photos (the portal). */
-export type PhotoPage = { items: PhotographerPhotoItem[]; next: string | null; total: number | null; migrated: boolean };
+export type PhotoPage = { items: PhotographerPhotoItem[]; next: string | null; total: number | null; migrated: boolean; /** When the server read the first page (the app). */ readAt?: string };
+
+/** The line on Momen: the photographers' photos that came since this phone last opened their tab. Null: none. */
+export type PhotographerNews = { /** Up to 99; `more` when there are others. */ count: number; more: boolean; /** Small pictures of the newest. */ thumbs: string[]; /** When the newest was sent (ISO). */ newest: string };

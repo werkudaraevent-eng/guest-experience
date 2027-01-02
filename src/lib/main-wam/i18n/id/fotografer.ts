@@ -17,6 +17,10 @@ export const idFotografer = {
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",
   "fotografer.gal.grid": "Foto di album {title}",
   "fotografer.gal.gridDay": "Foto {day}",
+  /* Momen: the line about new photos */
+  "fotografer.news.text": "{n} foto baru dari fotografer",
+  "fotografer.news.open": "Lihat foto dari fotografer",
+
   "fotografer.gal.photoAlt": "Foto oleh {name}, {time}",
 
   /* Album: shared by the portal's picker and the app */
@@ -38,7 +42,8 @@ export const idFotografer = {
   "fotografer.invalidNow.body": "Pengiriman dihentikan. Minta tautan baru kepada panitia WAM.",
   "fotografer.upload.heading": "Unggah foto",
   "fotografer.drop.title": "Di laptop, foto atau folder juga bisa ditarik ke sini.",
-  "fotografer.drop.note": "Bisa ratusan sekaligus. Kalau terputus, pilih lagi: yang sudah terkirim dilewati. Yang tersimpan ukuran 2.560 px, jadi simpan berkas aslinya.",
+  "fotografer.drop.size": "Maksimal {mb} MB per foto (JPEG, PNG, WebP, HEIC), bisa ratusan sekaligus. Ukurannya disesuaikan otomatis ke 2.560 px supaya tetap tajam.",
+  "fotografer.drop.note": "Kirim berkas asli dari kamera, bukan dari WhatsApp, karena foto yang sudah kecil akan terlihat pecah. Kalau terputus, pilih lagi: yang sudah terkirim dilewati. Tetap simpan berkas aslinya.",
   "fotografer.pick.photos": "Pilih foto",
   "fotografer.pick.none": "Tidak ada foto di pilihan itu. Pilih berkas JPEG, PNG, WebP, atau HEIC.",
   "fotografer.pick.added": "{added} foto masuk antrean, {skipped} dilewati karena sudah terkirim.",

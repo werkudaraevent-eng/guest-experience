@@ -17,6 +17,10 @@ export const enFotografer: Record<keyof typeof idFotografer, string> = {
   "fotografer.gal.offlineBody": "Check your connection, then try again.",
   "fotografer.gal.grid": "Photos in the album {title}",
   "fotografer.gal.gridDay": "Photos of {day}",
+  /* Momen: the line about new photos */
+  "fotografer.news.text": "New from the photographers: {n}",
+  "fotografer.news.open": "View photos from the photographers",
+
   "fotografer.gal.photoAlt": "Photo by {name}, {time}",
 
   "fotografer.album.umum": "General",
@@ -36,7 +40,8 @@ export const enFotografer: Record<keyof typeof idFotografer, string> = {
   "fotografer.invalidNow.body": "Sending has stopped. Ask the WAM committee for a new link.",
   "fotografer.upload.heading": "Upload photos",
   "fotografer.drop.title": "On a laptop you can also drag photos or a folder here.",
-  "fotografer.drop.note": "Hundreds at once are fine. If it stops halfway, pick them again: sent ones are skipped. We keep a 2,560 px copy, so keep your originals.",
+  "fotografer.drop.size": "Up to {mb} MB per photo (JPEG, PNG, WebP, HEIC), hundreds at once are fine. They are resized to 2,560 px for you, so they stay sharp.",
+  "fotografer.drop.note": "Send the original files from the camera, not copies from WhatsApp: a photo that is already small will look blurry. If it stops halfway, pick them again: sent ones are skipped. Do keep your originals.",
   "fotografer.pick.photos": "Choose photos",
   "fotografer.pick.none": "There are no photos in that selection. Choose JPEG, PNG, WebP, or HEIC files.",
   "fotografer.pick.added": "{added} photos queued, {skipped} skipped because they were already sent.",

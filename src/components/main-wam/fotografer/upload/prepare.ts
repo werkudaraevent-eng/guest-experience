@@ -1,7 +1,7 @@
 import { exifTimeOfInstant, exifTimeToIso, insertExifTime, readExifTime, DEFAULT_OFFSET, type ExifTime } from "@/lib/main-wam/fotografer/exif";
 import { MAX_SOURCE_BYTES, VARIANT_RULES } from "@/lib/main-wam/fotografer/limits";
 import { fitSide } from "@/lib/main-wam/momen/image";
-import { convertHeicToJpeg, isHeicFile } from "@/lib/main-wam/momen/heic";
+import { convertHeicToJpeg, isHeicContent } from "@/lib/main-wam/momen/heic";
 import { activeLang, t } from "@/lib/main-wam/i18n";
 import { drawScaled, jpeg, PhotoProblem, release, type Picture } from "@/components/main-wam/momen/upload/compress";
 import type { Prepared } from "./engine";
@@ -9,7 +9,7 @@ import type { Prepared } from "./engine";
 /*
  * A photographer's photo made ready in the browser (keputusan 43): decoded upright (EXIF orientation applied by the browser,
  * never turned by hand), never cropped, written three times as JPEG: besar 2560 px on the long side (what participants download),
- * sedang 640 px, kecil 320 px. The capture time is read from the ORIGINAL file (the canvas drops EXIF) and written back into the
+ * sedang 1080 px, kecil 560 px. The capture time is read from the ORIGINAL file (the canvas drops EXIF) and written back into the
  * 2560 px copy (exif.ts), so the time the camera recorded survives; a file without it gets the time of the file. The original
  * itself is not sent and not kept. One photo at a time; canvases emptied afterwards.
  */
@@ -35,7 +35,7 @@ async function decode(file: File): Promise<Picture> {
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
     let target = file;
-    if (isHeicFile(file)) {
+    if (await isHeicContent(file)) {
       try {
         target = await convertHeicToJpeg(file, 0.92);
         const bitmap = await createImageBitmap(target, { imageOrientation: "from-image" });

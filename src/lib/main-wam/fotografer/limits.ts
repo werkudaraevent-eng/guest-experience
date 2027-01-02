@@ -6,14 +6,16 @@
 /** The longest side of each variant, and the JPEG quality tries (best first). */
 export const VARIANT_RULES = {
   besar: { side: 2560, qualities: [0.86, 0.8, 0.72, 0.64], /** Aim for at most this many bytes (about 1–2 MB for a real photo). */ aim: 3 * 1024 * 1024 },
-  sedang: { side: 640, quality: 0.78 },
-  kecil: { side: 320, quality: 0.72 },
+  /** A photo opened in the portal, as wide as a phone: 640 looked blurry there. */
+  sedang: { side: 1080, quality: 0.78 },
+  /** A tile is a square cut from it, up to 130 px wide on a phone that draws three dots per pixel: 320 (213 on the short side) looked blurry there. */
+  kecil: { side: 560, quality: 0.72 },
 } as const;
 
 /** What the server accepts per file (the browser stays far below these). */
 export const MAX_BESAR_BYTES = 6 * 1024 * 1024;
-export const MAX_SEDANG_BYTES = 600 * 1024;
-export const MAX_KECIL_BYTES = 200 * 1024;
+export const MAX_SEDANG_BYTES = 1024 * 1024;
+export const MAX_KECIL_BYTES = 400 * 1024;
 /** The longest side the server accepts for the large copy (2560 and a little room). */
 export const MAX_BESAR_SIDE = 2600;
 
