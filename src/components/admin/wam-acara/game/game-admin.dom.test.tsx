@@ -171,11 +171,13 @@ describe("Game dan WLM with real data", () => {
     const fetch = answer({ ok: true, data: empty(), message: "ok" });
     render(<GameAdmin initial={empty()} />);
     fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
-    fireEvent.change(screen.getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
-    fireEvent.change(screen.getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
+    const round = (name: string) => screen.getByRole("region", { name: new RegExp(`Kriteria putaran ${name}`) });
+    fireEvent.change(within(round("pertama")).getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
+    fireEvent.change(within(round("pertama")).getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
+    fireEvent.change(within(round("kedua")).getByLabelText("Kriteria 1"), { target: { value: "Paling menghibur" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }] } });
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }], second: { even: false, list: [{ id: "vocal", label: "Paling menghibur", weight: 60 }, { id: "stage", label: "Penampilan Memikat", weight: 40 }] } } });
   });
 
   it("saves equal Karaoke votes, or a share for the BOD jury", async () => {
@@ -328,6 +330,21 @@ describe("Game dan WLM with real data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simpan penampilan" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Kelompok tidak ditemukan."));
     expect(screen.getByText("Belum ada urutan tampil")).toBeTruthy();
+  });
+
+  it("draws the Karaoke order from here, after asking, until the wheel has told it", async () => {
+    const groups = [1, 2].map(n => ({ id: uuid(n), number: n, name: `TIM ${n}` }));
+    const turns = groups.map(({ id }, i) => ({ id: uuid(20 + i), time: `20.2${i}`, groupId: id, status: "menunggu" as const }));
+    const fetch = answer({ ok: true, data: empty({ groups, turns: [...turns].reverse(), orderTold: true }), message: "ok" });
+    render(<GameAdmin initial={empty({ groups, turns })} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Werkudara Got Talent: Karaoke Night" }));
+    fireEvent.click(screen.getByRole("button", { name: "Acak urutan" }));
+    const ask = await screen.findByRole("dialog", { name: "Acak urutan tampil?" });
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Acak urutan" }));
+    await waitFor(() => expect(sentBody(fetch)).toEqual({ action: "karaoke_shuffle" }));
+    await screen.findByText(/sudah diumumkan lewat roda/);
+    expect(screen.queryByRole("button", { name: "Acak urutan" })).toBeNull();
   });
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {

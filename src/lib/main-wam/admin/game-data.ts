@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
-import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
+import { KARAOKE_CRITERIA, KARAOKE_SECOND_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
 import { DEFAULT_BOD_WEIGHT } from "../penilaian";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
 import { CLUE_COUNT, CLUE_TEXT_MAX, NOTE_MAX, type ClueView } from "../gts-clue";
@@ -67,6 +67,8 @@ export type GameAdminData = {
   testing?: boolean;
   groups: GameGroup[];
   turns: GameTurn[];
+  /** The wheel has told the room who sings when, so no new order is drawn. */
+  orderTold?: boolean;
   karaoke: GameKaraokeState;
   votes: GameVote[];
   /** Migration 202612260021 has run: a vote's settings and the Karaoke criteria can be saved. */
@@ -90,7 +92,7 @@ export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat $
 
 export const BINGO_SIZE = 4;
 export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, maxRetries: 5 };
-export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: DEFAULT_BOD_WEIGHT, criteria: KARAOKE_CRITERIA };
+export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: DEFAULT_BOD_WEIGHT, criteria: { ...KARAOKE_CRITERIA, second: KARAOKE_SECOND_CRITERIA } };
 
 const id = z.string().uuid();
 /** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */
@@ -172,6 +174,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
   }),
   z.object({ action: z.literal("karaoke_delete"), id: turnId }),
+  /** Draws who sings when; the order stays as it is from there, for the wheel to tell. */
+  z.object({ action: z.literal("karaoke_shuffle") }),
   z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100).nullable(), criteria: karaokeCriteriaSchema }),
   z.object({ action: z.literal("vote_save"), ...voteFields, status }),
   z.object({ action: z.literal("vote_delete"), id }),

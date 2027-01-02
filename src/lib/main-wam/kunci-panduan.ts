@@ -30,7 +30,7 @@ export const GAME_GUIDES: Record<LockGame, GameGuide> = {
     steps: [
       { title: "Tonton penampilannya", text: "Urutan tampil ditentukan roda di layar panggung. Penilaian dibuka panitia saat kelompok itu tampil." },
       { title: "Geser nilainya, lalu kirim", text: `Beri nilai 1 sampai ${KARAOKE_SCORE_MAX}. Masih bisa diubah selama penilaian dibuka.`, image: shot("karaoke-nilai", 628, 256, "Contoh penggeser nilai untuk satu kelompok") },
-      { title: "Lanjut ke kelompok berikutnya", text: "Layarmu berganti sendiri. Kelompokmu tidak menilai dirinya sendiri.", image: shot("karaoke-urutan", 696, 560, "Contoh daftar urutan tampil") },
+      { title: "Lanjut ke kelompok berikutnya", text: "Layarmu berganti sendiri. Peserta tidak menilai kelompoknya sendiri.", image: shot("karaoke-urutan", 696, 560, "Contoh daftar urutan tampil") },
     ],
     points: "Nilai tidak ditampilkan di HP. Juaranya diumumkan di panggung.",
   },

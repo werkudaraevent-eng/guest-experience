@@ -3,11 +3,12 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { FAVORIT_NAME, favoritNames, isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
-import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextText, ORDER_CLOSED, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { favoritNames, isWholePodium, placeOf } from "@/lib/main-wam/karaoke";
+import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextOnStage, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import { GTS_COUNTDOWN_SEC } from "@/lib/main-wam/gts-clue";
 import css from "../game/game.module.css";
+import { useGameWords } from "../game/useGameWords";
 import { PodiumCard } from "../game/karaoke/PodiumCard";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";
@@ -16,7 +17,7 @@ import { VoterFaces } from "./VoterFaces";
 
 type Head = { pill: string; on: boolean; title: string; text: string; count?: { value: number; of: string; total: number } };
 
-function headOf(view: LayarView): Head {
+function headOf(view: LayarView, { t, locale }: Pick<ReturnType<typeof useGameWords>, "t" | "locale">): Head {
   switch (view.game) {
     case "guess-the-spot": {
       const done = view.teams.reduce((sum, team) => sum + team.done, 0), total = view.teams.reduce((sum, team) => sum + team.total, 0);
@@ -35,20 +36,22 @@ function headOf(view: LayarView): Head {
       return { pill, on: view.stage === "buka", title: view.title, text, count: view.stage === "siap" || (view.stage === "buka" && view.turns && !active) ? undefined : count };
     }
     case "karaoke": {
-      if (view.podium) return { pill: "Podium", on: true, title: isWholePodium(view.podium) ? `Selamat, ${view.podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?", text: "" };
-      if (view.favorit?.phase === "buka") return { pill: "Vote dibuka", on: true, title: "Siapa favoritmu?", text: "Pilih di layar game Karaoke.", count: { value: view.voters.length, of: `dari ${Math.max(view.total, view.voters.length)} sudah memilih`, total: Math.max(view.total, view.voters.length) } };
-      if (view.favorit) return { pill: view.favorit.winners.length ? "Diumumkan" : "Ditutup", on: false, title: view.favorit.winners.length ? `${FAVORIT_NAME}: ${favoritNames(view.favorit.winners)}` : "Siapa favoritnya?", text: view.favorit.winners.length ? "" : "Pemenangnya diumumkan di layar panggung." };
-      if (view.order === "roda") return { pill: "Memutar roda", on: true, title: "Siapa tampil dulu?", text: "Roda sedang mengumumkan urutan di layar panggung." };
-      const turn = layarTurn(view);
-      if (!turn?.team) return { pill: "Menunggu", on: false, title: LAYAR_TITLES.karaoke, text: !view.turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : nextText(view).replace("Berikutnya", "Tampil pertama") };
+      const names = (winners: { name: string }[]) => favoritNames(winners, locale);
+      if (view.podium) return { pill: "Podium", on: true, title: isWholePodium(view.podium) ? t("karaoke.winner", { names: names(view.podium.rows.filter(row => row.rank === 1)) }) : t("karaoke.whoWins"), text: "" };
+      if (view.favorit) return { pill: t("karaoke.pill.told"), on: false, title: `${t("karaoke.favorit")}: ${names(view.favorit.winners)}`, text: "" };
+      if (view.order === "roda") return { pill: t("karaoke.pill.wheel"), on: true, title: t("karaoke.whoFirst"), text: t("karaoke.wheel") };
+      const turn = layarTurn(view), next = nextOnStage(view);
+      const after = (key: "karaoke.first" | "karaoke.next") => (next?.team ? t(key, { name: next.team.name }) : t(next ? "karaoke.orderClosed" : "karaoke.allDone"));
+      if (!turn?.team) return { pill: t("karaoke.pill.waiting"), on: false, title: LAYAR_TITLES.karaoke, text: !view.turns.length ? t("karaoke.noOrder") : view.order === "tertutup" ? t("karaoke.orderClosed") : after("karaoke.first") };
       const { name } = turn.team;
       if (view.mode === "vote" && view.voting) {
         const voted = view.voters.length, total = Math.max(view.total, voted);
-        return { pill: "Penilaian dibuka", on: true, title: `Nilai ${name}`, text: "", count: { value: voted, of: `dari ${total} sudah menilai`, total } };
+        return { pill: t("karaoke.pill.open"), on: true, title: t("karaoke.score", { name }), text: "", count: { value: voted, of: t("karaoke.live.count", { total }), total } };
       }
-      if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: nextText(view) };
+      if (turn.status === "selesai") return { pill: t("karaoke.pill.done"), on: false, title: t("karaoke.sang", { name }), text: after("karaoke.next") };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
-      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}.${isScoredRound(turn.round) ? "" : " Tanpa penilaian."}` };
+      const { second, n, total } = placeOf(view.turns, turn.id);
+      return { pill: t(on ? "karaoke.pill.next" : "karaoke.pill.waiting"), on, title: name, text: `${t(second ? "karaoke.placeSecond" : "karaoke.place", { n, total })}.` };
     }
   }
 }
@@ -86,19 +89,21 @@ function Photos({ photos, empty }: { photos: LayarPhoto[]; empty: string }) {
 
 /** Lihat live while the panitia keeps it off: from an old link, or switched off while watching. */
 export function LiveClosed({ game }: { game: LayarGame }) {
-  return <ScreenContent><EmptyState icon={<Tv />} title="Lihat live sedang ditutup" action={<Button href={mainWamPath.game(game)}>Kembali ke game</Button>}>{`Panitia belum membuka Lihat live untuk ${LAYAR_TITLES[game]}.`}</EmptyState></ScreenContent>;
+  const { t } = useGameWords(game);
+  return <ScreenContent><EmptyState icon={<Tv />} title={t("karaoke.live.closed")} action={<Button href={mainWamPath.game(game)}>{t("karaoke.live.back")}</Button>}>{t("karaoke.live.closedText", { name: LAYAR_TITLES[game] })}</EmptyState></ScreenContent>;
 }
 
 /** The participants' live view of a game: the big screen's own numbers, laid out for a phone. */
 export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: string | null }) {
   const { view, stale, closed, clock } = useLayar(initial, feedUrl, initial.game === "karaoke" ? KARAOKE_PHONE_POLL_MS : PHONE_POLL_MS);
   const left = useSecondsLeft(endOf(view), view.now, clock);
-  const head = headOf(view);
+  const words = useGameWords(view.game), { t } = words;
+  const head = headOf(view, words);
   if (closed) return <LiveClosed game={view.game} />;
   return (
     <ScreenContent>
       <div className={css.stack}>
-        {stale && <Banner tone="warning">Sambungan terputus. Angka terakhir tetap tampil sampai tersambung lagi.</Banner>}
+        {stale && <Banner tone="warning">{t("karaoke.live.offline")}</Banner>}
         <section className={live.head} aria-live="polite">
           <div className={css.row}>
             <p>{LAYAR_TITLES[view.game]}</p>
@@ -113,7 +118,7 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
           )}
           {left !== null && (view.game !== "guess-the-spot" || left <= GTS_COUNTDOWN_SEC) && <p>Sisa waktu <b className={live.time}>{countdownText(left)}</b></p>}
           {head.text && <p>{head.text}</p>}
-          {view.sample && <div><Pill tone="onmedia">Data contoh</Pill></div>}
+          {view.sample && <div><Pill tone="onmedia">{t("karaoke.live.sample")}</Pill></div>}
         </section>
 
         {view.game === "guess-the-spot" && view.teams.length > 0 && <Teams title="Ikut main per kelompok" teams={view.teams} />}
@@ -128,18 +133,18 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
         )}
         {view.game === "karaoke" && view.mode === "vote" && view.voting && (
           <section className={css.card}>
-            <h2 className={css.heading}>Yang sudah menilai</h2>
-            <VoterFaces className={live.voters} voters={view.voters} total={view.total} />
+            <h2 className={css.heading}>{t("karaoke.live.voters")}</h2>
+            <VoterFaces label={t("karaoke.voted", { n: view.voters.length, total: Math.max(view.total, view.voters.length) })} className={live.voters} voters={view.voters} total={view.total} />
           </section>
         )}
         {view.game === "karaoke" && view.podium && <PodiumCard podium={view.podium} />}
         {view.game === "karaoke" && !view.podium && view.order === "terbuka" && view.turns.length > 0 && (
           <section className={css.card}>
-            <h2 className={css.heading}>Urutan tampil{(listedTurns(view)[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
+            <h2 className={css.heading}>{t((listedTurns(view)[0]?.round ?? 1) > 1 ? "karaoke.orderSecond" : "karaoke.order")}</h2>
             {listedTurns(view).map(turn => (
               <div key={turn.id} className={css.row}>
                 <p className={css.body}><b>{turn.place}</b> · {turn.team?.name}</p>
-                <Pill tone={turn.status === "berlangsung" ? "active" : turn.status === "selesai" ? "success" : "neutral"}>{turn.status === "berlangsung" ? "Sedang tampil" : turn.status === "selesai" ? "Selesai" : "Menunggu"}</Pill>
+                <Pill tone={turn.status === "berlangsung" ? "active" : turn.status === "selesai" ? "success" : "neutral"}>{t(turn.status === "berlangsung" ? "karaoke.pill.now" : turn.status === "selesai" ? "karaoke.pill.done" : "karaoke.pill.waiting")}</Pill>
               </div>
             ))}
           </section>

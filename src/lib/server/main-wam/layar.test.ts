@@ -209,7 +209,10 @@ describe("Karaoke", () => {
     };
     expect(await told(null)).toEqual([0, 0]);
     expect(await told(new Date().toISOString())).toEqual([3, 0]);
-    expect(await told(new Date(Date.now() - 60_000).toISOString())).toEqual([3, 3]);
+    const over = new Date(Date.now() - 60_000).toISOString();
+    expect(await told(over)).toEqual([3, 0]);
+    tables.pw_settings = [{ key: "mwk_roda_tv", value: { press: over, at: new Date(Date.now() - 10_000).toISOString() } }];
+    expect(await told(over)).toEqual([3, 3]);
   });
 
   it("the stage screen opens the photos with its own key, and only with that", async () => {
