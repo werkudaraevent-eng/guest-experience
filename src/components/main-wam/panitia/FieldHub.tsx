@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, MapPinCheck, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, FileUp, Flag, Gamepad2, ImageUp, Images, Leaf, ListChecks, ListPlus, Lock, LockKeyhole, MapPinCheck, Medal, Megaphone, Mic, MonitorPlay, ScanFace, Trophy, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -21,6 +21,7 @@ const MENU: { key: string; label: string; icon: IconProp; href: string; review?:
   { key: "gts", label: "Games on Board", icon: <Compass />, href: mainWamPath.gameControl("gts") },
   { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
   { key: "karaoke", label: "Karaoke", icon: <Mic />, href: mainWamPath.gameControl("karaoke") },
+  { key: "ai-lab", label: "AI Lab", icon: <FileUp />, href: mainWamPath.gameControl("ai-lab") },
   { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
   { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
   { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
@@ -49,6 +50,7 @@ const POLL_MS = 15_000;
 const send = ({ call }: FieldAction) =>
   call.game === "guess-the-spot" ? mwRequest(mainWamApi.gtsControl, { method: "PUT", json: call.json })
     : call.game === "night-bingo" ? mwRequest(mainWamApi.bingoReview, { method: "POST", json: call.json })
+    : call.game === "ai-lab" ? mwRequest(mainWamApi.labControl, { method: "POST", json: call.json })
     : mwRequest(call.game === "vote" ? mainWamApi.generalVoteControl : mainWamApi.karaokeControl, { method: "POST", json: call.json });
 
 /** One game in front, kept short: how it stands, who joined, and its next step. Its name opens the full control. */

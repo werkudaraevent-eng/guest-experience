@@ -1,4 +1,5 @@
 import { mainWamPath } from "@/lib/routes";
+import { isLabSession, labSent, type LabBoard, type LabSwitch } from "./ai-lab";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
@@ -19,7 +20,8 @@ import type { MwSession } from "./types";
  * games' own controls read, and every button calls the same API as those controls.
  */
 
-export type FieldGame = SessionGame["key"];
+/** AI Lab is run like a game here, though Agenda opens it as a page of its session. */
+export type FieldGame = SessionGame["key"] | "ai-lab";
 export type FieldState = "terbuka" | "belum" | "selesai";
 
 /** The body one of the games' own control APIs takes. */
@@ -27,6 +29,7 @@ export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "night-bingo"; json: { action: "buka" | "tutup" } }
+  | { game: "ai-lab"; json: { now: LabSwitch } }
   | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "umumkan" } };
 export type FieldAction = {
   label: string;
@@ -87,7 +90,7 @@ type Rundown = readonly Pick<MwSession, "id" | "title" | "description" | "place"
 /** Whether the hour of this game's session has come (from a little before its start until its end). */
 export function gameIsOn(sessions: Rundown, game: FieldGame, now: Date): boolean {
   const at = now.getTime();
-  return sessions.some(session => session.status === "terbit" && gameOfSession(session)?.key === game
+  return sessions.some(session => session.status === "terbit" && (game === "ai-lab" ? isLabSession(session.title) : gameOfSession(session)?.key === game)
     && Date.parse(session.startsAt) - EARLY_MS <= at && at < Date.parse(sessionEnd(session)));
 }
 
@@ -249,6 +252,28 @@ export function wahanaItem(view: WahanaLayar, hours: BingoHours | null, now: Dat
     key: "wahana", game: "wahana", title: LAYAR_TITLES.wahana, href: mainWamPath.gameControl("wahana"), state,
     status: state === "terbuka" ? `${status} ${view.done} foto disetujui${riding ? `, ${riding} orang sedang naik` : ""}.` : status,
     front: state === "terbuka", joined: [], actions: [], link: photoLink(view.waiting),
+  };
+}
+
+/** Asked before uploads close, here and on its own control. */
+export const LAB_CLOSE_ASK = { title: "Tutup unggahan AI Lab?", body: "Kelompok tidak bisa mengunggah atau menghapus file lagi. File yang sudah masuk tetap tersimpan.", confirmLabel: "Tutup unggahan" };
+
+/** How uploads stand, in one sentence. */
+export const labStatus = ({ hours, phase }: Pick<LabBoard, "hours" | "phase">, now: Date): string =>
+  phase === "belum" ? `Unggahan dibuka sendiri ${dayClock(hours.open, now)}.`
+    : phase === "tutup" ? "Unggahan sudah ditutup."
+      : hours.close ? `Unggahan dibuka sampai ${dayClock(hours.close, now)}.` : "Unggahan dibuka sampai ditutup panitia.";
+
+/** In front while uploads are open and during its session, when the files are presented. `hidden`: the spill is still closed. */
+export function labItem(board: LabBoard, hidden: boolean, on: boolean, now: Date): FieldItem {
+  const state: FieldState = board.phase === "buka" ? "terbuka" : board.phase === "belum" ? "belum" : "selesai";
+  return {
+    key: "ai-lab", game: "ai-lab", title: "AI Lab", href: mainWamPath.gameControl("ai-lab"), state,
+    status: `${labStatus(board, now)}${hidden && state === "terbuka" ? " Peserta belum melihatnya karena spill masih ditutup." : ""}`,
+    front: state === "terbuka" || on,
+    joined: state === "belum" ? [] : [{ label: "Kelompok sudah mengunggah", done: labSent(board), total: board.groups.length }],
+    actions: state === "terbuka" ? [{ label: "Tutup unggahan", kind: "lain", call: { game: "ai-lab", json: { now: "tutup" } }, confirm: LAB_CLOSE_ASK, done: "Unggahan AI Lab ditutup" }] : [],
+    link: "Lihat file",
   };
 }
 

@@ -1,8 +1,8 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
-  labDownloadName, labPhase, labRowKeys, labRowPattern, LAB_HOURS_KEY, LAB_MIME, parseLabFile, parseLabHours,
-  type LabBoard, type LabConfirm, type LabFile, type LabHours, type LabStart, type LabStored, type LabTicket, type LabView,
+  labCloseNow, labDownloadName, labOpenNow, labPhase, labRowKeys, labRowPattern, LAB_HOURS_KEY, LAB_MIME, parseLabFile, parseLabHours,
+  type LabBoard, type LabConfirm, type LabFile, type LabHours, type LabStart, type LabStored, type LabSwitch, type LabTicket, type LabView,
 } from "@/lib/main-wam/ai-lab";
 import { idAiLab } from "@/lib/main-wam/i18n/id/ai-lab";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
@@ -154,6 +154,14 @@ export async function setLabHours(hours: LabHours, now: Date): Promise<LabBoard>
   const { error } = await db().from(TABLE).upsert({ key: LAB_HOURS_KEY, value: hours, updated_at: now.toISOString() }, { onConflict: "key" });
   if (error) databaseError(error);
   return labBoard(now);
+}
+
+/** "Buka sekarang" and "Tutup sekarang", in Admin and on the phone of who runs the event. */
+export async function switchLab(wanted: LabSwitch, now: Date): Promise<{ board: LabBoard; message: string }> {
+  const hours = hoursOf(await rowsOf());
+  return wanted === "buka"
+    ? { board: await setLabHours(labOpenNow(hours, now), now), message: "Unggah dibuka sekarang." }
+    : { board: await setLabHours(labCloseNow(hours, now), now), message: "Unggah ditutup. File yang sudah masuk tetap tersimpan." };
 }
 
 /** A five-minute address of any kelompok's file, saved under the kelompok's number. */

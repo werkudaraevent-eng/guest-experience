@@ -694,6 +694,8 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** Kendali Vote with this vote in front. */
+  voteControl: (id: string) => `${MAIN_WAM_PATH}/kelola/game/vote${mwQuery({ vote: id })}`,
   /** How a game ended, for participants: open once the panitia announced it (RECAP_GAMES, src/lib/main-wam/rekap.ts). */
   gameRecap: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/rekap`,
   /** Every kelompok's result and photos in one game, and Umumkan rekap (panitia); `team` opens one kelompok. */
@@ -746,6 +748,9 @@ export const mainWamApi = {
   /** GET {locked}: the games that show only their guide now. */
   gameLocks: `${MAIN_WAM_API}/kunci`,
   /** PUT {game, choice} → {locks}: locks a game, opens it, or lets it follow its session (panitia). */
+  labControl: `${MAIN_WAM_API}/kelola/ai-lab`,
+  /** One file of any kelompok, for who runs the event (a redirect to private storage). */
+  labControlFile: (groupId: string, id: string) => `${MAIN_WAM_API}/kelola/ai-lab/berkas?kelompok=${enc(groupId)}&id=${enc(id)}`,
   locksControl: `${MAIN_WAM_API}/kelola/kunci`,
   /** POST {run, position | state} → {open, arrived}: where this phone is, while a titik kumpul is on. */
   gather: `${MAIN_WAM_API}/titik`,

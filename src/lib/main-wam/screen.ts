@@ -169,6 +169,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
           vote: "Vote",
           misi: "Foto misi",
           olympics: EVENT_NAME,
+          "ai-lab": "AI Lab",
           "award-night": "Kendali Awarding Night",
         };
         if (fourth === "hasil") return { tab: "panitia", level: "detail", title: "Hasil dan rekap", back: { href: href(mainWamPath.gameControl(third)), title: ctrlTitles[third] ?? "Game" } };

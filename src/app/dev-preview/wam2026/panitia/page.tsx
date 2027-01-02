@@ -9,6 +9,7 @@ import { Moderation } from "@/components/main-wam/panitia/Moderation";
 import { CarbonExtras } from "@/components/main-wam/panitia/CarbonExtras";
 import { NavigatorCarbonScreen } from "@/components/main-wam/navigator/karbon/NavigatorCarbonScreen";
 import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
+import { AiLabControlScreen } from "@/components/main-wam/panitia/ai-lab/AiLabControlScreen";
 import { ManualScreen } from "@/components/main-wam/panitia/nilai/ManualScreen";
 import { OlympicsScreen } from "@/components/main-wam/panitia/nilai/OlympicsScreen";
 import { SportScreen } from "@/components/main-wam/panitia/nilai/SportScreen";
@@ -28,7 +29,7 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, carbonExtraSample, carbonListSample, groupsBoardSample, moderationComments, moderationHidden, moderationReported, manualSample, matchesSample, olympicsSample, fieldAttention, fieldBoardSample, labControlSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 import { gatherHistorySample, gatherKnownSample, gatherSample } from "./titik-sample";
 
@@ -47,7 +48,7 @@ type Screen = { path: string; peran: string; waktu?: string; body: ReactNode };
 
 /**
  * Area C (panitia) in the real frame, sample data, no sign-in, 404 in production:
- * ?layar=hub|titik|beranda|k02|k05|k05t|k06|k08|k09|karbon|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
+ * ?layar=hub|titik|beranda|k02|k05|k05t|k06|k08|k09|karbon|ailab|olympics|nilai &varian=… (see each case). Buttons answer through a stand-in API.
  */
 export default async function DevMainWamPanitia({ searchParams }: { searchParams: Promise<{ layar?: string; varian?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -132,6 +133,8 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       return { path: mainWamPath.carbonManage, peran: "panitia", body: <NavigatorCarbonScreen initial={carbonListSample} top={<CarbonExtras initial={extras} canEdit initialSheet={kind} />} /> };
     },
     // Gelanggang Nusantara, one sport after another. ?varian=kosong, selesai, or none (two of three sports filled in).
+    // AI Lab, run by the interns and the panitia. ?varian=belum, tutup, rahasia (the spill still closed).
+    ailab: () => ({ path: mainWamPath.gameControl("ai-lab"), peran: "panitia", body: <AiLabControlScreen initial={labControlSample(varian === "belum" || varian === "tutup" ? varian : "buka", varian === "rahasia")} live={false} /> }),
     olympics: () => ({ path: mainWamPath.gameControl("olympics"), peran: "panitia", body: <OlympicsScreen initial={olympicsSample(varian === "kosong" ? 0 : varian === "selesai" ? 3 : 2)} manages /> }),
     // Hasil dan rekap satu game. ?varian=jalan (one kelompok done early), habis (time is up, photos still waiting), selesai, diumumkan; -buka opens a kelompok's photos.
     rekap: () => {

@@ -27,7 +27,7 @@ describe("Lapangan", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map(node => node.textContent);
     expect(headings).toEqual(["Sekarang", "Menu"]);
     const menu = within(screen.getByRole("navigation", { name: "Menu" })).getAllByRole("link").map(link => link.textContent);
-    expect(menu).toEqual(["Games on Board", "Vote", "Karaoke", "BNS Bingo", "Time Bank Race", "2Foto misi, 2 menunggu", "Gelanggang Nusantara", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
+    expect(menu).toEqual(["Games on Board", "Vote", "Karaoke", "AI Lab", "BNS Bingo", "Time Bank Race", "2Foto misi, 2 menunggu", "Gelanggang Nusantara", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
     expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 menunggu$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
     expect(screen.getByRole("link", { name: /^Games on Board: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
     for (const name of ["Klasemen", "Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();
@@ -51,6 +51,15 @@ describe("Lapangan", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Tambah \d+ menit$/ }));
     await waitFor(() => expect(request.mock.calls[0][1].json.action).toBe("tambah"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("closes AI Lab's uploads from its card, after a question", async () => {
+    draw();
+    const card = screen.getByRole("region", { name: "AI Lab" });
+    expect(within(card).getByRole("link", { name: "AI Lab" }).getAttribute("href")).toBe(mainWamPath.gameControl("ai-lab"));
+    fireEvent.click(within(card).getByRole("button", { name: "Tutup unggahan" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Tutup unggahan" }));
+    await waitFor(() => expect(request.mock.calls[0]).toEqual([mainWamApi.labControl, { method: "POST", json: { now: "tutup" } }]));
   });
 
   it("says plainly when nothing is on and nothing waits", () => {

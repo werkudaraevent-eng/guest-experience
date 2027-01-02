@@ -6,8 +6,8 @@ import { voteBoard } from "@/lib/server/main-wam/vote";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kendali Vote · WAM", robots: { index: false } };
 
-export default async function VoteControlPage() {
+export default async function VoteControlPage({ searchParams }: { searchParams: Promise<{ vote?: string | string[] }> }) {
   await requireActionPage("lapangan", "/wam2026/kelola/game/vote");
-  const initial = await voteBoard(new Date());
-  return <><PanitiaTvLink game="vote" /><VoteControlScreen initial={initial} /></>;
+  const [initial, { vote }] = await Promise.all([voteBoard(new Date()), searchParams]);
+  return <><PanitiaTvLink game="vote" /><VoteControlScreen initial={initial} first={typeof vote === "string" ? vote : null} /></>;
 }

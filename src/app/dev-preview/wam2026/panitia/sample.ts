@@ -8,7 +8,8 @@ import type { Bout, Slot, SportPlay } from "@/lib/main-wam/lomba";
 import { DEFAULT_SETUP, NO_WINNERS, type ManualBoard, type OlympicsBoard, type Winners } from "@/lib/main-wam/nilai";
 import { sampleGtsControlView } from "@/lib/main-wam/gts";
 import { sampleKaraokeView } from "@/lib/main-wam/karaoke";
-import { fieldReviews, fieldSessions, gtsItems, karaokeItem, type FieldBoard } from "@/lib/main-wam/lapangan";
+import type { LabControl, LabPhase } from "@/lib/main-wam/ai-lab";
+import { fieldReviews, fieldSessions, gtsItems, karaokeItem, labItem, type FieldBoard } from "@/lib/main-wam/lapangan";
 import { attentionItems } from "@/lib/main-wam/panitia/attention";
 import type { CommentCard, ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { liveOfDay, type LiveSession } from "@/lib/main-wam/panitia/rundown";
@@ -174,9 +175,20 @@ export function fieldBoardSample(quiet = false): FieldBoard {
     items: [
       ...gtsItems({ ...gts, sessions: gts.sessions.map((session, index) => ({ ...session, status: index || quiet ? "belum" as const : "dibuka" as const, open: !index && !quiet, closesAt: index || quiet ? null : at(D2, "10:40"), levels: session.levels.map(level => ({ ...level, hasPhoto: true })), groups: session.groups.map(group => ({ ...group, players: 4 })) })) }, false)
         .map(item => (item.state === "terbuka" ? { ...item, opener: { name: "Dimas", at: at(D2, "10:10") } } : item)),
+      labItem(labControlSample(quiet ? "belum" : "buka").board, false, false, now),
       karaokeItem(quiet ? { ...sampleKaraokeView(), turns: [] } : sampleKaraokeView(), false),
     ],
     reviews: quiet ? [] : fieldReviews({ momen: 3, misi: 2, bingo: 0, wahana: 0 }),
+  };
+}
+
+/** AI Lab as Lapangan and Monitoring run it: made-up files. */
+export function labControlSample(phase: LabPhase, hidden = false): LabControl {
+  const file = (id: string, name: string, size: number, by: string, time: string) => ({ id, name, size, by, at: at(D2, time) });
+  const files = [[file("f1", "Presentasi.pptx", 8_400_000, "Sari Contoh", "11:20"), file("f2", "Video demo produk untuk klien perusahaan.mp4", 184_000_000, "Bagas Contoh", "12:05")], [], [file("f3", "Katalog.pdf", 2_100_000, "Dimas Contoh", "12:40")]];
+  return {
+    now: at(D2, "13:10"), hidden, vote: { id: "v1", title: "AI Lab", status: "menunggu", voters: 0 },
+    board: { phase, storage: true, hours: { open: at(D2, "09:30"), close: at(D2, "14:00") }, groups: sampleKelompok().slice(0, 6).map(({ id, number, name }, index) => ({ id, number, name, files: phase === "belum" ? [] : files[index] ?? [] })) },
   };
 }
 export const fieldAttention = attentionItems({ modules: { ...modules, silent: false }, reported: 3, required: [{ session: sampleSession("pemaparan"), present: 112, expected: 120 }], silent: [{ session: sampleSession("silent"), day: 2 }] });
