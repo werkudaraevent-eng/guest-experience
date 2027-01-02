@@ -43,7 +43,8 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const isEditing = !!performance && editing === performance;
   const ready = view.criteria.every(({ id }) => scores[id] !== undefined);
   const names = new Intl.ListFormat(locale).format(view.criteria.map(item => shareText({ ...item, label: known(item.label) })));
-  const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
+  // Only a participant waits while their own kelompok is scored; a BOD scores every one (owner, 2 Jan 2027).
+  const isOwnTeam = !me.isBod && !!scoring?.groupId && scoring.groupId === me.groupId;
   const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const rounds = withRounds(turns);
@@ -107,7 +108,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>{t("karaoke.how")}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{t(many ? "karaoke.how.many" : "karaoke.how.one", { names, max: KARAOKE_SCORE_MAX })}</p>
+            <p className={css.body}>{t("karaoke.how.turns")} {t(me.isBod ? "karaoke.how.every" : "karaoke.how.others")} {t(many ? "karaoke.how.many" : "karaoke.how.one", { names, max: KARAOKE_SCORE_MAX })}</p>
           </section>
         ) : isOwnTeam ? (
           <section className={css.card}>

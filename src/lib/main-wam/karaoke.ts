@@ -527,14 +527,14 @@ export const PODIUM_PHONE_MS = 5_000;
 export const PODIUM_SCREEN_LATE_MS = 7_000;
 
 /**
- * Why this person may not score this performance now (null: they may). The kelompok on stage never scores
- * itself, a BOD in it neither (owner, 28 Dec 2026, evening); outside a kelompok only BOD score (as the jury). One row per person per performance:
+ * Why this person may not score this performance now (null: they may). Participants never score their own
+ * kelompok; a BOD scores every one, their own too (owner, 2 Jan 2027); outside a kelompok only BOD score (as the jury). One row per person per performance:
  * sending again replaces it while the vote is open (the design's "Ubah nilai").
  */
 export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: KaraokeLive; voter: { groupId: string | null; isBod: boolean } }): string | null {
   const { turn, live, voter } = input;
   if (!turn?.groupId || !live.voting || live.activeId !== turn.id || turn.status !== "berlangsung") return "Penilaian untuk penampilan ini belum dibuka atau sudah ditutup.";
-  if (voter.groupId === turn.groupId) return "Kelompokmu tidak menilai dirinya sendiri.";
+  if (voter.groupId === turn.groupId && !voter.isBod) return "Kelompokmu tidak menilai dirinya sendiri.";
   if (!voter.groupId && !voter.isBod) return "Penilaian hanya untuk peserta kelompok dan BOD.";
   return null;
 }

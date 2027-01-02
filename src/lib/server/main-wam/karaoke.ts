@@ -208,7 +208,7 @@ const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g =
 
 /**
  * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
- * audience, and nobody of the kelompok on stage: it does not score itself (owner, 28 Dec 2026).
+ * audience, and scores every kelompok, their own too; participants do not score their own (owner, 2 Jan 2027).
  */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
   const turn = activeTurn(base.turns, base.live);
@@ -222,7 +222,7 @@ async function countsFor(base: Base): Promise<KaraokeCounts> {
   const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
   const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
   const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: jury.size };
 }
 
 /** What every phone asks for each few seconds while Karaoke runs, one read for all of them on this server (shared-read.ts), as the stage screen's (layar.ts). */

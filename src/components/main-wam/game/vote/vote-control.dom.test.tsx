@@ -268,16 +268,24 @@ describe("Karaoke di HP peserta", () => {
   const show = (view: KaraokeView, group: { id: string; name: string }, isBod = false) =>
     render(<ToastProvider><KaraokeScreen initial={{ ...view, me: { groupId: group.id, groupName: group.name, isBod, mine: null } }} /></ToastProvider>);
 
-  it("gives the form to every other kelompok, never to the one on stage", () => {
+  it("gives the form to every other kelompok, and of the one on stage only to a BOD", () => {
     show(sample, other);
     expect(screen.getAllByRole("slider")).toHaveLength(4);
     cleanup();
-    for (const isBod of [false, true]) {
-      show(sample, { id: active.groupId!, name: active.group }, isBod);
-      expect(screen.queryAllByRole("slider")).toHaveLength(0);
-      expect(screen.getByText(/Kelompokmu tidak menilai dirinya sendiri/)).toBeTruthy();
-      cleanup();
-    }
+    show(sample, { id: active.groupId!, name: active.group });
+    expect(screen.queryAllByRole("slider")).toHaveLength(0);
+    expect(screen.getByText(/Kelompokmu tidak menilai dirinya sendiri/)).toBeTruthy();
+    cleanup();
+    show(sample, { id: active.groupId!, name: active.group }, true);
+    expect(screen.getAllByRole("slider")).toHaveLength(4);
+    expect(screen.queryByText(/Kelompokmu/)).toBeNull();
+    cleanup();
+    const closed: KaraokeView = { ...sample, live: { ...sample.live, voting: false } };
+    show(closed, other);
+    expect(screen.getByText(/Nilai tiap kelompok, kecuali kelompokmu sendiri\./)).toBeTruthy();
+    cleanup();
+    show(closed, other, true);
+    expect(screen.getByText(/Nilai tiap kelompok\./)).toBeTruthy();
   });
 
   it("has the same form in the second round, with that round's criteria", () => {

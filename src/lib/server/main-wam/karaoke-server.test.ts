@@ -87,11 +87,17 @@ beforeEach(() => {
 });
 
 describe("Karaoke vote rules", () => {
-  it("refuses a vote for the voter's own kelompok on stage, a BOD's too", async () => {
-    for (const roles of [[], ["bod"]]) {
-      await expect(server.voteKaraoke(as("e-merah-1", roles), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409, message: "Kelompokmu tidak menilai dirinya sendiri." });
-    }
+  it("refuses a participant's vote for their own kelompok on stage", async () => {
+    await expect(server.voteKaraoke(as("e-merah-1"), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409, message: "Kelompokmu tidak menilai dirinya sendiri." });
     expect(votes).toEqual([]);
+  });
+
+  it("takes a BOD's vote for their own kelompok as a jury score", async () => {
+    jury = ["e-merah-1"];
+    const view = await server.voteKaraoke(as("e-merah-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
+    expect(votes).toHaveLength(1);
+    expect(votes[0]).toMatchObject({ voter_id: "e-merah-1", is_bod: true, team_group_id: G_MERAH, ...jurorScores });
+    expect(view.counts).toMatchObject({ audience: 0, bod: 1, bodTotal: 1 });
   });
 
   it("keeps one row per person per performance: sending again replaces it", async () => {
@@ -103,11 +109,11 @@ describe("Karaoke vote rules", () => {
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 2, bod: 0, bodTotal: 2 });
   });
 
-  it("counts only who may still vote: a BOD is jury, not audience, and is not waited for while their own kelompok performs", async () => {
+  it("counts only who may still vote: a BOD is jury, not audience, and is waited for also while their own kelompok performs", async () => {
     jury = ["e-merah-2", "e-hijau-1"];
     await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
     const view = await server.voteKaraoke(as("e-hijau-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
-    expect(view.counts).toEqual({ audience: 1, audienceTotal: 1, bod: 1, bodTotal: 1 });
+    expect(view.counts).toEqual({ audience: 1, audienceTotal: 1, bod: 1, bodTotal: 2 });
   });
 
   it("stores a BOD's vote as the jury score; outside a kelompok only BOD may score", async () => {
@@ -316,6 +322,7 @@ describe("Karaoke panitia steps", () => {
     const live: KaraokeLive = { screenMode: "vote", activeId: "k2", voting: true };
     const running = turn("k2", "g2", "20.48", "berlangsung");
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g2", isBod: false } })).toBe("Kelompokmu tidak menilai dirinya sendiri.");
+    expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g2", isBod: true } })).toBeNull();
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g1", isBod: false } })).toBeNull();
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: null, isBod: false } })).toBe("Penilaian hanya untuk peserta kelompok dan BOD.");
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: null, isBod: true } })).toBeNull();
