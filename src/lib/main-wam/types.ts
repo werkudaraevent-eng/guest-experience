@@ -54,6 +54,8 @@ export type ModuleConfig = {
   instanJeda?: number;
   /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
   kursiTamu?: Record<string, TripGuest[]>;
+  /** The seat on each person's own ticket, by trip id and then person; the same text as a seat ("Gerbong EKS-4 · Kursi 12C"). Left out while there are none. */
+  kursiTiket?: Record<string, Record<string, string>>;
   /** Kunci game: the panitia's choice per game (kunci.ts); a game left out follows its session in the rundown. */
   kunci?: LockConfig;
 };
