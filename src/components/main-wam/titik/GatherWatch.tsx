@@ -10,7 +10,7 @@ import { hhmm } from "@/lib/main-wam/peserta/format";
 import { watchPaused } from "@/lib/main-wam/peserta/watch";
 import { mainWamScreen } from "@/lib/main-wam/screen";
 import { activeMainWamBase } from "@/lib/main-wam/takeover";
-import { distanceText, type GatherAnswer, type GatherNotice, type GatherPing } from "@/lib/main-wam/titik";
+import { distanceText, GATHER_HASH, type GatherAnswer, type GatherNotice, type GatherPing } from "@/lib/main-wam/titik";
 import { mainWamApi } from "@/lib/routes";
 import { bestFix, type FixFailure } from "./fix";
 import { GATHER_ASK } from "./MyGatherNote";
@@ -22,6 +22,8 @@ const AGREED = "mw-titik-setuju";
 const TOLD = "mw-titik-ditolak";
 const AGAIN_MS = 30_000;
 const SNOOZE_MS = 10 * 60_000;
+/** How long a tap on the notification waits for the frame to bring the point (the app was open from before it was turned on). */
+const WANTED_MS = 20_000;
 /** The screen that was opened is drawn first. */
 const SETTLE_MS = 800;
 
@@ -54,8 +56,9 @@ const RESULT_TEXT = {
 /**
  * While panitia has a titik kumpul on (`point`; null for who is already there): reads the phone's position when the app is
  * opened, comes back to the front, or the menu changes, and sends it. The first time, a sheet says what it is for and waits
- * for a yes, before the system asks. Nothing is read without a point, after arriving, or on the camera and quiz screens. Being
- * recorded is said at once; why not (too far, too coarse) only to who pressed the button. "Absen sekarang" on a session asks again.
+ * for a yes, before the system asks. Who tapped the notification (GATHER_HASH) or "Absen sekarang" has asked for it: the same
+ * sheet, with the system's own question at once. Nothing is read without a point, after arriving, or on the camera and quiz screens. Being
+ * recorded is said at once; why not (too far, too coarse) only to who pressed the button.
  */
 export function GatherWatch({ point }: { point: GatherNotice }) {
   const t = useT();
@@ -72,7 +75,7 @@ export function GatherWatch({ point }: { point: GatherNotice }) {
   const [result, setResult] = useState<Result | null>(null);
   const [reading, setReading] = useState(false);
   const run = point?.run, name = point?.name ?? "";
-  const state = useRef({ busy: false, over: "", lastRead: 0, snoozedUntil: 0, said: "", agreed: false, /** "Absen sekarang" was pressed while a reading was under way: its outcome is told. */ waiting: false });
+  const state = useRef({ busy: false, over: "", lastRead: 0, snoozedUntil: 0, said: "", agreed: false, /** Until when a tap on the notification still waits for a point. */ wantedUntil: 0, /** "Absen sekarang" was pressed while a reading was under way: its outcome is told. */ waiting: false });
 
   const say = useCallback(async (why: "izin" | FixFailure) => {
     if (!run || state.current.said === `${run}:${why}`) return;
@@ -93,6 +96,8 @@ export function GatherWatch({ point }: { point: GatherNotice }) {
       state.current.said = "";
       if (!answer) { state.current.lastRead = 0; if (asked) setResult({ kind: "gagal", name }); return; }
       if (!answer.open || answer.arrived) state.current.over = run;
+      // Pressed for a point that was closed meanwhile: the frame is read again, and a newer point goes on by itself.
+      if (asked && !answer.open) { state.current.wantedUntil = Date.now() + WANTED_MS; router.refresh(); }
       if (answer.arrived) {
         const time = hhmm(answer.at ?? new Date().toISOString(), lang);
         if (asked || mayAsk) setResult({ kind: "sampai", name, time });
@@ -149,19 +154,43 @@ export function GatherWatch({ point }: { point: GatherNotice }) {
     setReading(false);
     setSheet(now => (now === "tanya" ? null : now));
   }, [read]);
-  // "Absen sekarang" on a session: the explanation again, or a reading at once for who already said yes.
+  /** Asked for by the person: the explanation stays on screen while the system asks and the position is read. */
+  const start = useCallback(async () => {
+    const now = state.current;
+    if (!now.busy && (await permission()) === "denied") {
+      if (run) note(TOLD, run);
+      setSheet("ditolak");
+      await say("ditolak");
+      return;
+    }
+    if (now.busy) { now.waiting = true; return; }
+    setSheet("tanya");
+    await allow();
+  }, [run, say, allow]);
   useEffect(() => {
     if (!run) return;
-    const ask = async () => {
-      if (state.current.busy) { state.current.waiting = true; return; }
-      if ((await permission()) === "denied") { setSheet("ditolak"); return; }
-      setSheet("tanya");
-      if (state.current.agreed || note(AGREED)) void allow();
-    };
-    const onAsk = () => void ask();
+    const onAsk = () => void start();
     window.addEventListener(GATHER_ASK, onAsk);
     return () => window.removeEventListener(GATHER_ASK, onAsk);
-  }, [run, allow]);
+  }, [run, start]);
+  // The notification's tap, in a new window, in one already open, or from the list in Notifikasi.
+  useEffect(() => {
+    const take = () => {
+      const now = state.current;
+      if (window.location.hash === `#${GATHER_HASH}`) {
+        // Taken off at once (null: Next keeps its own address in step), so going back or a refresh does not ask again.
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        now.wantedUntil = Date.now() + WANTED_MS;
+        if (!run) router.refresh();
+      }
+      if (!run || now.over === run || Date.now() >= now.wantedUntil) return;
+      now.wantedUntil = 0;
+      void start();
+    };
+    take();
+    window.addEventListener("hashchange", take);
+    return () => window.removeEventListener("hashchange", take);
+  }, [run, pathname, start, router]);
   const later = () => { state.current.snoozedUntil = Date.now() + SNOOZE_MS; setSheet(null); };
 
   const shown = result && RESULT_TEXT[result.kind];
@@ -181,12 +210,12 @@ export function GatherWatch({ point }: { point: GatherNotice }) {
     {outcome}
     <Sheet open={sheet === "tanya"} onClose={later} history={false} locked={reading} title={t("titik.ask.title", { name })}
       footer={<div className={css.actions}>
-        <Button block icon={<MapPin />} loading={reading} onClick={() => void allow()}>{t("titik.ask.ok")}</Button>
+        <Button block icon={<MapPin />} loading={reading} onClick={() => void allow()}>{t(reading ? "titik.ask.reading" : "titik.ask.ok")}</Button>
         <Button block variant="text" disabled={reading} onClick={later}>{t("titik.ask.later")}</Button>
       </div>}>
       <div className={css.words}>
         <p>{t("titik.ask.body")}</p>
-        <ul><li>{t("titik.ask.when")}</li><li>{t("titik.ask.see")}</li><li>{t("titik.ask.keep")}</li></ul>
+        <ul><li>{t("titik.ask.use")}</li><li>{t("titik.ask.when")}</li><li>{t("titik.ask.see")}</li><li>{t("titik.ask.keep")}</li></ul>
       </div>
     </Sheet>
     <Sheet open={sheet === "ditolak"} onClose={() => setSheet(null)} history={false} title={t("titik.denied.title")}

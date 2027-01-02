@@ -95,15 +95,64 @@ describe("GatherWatch", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("'Absen sekarang' on a session asks again after 'Nanti saja'", async () => {
+  it("'Absen sekarang' on a session asks the phone at once, with the explanation on screen", async () => {
     render(<ToastProvider><GatherWatch point={point} /><MyGatherNote mine={{ sessionId: null, name: point.name, open: true, arrivedAt: null }} /></ToastProvider>);
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Nanti saja" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Absen sekarang" }));
     await settle();
-    expect(screen.getByRole("dialog", { name: "Absen otomatis di Stasiun Contoh" })).toBeTruthy();
-    expect(watchPosition).not.toHaveBeenCalled();
+    expect(watchPosition).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the tap on the notification (#absen)", () => {
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("asks the phone at once with the explanation on screen, then says it is recorded", async () => {
+      window.history.replaceState(null, "", "/wam2026#absen");
+      let found: PositionCallback | undefined;
+      watchPosition.mockImplementationOnce(ok => { found = ok; return 1; });
+      answer = { open: true, arrived: true, state: "sampai", at: "2027-01-05T07:12:00+07:00" };
+      render(ui());
+      await settle(10);
+      expect(watchPosition).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Lokasi HP dipakai untuk absen dan misi berpoin.")).toBeTruthy();
+      expect(screen.getByText("Catatan kehadiranmu disimpan panitia dan perusahaan. Koordinat HP-mu tidak disimpan.")).toBeTruthy();
+      expect(window.location.hash).toBe("");
+      await act(async () => found?.({ coords: { latitude: -7.5, longitude: 112.5, accuracy: 12 } } as GeolocationPosition));
+      await settle();
+      expect(screen.getByRole("dialog", { name: "Kamu sudah tercatat absen" })).toBeTruthy();
+      expect(watchPosition).toHaveBeenCalledTimes(1);
+    });
+
+    it("in an app that was open from before: reads the frame again and goes on once the point is there", async () => {
+      const view = render(ui(null));
+      window.history.replaceState(null, "", "/wam2026#absen");
+      await act(async () => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(watchPosition).not.toHaveBeenCalled();
+      view.rerender(ui());
+      await settle();
+      expect(watchPosition).toHaveBeenCalledTimes(1);
+    });
+
+    it("does nothing for who is already recorded (no point for them)", async () => {
+      window.history.replaceState(null, "", "/wam2026#absen");
+      const view = render(ui(null));
+      await settle(21_000);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      view.rerender(ui(null));
+      expect(watchPosition).not.toHaveBeenCalled();
+    });
+
+    it("where location is refused, says how to undo it", async () => {
+      permission = "denied";
+      window.history.replaceState(null, "", "/wam2026#absen");
+      render(ui());
+      await settle();
+      expect(screen.getByRole("dialog", { name: "Lokasi belum diizinkan" })).toBeTruthy();
+      expect(sent.mock.calls).toEqual([[mainWamApi.gather, { run: point.run, state: "ditolak" }]]);
+    });
   });
 
   it("after the yes, reads by itself when the menu changes, at most every half minute, and stops once arrived", async () => {

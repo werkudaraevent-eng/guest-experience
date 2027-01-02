@@ -10,6 +10,8 @@ import { wibDate, wibTime } from "./rundown";
  * kept of a person is the time they arrived, or a rounded distance and the name of a known place, never coordinates. Pure.
  */
 
+/** "#absen" on Beranda's address: where the "Absen dibuka" notification goes. GatherWatch then asks for the location at once. */
+export const GATHER_HASH = "absen";
 export const GATHER_MIGRATION = "202701020010_main_wam_titik_kumpul.sql";
 
 /** How a person stands at the point: there, elsewhere, a reading too coarse to say, not allowed yet, refused, no reading. */

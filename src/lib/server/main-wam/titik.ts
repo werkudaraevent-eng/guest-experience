@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sampleOnlyFor } from "@/lib/main-wam/demo";
 import type { KnownPoint } from "@/lib/main-wam/momen/place";
 import { HOTEL_DEFAULT } from "@/lib/main-wam/peta/geo";
-import { GATHER_MIGRATION, gatherHistory, judgeGather, sessionsToday, type GatherAction, type GatherAnswer, type GatherBoard, type GatherHistory, type GatherNotice, type MyGather, type GatherPing, type GatherPoint, type GatherRow, type GatherRun, type GatherState } from "@/lib/main-wam/titik";
+import { GATHER_HASH, GATHER_MIGRATION, gatherHistory, judgeGather, sessionsToday, type GatherAction, type GatherAnswer, type GatherBoard, type GatherHistory, type GatherNotice, type MyGather, type GatherPing, type GatherPoint, type GatherRow, type GatherRun, type GatherState } from "@/lib/main-wam/titik";
 import { isLive } from "@/lib/main-wam/rundown";
 import type { MainWamViewer } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -188,8 +188,8 @@ async function activate({ pointId, hours, notify, sessionId }: Extract<GatherAct
   sharedScheduleVersion.clear();
   if (!notify) return `${point.name} aktif.`;
   const count = await trySendMainWamNote({
-    kind: "absen", title: `Absen dibuka: ${point.name}`, body: "Buka aplikasi dan izinkan lokasi. Absenmu tercatat sendiri saat kamu sampai.",
-    to: { people: await mainWamAttendees(), label: "Peserta" }, link: mainWamPath.home, by, tag: `titik-${run.id}`, pushTtl: hours * 3600,
+    kind: "absen", title: `Absen dibuka: ${point.name}`, body: "Ketuk untuk absen, lalu izinkan lokasi. Lokasi dipakai untuk absen dan misi berpoin.",
+    to: { people: await mainWamAttendees(), label: "Peserta" }, link: `${mainWamPath.home}#${GATHER_HASH}`, by, tag: `titik-${run.id}`, pushTtl: hours * 3600,
   });
   return count ? `${point.name} aktif. Notifikasi dikirim ke ${count} orang.` : `${point.name} aktif, tetapi notifikasi belum terkirim.`;
 }
