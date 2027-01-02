@@ -6,6 +6,9 @@
 .mine { display: flex; flex-direction: column; gap: var(--mw-space-4); margin: 0; }
 .mineSeat { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .mineMate { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+/* The seat on the person's own ticket: a small note, never louder than Kursimu. */
+.ticketSeat { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: var(--mw-space-4) 0 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.ticketSeat svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--mw-text-2); }
 
 /* Where WAM sits in the coach shown, in words. */
 .oursRows { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); }

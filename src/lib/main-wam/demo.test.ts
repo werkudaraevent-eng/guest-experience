@@ -39,6 +39,15 @@ describe("the flag (module_config.demo, no migration)", () => {
     expect(settingsPatch(current, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, kursiTamu });
   });
 
+  it("the seats on the tickets are read by trip and person, and kept when Pengaturan is saved", () => {
+    const trip = "11111111-1111-4111-8111-111111111111", person = "22222222-2222-4222-8222-222222222222";
+    const kursiTiket = { [trip]: { [person]: "Gerbong EKS-4 · Kursi 12A" } };
+    expect(parseModuleConfig({ kursiTiket }).kursiTiket).toEqual(kursiTiket);
+    for (const odd of [undefined, 1, [], {}, { [trip]: {} }, { [trip]: { [person]: " ", bukan: "12A" } }, { bukan: { [person]: "12A" } }]) expect(parseModuleConfig({ kursiTiket: odd })).not.toHaveProperty("kursiTiket");
+    const current = { ...defaultSettings(), moduleConfig: { ...defaultSettings().moduleConfig, kursiTiket } };
+    expect(settingsPatch(current, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, kursiTiket });
+  });
+
   it("is saved by Admin without touching the other module settings, and is checked as a boolean", () => {
     const current = defaultSettings();
     const patch = settingsPatch(current, settingsInputSchema.parse({ moduleConfig: { demo: true } })) as { module_config: ReturnType<typeof parseModuleConfig> };

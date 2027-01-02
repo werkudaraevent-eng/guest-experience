@@ -27,7 +27,9 @@ function previewSeatMaps(meId: string) {
       ...people.map((person, index) => ({ tripId: trip.id, employeeId: person.id, vehicle: "", seat: codes[index] ? `Gerbong EKS-4 · Kursi ${codes[index]}` : `Gerbong EKS-3 · Kursi ${index - codes.length + 1}A` })),
     ];
   });
-  return seatMapsOf(trains, seats, meId, new Map(samplePeopleList().map(person => [person.id, { name: person.name, department: person.department ?? "" }])));
+  // The ticket says the same seat there, and another one on the way back.
+  const tickets = Object.fromEntries(trains.map(trip => [trip.id, { [meId]: "Gerbong EKS-4 · Kursi 12A" }]));
+  return seatMapsOf(trains, seats, meId, new Map(samplePeopleList().map(person => [person.id, { name: person.name, department: person.department ?? "" }])), {}, tickets);
 }
 
 /** L03 Perjalanan with sample data (dev-preview): ?arah=pulang, ?status=memuat|kosong|berubah, ?waktu=. */

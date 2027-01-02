@@ -76,6 +76,7 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     ...parseLayar(raw.layar),
     ...parseSpill(raw.spill),
     ...parseTripGuests(raw.kursiTamu),
+    ...parseTicketSeats(raw.kursiTiket),
     ...parseLocks(raw.kunci),
   };
 }
@@ -99,6 +100,16 @@ function parseTripGuests(value: unknown): Pick<ModuleConfig, "kursiTamu"> {
     return guests.length ? [[tripId, guests]] : [];
   });
   return trips.length ? { kursiTamu: Object.fromEntries(trips) } : {};
+}
+
+/** Kursi di tiket: a text per person, by trip id; nothing while there are none. */
+function parseTicketSeats(value: unknown): Pick<ModuleConfig, "kursiTiket"> {
+  const trips = Object.entries(isObject(value) ? value : {}).flatMap(([tripId, people]): [string, Record<string, string>][] => {
+    if (!idOrNull(tripId) || !isObject(people)) return [];
+    const seats = Object.entries(people).flatMap(([id, seat]): [string, string][] => (idOrNull(id) && typeof seat === "string" && seat.trim() ? [[id, seat.trim().slice(0, 60)]] : []));
+    return seats.length ? [[tripId, Object.fromEntries(seats)]] : [];
+  });
+  return trips.length ? { kursiTiket: Object.fromEntries(trips) } : {};
 }
 
 /** Layar TV: the links' version, the Vote result on screen and the games with Lihat live on; nothing while all are at their start. */
@@ -232,6 +243,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.instanJeda !== undefined ? { instanJeda: current.moduleConfig.instanJeda } : {}),
     // Saved from Perjalanan → Atur kursi.
     ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
+    // Taken from KAI's list of tickets, no screen of its own.
+    ...(current.moduleConfig.kursiTiket ? { kursiTiket: current.moduleConfig.kursiTiket } : {}),
     // Saved from Kunci game (Admin → Game, Panitia → Kunci game).
     ...(current.moduleConfig.kunci ? { kunci: current.moduleConfig.kunci } : {}),
   };

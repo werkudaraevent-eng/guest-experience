@@ -37,6 +37,8 @@ export type SeatMap = {
   coaches: CoachMap[];
   /** The viewer's own seat on this train, when it can be read. */
   mine: { coach: string; code: string } | null;
+  /** The seat on the viewer's own ticket, only when the map has them on another one. */
+  ticket: { coach: string; code: string } | null;
   /** Who sits next to the viewer (same coach, row and side of the aisle); null when that seat is empty. */
   mate: SeatPerson | null;
   /** The viewer's seat stands alone: there is no seat next to it. */
@@ -76,9 +78,9 @@ function coachOf(coach: string, cells: ReadonlyMap<string, SeatCell>, executive:
 /**
  * The seat map of one trip: every seat on it, the viewer marked "me", their seatmate marked "mate".
  * `executive`: its coaches may be drawn with KAI's eksekutif layout. `guests`: who else travels with WAM
- * (photographers, crew), on the map by name like everyone.
+ * (photographers, crew), on the map by name like everyone. `ticketSeat`: the seat text on the viewer's own ticket.
  */
-export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, executive = true, guests: readonly TripGuest[] = []): SeatMap {
+export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, executive = true, guests: readonly TripGuest[] = [], ticketSeat = ""): SeatMap {
   const seen = new Set<string>();
   const onTrip = seats.filter(seat => {
     if (seat.tripId !== tripId || !seat.seat.trim() || seen.has(seat.employeeId)) return false;
@@ -111,9 +113,11 @@ export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: st
   const drawn = [...coaches.entries()].sort(([a], [b]) => byText(a, b)).map(([coach, cells]) => coachOf(coach, cells, executive));
   const ownRow = drawn.find(item => item.coach === mine?.coach)?.rows.find(row => row.some(cell => cell.me));
   const own = ownRow?.find(cell => cell.me);
+  const printed = trainSeatOf(ticketSeat);
   return {
     coaches: drawn,
     mine,
+    ticket: printed && mine && (printed.coach !== mine.coach || printed.code !== mine.code) ? { coach: printed.coach, code: printed.code } : null,
     mate,
     single: !!own && ownRow!.some(cell => cell.letter === SEATMATE_LETTER[own.letter] && cell.status === "none"),
     others: others.sort((a, b) => Number(b.me) - Number(a.me) || byText(a.name, b.name) || byText(a.seat, b.seat)),
@@ -123,12 +127,12 @@ export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: st
 /** A train step whose text names another class has other coaches than eksekutif. */
 const OTHER_CLASS = /\b(ekonomi|bisnis|premium|luxury|panoramic|compartment)\b/i;
 
-/** The seat map of every train step that has at least one seat on the map, by trip id. */
-export function seatMapsOf(trips: readonly MwTrip[], seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, guests: Readonly<Record<string, readonly TripGuest[]>> = {}): Record<string, SeatMap> {
+/** The seat map of every train step that has at least one seat on the map, by trip id. `tickets`: the seat on each person's ticket, by trip id; only the viewer's own is used. */
+export function seatMapsOf(trips: readonly MwTrip[], seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, guests: Readonly<Record<string, readonly TripGuest[]>> = {}, tickets: Readonly<Record<string, Readonly<Record<string, string>>>> = {}): Record<string, SeatMap> {
   const out: Record<string, SeatMap> = {};
   for (const trip of trips) {
     if (trip.kind !== "kereta") continue;
-    const map = seatMapOf(trip.id, seats, meId, people, !OTHER_CLASS.test(`${trip.title} ${trip.detail}`), guests[trip.id]);
+    const map = seatMapOf(trip.id, seats, meId, people, !OTHER_CLASS.test(`${trip.title} ${trip.detail}`), guests[trip.id], tickets[trip.id]?.[meId]);
     if (map.coaches.length) out[trip.id] = map;
   }
   return out;
