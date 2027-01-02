@@ -17,7 +17,7 @@ export const idFotografer = {
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",
   "fotografer.gal.grid": "Foto di album {title}",
   "fotografer.gal.gridDay": "Foto {day}",
-  /* Momen: the line about new photos */
+  /* Beranda, Momen card: the row about new photos */
   "fotografer.news.text": "{n} foto baru dari fotografer",
   "fotografer.news.open": "Lihat foto dari fotografer",
 
@@ -34,16 +34,17 @@ export const idFotografer = {
 
   /* The portal */
   "fotografer.title": "Unggah foto WAM 2026",
-  "fotografer.lead": "Pilih fotonya, selesai. Foto langsung tampil di Galeri peserta dan tersusun sendiri menurut tanggalnya.",
-  "fotografer.expires": "Tautan ini berlaku sampai {date}.",
+  "fotografer.lead": "Foto langsung tampil di Galeri peserta.",
+  "fotografer.expires": "Berlaku sampai {date}.",
   "fotografer.storageOff.title": "Penyimpanan belum siap",
   "fotografer.storageOff.body": "Unggahan belum bisa dimulai. Hubungi admin WAM.",
   "fotografer.invalidNow.title": "Tautan tidak berlaku lagi",
   "fotografer.invalidNow.body": "Pengiriman dihentikan. Minta tautan baru kepada panitia WAM.",
   "fotografer.upload.heading": "Unggah foto",
-  "fotografer.drop.title": "Di laptop, foto atau folder juga bisa ditarik ke sini.",
-  "fotografer.drop.size": "Maksimal {mb} MB per foto (JPEG, PNG, WebP, HEIC), bisa ratusan sekaligus. Ukurannya disesuaikan otomatis ke 2.560 px supaya tetap tajam.",
-  "fotografer.drop.note": "Kirim berkas asli dari kamera, bukan dari WhatsApp, karena foto yang sudah kecil akan terlihat pecah. Kalau terputus, pilih lagi: yang sudah terkirim dilewati. Tetap simpan berkas aslinya.",
+  "fotografer.drop.title": "Tarik foto atau folder ke sini",
+  "fotografer.drop.size": "Maksimal {n} foto sekali unggah, {mb} MB per foto.",
+  "fotografer.left.title": "{n} foto belum masuk",
+  "fotografer.left.body": "Maksimal {max} foto sekali unggah. Setelah ini selesai, pilih lagi semuanya: yang sudah terkirim dilewati.",
   "fotografer.pick.photos": "Pilih foto",
   "fotografer.pick.none": "Tidak ada foto di pilihan itu. Pilih berkas JPEG, PNG, WebP, atau HEIC.",
   "fotografer.pick.added": "{added} foto masuk antrean, {skipped} dilewati karena sudah terkirim.",
@@ -87,7 +88,7 @@ export const idFotografer = {
   "fotografer.own.deleteBody": "Fotonya hilang dari Galeri peserta. Kalau tautan ini dipakai bersama, pastikan ini fotomu. Berkas aslinya tidak terpengaruh.",
   "fotografer.own.deleted": "Foto dihapus",
   "fotografer.own.deleteFailed": "Foto belum terhapus. Coba lagi.",
-  "fotografer.foot": "Tautan ini hanya untuk fotografer WAM 2026. Jangan dibagikan ke orang lain.",
+  "fotografer.foot": "Khusus fotografer, jangan dibagikan.",
   "fotografer.say.cannotOpen": "Foto ini belum bisa dibuka. Coba ekspor ke JPEG.",
   "fotografer.say.noSignal": "Tidak ada sinyal.",
   "fotografer.say.refused": "Penyimpanan menolak unggahan.",

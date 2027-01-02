@@ -104,23 +104,25 @@ export class PortalUploader {
     this.listeners.forEach(listener => listener());
   }
 
-  /** Adds files to an album: each becomes an item; one sent before (the ledger) is "dilewati", one already on the list is ignored. */
-  async add(files: readonly File[], albumKey: string): Promise<{ added: number; skipped: number; duplicates: number }> {
+  /** Adds files to an album: each becomes an item; one sent before (the ledger) is "dilewati", one already on the list is ignored. No more than `max` wait or go at once: the new ones over it stay out (`left`). */
+  async add(files: readonly File[], albumKey: string, max = Infinity): Promise<{ added: number; skipped: number; duplicates: number; left: number }> {
     const fresh: UploadItem[] = [];
-    let skipped = 0, duplicates = 0;
+    let skipped = 0, duplicates = 0, left = 0;
+    let room = max - this.snapshot().active;
     const known = new Set(this.items.map(item => item.id));
     for (const file of files) {
       const id = await this.deps.clientId(file);
       if (known.has(id)) { duplicates++; continue; }
-      known.add(id);
       const sentBefore = this.deps.ledger.has(id);
-      if (sentBefore) skipped++;
+      if (!sentBefore && room <= 0) { left++; continue; }
+      known.add(id);
+      if (sentBefore) skipped++; else room--;
       fresh.push({ id, name: file.name, size: file.size, albumKey, state: sentBefore ? "dilewati" : "menunggu", progress: sentBefore ? 1 : 0, error: null, preview: null });
       if (!sentBefore) this.work.set(id, { file, tries: 0 });
     }
     if (fresh.length) this.change([...this.items, ...fresh]);
     this.pump();
-    return { added: fresh.length - skipped, skipped, duplicates };
+    return { added: fresh.length - skipped, skipped, duplicates, left };
   }
 
   /** "Coba lagi" for one, or for every failed item. */

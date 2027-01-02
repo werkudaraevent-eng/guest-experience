@@ -5,13 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { Camera, Ellipsis, EyeOff, Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
 import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
-import { PhotographerNewsLine } from "@/components/main-wam/fotografer/PhotographerNewsLine";
 import { Avatar, Button, EmptyState, IconButton, PhotoFill, Sheet, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { myReaction, reactionTotal, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { sampleReactors } from "@/lib/main-wam/momen/sample";
 import { noteChange } from "@/lib/main-wam/changes";
-import type { PhotographerNews } from "@/lib/main-wam/fotografer/types";
 import { withFirstPage, type TimelinePage } from "@/lib/main-wam/momen/timeline";
 import type { FeedAnswer, FeedPhoto, InstanPeek, PhotoComment } from "@/lib/main-wam/momen/types";
 import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
@@ -68,7 +66,7 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
  * The list stays current in place: the server's newer answer for this screen (KeepScreen) goes over it, and a post this phone
  * sent is read as soon as the server has it. Back from the camera the screen stands at its top, where that post is.
  */
-export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** The corner that opens Instan; null (before its migration): no corner. */ peek?: InstanPeek | null; /** New photos of the event's photographers, said above the posts with a way to their tab in Galeri. */ news?: PhotographerNews | null }) {
+export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** The corner that opens Instan; null (before its migration): no corner. */ peek?: InstanPeek | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useT();
@@ -382,7 +380,6 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** Th
       </ShellActions>
 
       <div className={css.wrap} ref={wrapRef}>
-        <PhotographerNewsLine news={props.news ?? null} />
         {shown.length === 0 ? (
           <EmptyState
             icon={<Images />}

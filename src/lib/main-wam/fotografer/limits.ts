@@ -22,6 +22,12 @@ export const MAX_BESAR_SIDE = 2600;
 /** The original a photographer picks: larger than a participant's (a camera's file), still bounded. */
 export const MAX_SOURCE_BYTES = 60 * 1024 * 1024;
 
+/**
+ * Photos one upload may hold (owner, 2 Jan 2027: "kasih maksimal agar tidak terlalu lama"; the number is ours). A photo leaves the
+ * browser as about 1.5 MB, so 200 are about 300 MB: some 4 minutes at 10 Mbps, 8 at 5 Mbps. What is over it waits for the next pick.
+ */
+export const PHOTOS_PER_UPLOAD = 200;
+
 /** Photos one link may keep, and how many may start per 10 minutes (a bulk upload of hundreds fits). */
 export const PHOTOS_PER_LINK = 5000;
 export const STARTS_PER_10_MINUTES = 600;
