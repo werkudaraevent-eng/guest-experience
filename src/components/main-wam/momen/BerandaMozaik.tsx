@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, LayoutGrid } from "lucide-react";
+import { Skeleton } from "@/components/main-wam/ui";
 import { number, t } from "@/lib/main-wam/i18n";
 import { miniMosaic, mosaicText, paletteIndex } from "@/lib/main-wam/momen/mosaic";
 import { mainWamPath } from "@/lib/routes";
@@ -12,9 +14,14 @@ import css from "./beranda-mozaik.module.css";
  * P01: the Mozaik WAM 2026 part of the Momen card on Beranda (module Mozaik; the page only passes it while the module
  * is on), owner agen B: a preview of the mosaic (the event's letters, the cells that already hold a photo lit) and
  * "842 dari 1.200 foto · 8 fotomu"; the cells that light up are the progress, so there is no bar beside them. It is its own
- * link, to the Mozaik page. Theme tokens only (no fixed dark colours). Hidden while the mosaic is not ready.
+ * link, to the Mozaik page. Theme tokens only (no fixed dark colours). Hidden while the mosaic is not ready. It streams by itself: the photos above never wait for it.
  */
-export async function BerandaMozaik({ context, now }: { context: MainWamContext; now: Date }) {
+export function BerandaMozaik(props: MozaikProps) {
+  return <Suspense fallback={<MozaikPartSkeleton />}><Mozaik {...props} /></Suspense>;
+}
+
+type MozaikProps = { context: MainWamContext; now: Date };
+async function Mozaik({ context, now }: MozaikProps) {
   const summary = await mosaicSummary(context, now).catch(() => null);
   if (!summary?.migrated) return null;
   const lang = await readLang();
@@ -22,6 +29,17 @@ export async function BerandaMozaik({ context, now }: { context: MainWamContext;
     title={t(lang, "momen.mos.title", { name: context.settings.event.name })}
     filled={number(lang, summary.filled)}
     rest={[t(lang, "momen.moz.of", { total: number(lang, summary.total) }), summary.mine > 0 ? t(lang, "momen.moz.mine", { n: number(lang, summary.mine) }) : ""].filter(Boolean).join(" · ")} />;
+}
+
+/** The part while it is read: as tall as the real one, so nothing below it moves. */
+export function MozaikPartSkeleton() {
+  return <div className={css.part} aria-hidden>
+    <span className={css.row}>
+      <LayoutGrid className={css.icon} />
+      <span className={css.words}><span className={css.name}><Skeleton width="50%" /></span><span className={css.counts}><Skeleton width="70%" /></span></span>
+    </span>
+    <span className={css.preview}><Skeleton shape="block" height="100%" /></span>
+  </div>;
 }
 
 /** The part itself (also for previews): a hairline, then one link. `filled` and `rest` are already in the language's number style. */

@@ -1,18 +1,26 @@
 /* Fotografer: the portal for photographers from outside, the Galeri tab and the texts of its server answers. Keys `fotografer.*`, `srv.fotografer.*`. */
 export const idFotografer = {
-  /* Galeri, tab Acara */
-  "fotografer.gal.tab": "Acara",
+  /* Galeri, tabs Fotografer and Tim WAM */
+  "fotografer.gal.tab": "Fotografer",
+  "fotografer.gal.tabTeam": "Tim WAM",
   "fotografer.gal.list": "Pilih album",
   "fotografer.gal.all": "Semua",
   "fotografer.gal.photosN": "{n} foto",
   "fotografer.gal.by": "Oleh {names}",
-  "fotografer.gal.empty": "Belum ada foto acara",
-  "fotografer.gal.emptyBody": "Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.",
+  "fotografer.gal.byTeam": "Oleh panitia dan intern",
+  "fotografer.gal.empty": "Belum ada foto fotografer",
+  "fotografer.gal.emptyBody": "Foto dari fotografer acara muncul di sini begitu diunggah.",
+  "fotografer.gal.emptyTeam": "Belum ada foto Tim WAM",
+  "fotografer.gal.emptyTeamBody": "Foto dari panitia dan intern muncul di sini begitu diunggah.",
   "fotografer.gal.waiting": "Foto acara bisa dilihat setelah sistem diperbarui.",
   "fotografer.gal.offlineTitle": "Foto belum termuat",
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",
   "fotografer.gal.grid": "Foto di album {title}",
   "fotografer.gal.gridDay": "Foto {day}",
+  /* Beranda, Momen card: the row about new photos */
+  "fotografer.news.text": "{n} foto baru dari fotografer",
+  "fotografer.news.open": "Lihat foto dari fotografer",
+
   "fotografer.gal.photoAlt": "Foto oleh {name}, {time}",
 
   /* Album: shared by the portal's picker and the app */
@@ -26,15 +34,17 @@ export const idFotografer = {
 
   /* The portal */
   "fotografer.title": "Unggah foto WAM 2026",
-  "fotografer.lead": "Pilih fotonya, selesai. Foto langsung tampil di Galeri peserta dan tersusun sendiri menurut tanggalnya.",
-  "fotografer.expires": "Tautan ini berlaku sampai {date}.",
+  "fotografer.lead": "Foto langsung tampil di Galeri peserta.",
+  "fotografer.expires": "Berlaku sampai {date}.",
   "fotografer.storageOff.title": "Penyimpanan belum siap",
   "fotografer.storageOff.body": "Unggahan belum bisa dimulai. Hubungi admin WAM.",
   "fotografer.invalidNow.title": "Tautan tidak berlaku lagi",
   "fotografer.invalidNow.body": "Pengiriman dihentikan. Minta tautan baru kepada panitia WAM.",
   "fotografer.upload.heading": "Unggah foto",
-  "fotografer.drop.title": "Di laptop, foto atau folder juga bisa ditarik ke sini.",
-  "fotografer.drop.note": "Bisa ratusan sekaligus. Kalau terputus, pilih lagi: yang sudah terkirim dilewati. Yang tersimpan ukuran 2.560 px, jadi simpan berkas aslinya.",
+  "fotografer.drop.title": "Tarik foto atau folder ke sini",
+  "fotografer.drop.size": "Maksimal {n} foto sekali unggah, {mb} MB per foto.",
+  "fotografer.left.title": "{n} foto belum masuk",
+  "fotografer.left.body": "Maksimal {max} foto sekali unggah. Setelah ini selesai, pilih lagi semuanya: yang sudah terkirim dilewati.",
   "fotografer.pick.photos": "Pilih foto",
   "fotografer.pick.none": "Tidak ada foto di pilihan itu. Pilih berkas JPEG, PNG, WebP, atau HEIC.",
   "fotografer.pick.added": "{added} foto masuk antrean, {skipped} dilewati karena sudah terkirim.",
@@ -78,7 +88,7 @@ export const idFotografer = {
   "fotografer.own.deleteBody": "Fotonya hilang dari Galeri peserta. Kalau tautan ini dipakai bersama, pastikan ini fotomu. Berkas aslinya tidak terpengaruh.",
   "fotografer.own.deleted": "Foto dihapus",
   "fotografer.own.deleteFailed": "Foto belum terhapus. Coba lagi.",
-  "fotografer.foot": "Tautan ini hanya untuk fotografer WAM 2026. Jangan dibagikan ke orang lain.",
+  "fotografer.foot": "Khusus fotografer, jangan dibagikan.",
   "fotografer.say.cannotOpen": "Foto ini belum bisa dibuka. Coba ekspor ke JPEG.",
   "fotografer.say.noSignal": "Tidak ada sinyal.",
   "fotografer.say.refused": "Penyimpanan menolak unggahan.",

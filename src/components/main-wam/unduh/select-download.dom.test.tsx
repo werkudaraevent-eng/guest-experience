@@ -449,7 +449,7 @@ describe("select mode in Ditandai", () => {
   });
 });
 
-describe("select mode in the Acara tab", () => {
+describe("select mode in the Fotografer tab", () => {
   const album = sampleAlbums[2]; // Team building, Rina Lensa, 86 photos
   const pages = sampleAlbumPages();
   const answers = (url: string): unknown => {
@@ -498,7 +498,7 @@ describe("select mode in the Acara tab", () => {
   it("is not offered for an album with no photo (nothing to select or download)", async () => {
     handler = url => (url === mainWamApi.photographerAlbums ? { albums: sampleAlbums, migrated: true } : { items: [], next: null, total: 0, migrated: true });
     const { slot } = ui({ tab: "fotografer", album: sampleAlbums[5].id });
-    await screen.findByText("Belum ada foto acara");
+    await screen.findByText("Belum ada foto fotografer");
     expect(slot.queryByRole("button", { name: "Pilih" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Unduh semua \(/ })).toBeNull();
   });

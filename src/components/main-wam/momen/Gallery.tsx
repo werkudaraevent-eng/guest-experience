@@ -28,7 +28,7 @@ import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
 import { useFreshAddress } from "./useFreshAddress";
 import css from "./gallery.module.css";
 
-type Tab = "fotoku" | "ditandai" | "fotografer";
+type Tab = "fotoku" | "ditandai" | "fotografer" | "tim";
 type Page<T> = { items: T[]; next: string | null; total: number; migrated: boolean };
 
 export type GalleryProps = {
@@ -43,9 +43,9 @@ export type GalleryProps = {
   nowIso: string;
   /** Previews: no requests, no phone queue. */
   demo?: boolean;
-  /** Tab Acara: the album open in the address (?album=). */
+  /** Tabs Fotografer and Tim WAM: the album open in the address (?album=). */
   album?: string | null;
-  /** Previews of tab Acara: sample albums and photos instead of the requests. */
+  /** Previews of those two tabs: sample albums and photos instead of the requests. */
   photographers?: PhotographerDemo;
   /** Previews and tests of selecting and downloading: a fake fetch and a sample "select all" list. */
   download?: DownloadDemo;
@@ -258,8 +258,8 @@ function TaggedTab({ page, sessions, now, demo, download }: { page: TaggedAnswer
 }
 
 /**
- * M05 Galeri (the icon in Momen's bar): three tabs, Fotoku (my photos, with their status), Ditandai (photos of others that tag me) and
- * Acara (the photos of the event's photographers and the WAM team, keputusan 43), each a grid of three with "Muat lagi" and a friendly empty state.
+ * M05 Galeri (the icon in Momen's bar): four tabs, Fotoku (my photos, with their status), Ditandai (photos of others that tag me),
+ * Fotografer (the event's photographers, keputusan 43) and Tim WAM (Panitia WAM and the interns), each a grid of three with "Muat lagi" and a friendly empty state.
  * The Mozaik keeps its own small Fotoku section.
  */
 export function Gallery(props: GalleryProps) {
@@ -279,7 +279,7 @@ export function Gallery(props: GalleryProps) {
     ? <OwnTab page={props.own} sessions={props.sessions} mozaik={props.mozaik} now={now} demo={props.demo} download={props.download} />
     : tab === "ditandai"
       ? <TaggedTab page={props.tagged} sessions={props.sessions} now={now} demo={props.demo} download={props.download} />
-      : <PhotographerTab demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={props.album} download={props.download} />;
+      : <PhotographerTab key={tab} source={tab} demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={tab === props.tab ? props.album : null} download={props.download} />;
 
   return <ScreenContent className={css.screen}>
     {/* Mozaik is opened from here (Momen's bar keeps only Galeri and Posting). */}
@@ -287,7 +287,7 @@ export function Gallery(props: GalleryProps) {
     {!props.demo && <MomenQueueRunner />}
     <Stack className={css.stack}>
       <Segmented className={css.tabs} label={t("momen.gal.tabsLabel")} value={tab} onChange={choose}
-        options={[{ value: "fotoku", label: t("momen.gal.tabMine") }, { value: "ditandai", label: t("momen.gal.tabTagged") }, { value: "fotografer", label: t("fotografer.gal.tab") }]} />
+        options={[{ value: "fotoku", label: t("momen.gal.tabMine") }, { value: "ditandai", label: t("momen.gal.tabTagged") }, { value: "fotografer", label: t("fotografer.gal.tab") }, { value: "tim", label: t("fotografer.gal.tabTeam") }]} />
       {body}
     </Stack>
   </ScreenContent>;

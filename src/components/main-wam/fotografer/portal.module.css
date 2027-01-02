@@ -1,4 +1,4 @@
-/* The photographers' portal: one page, one column, phone first. Tokens only (docs/main-wam/KIT.md). */
+/* The photographers' portal: one page, one column on a phone, the upload beside the photos on a laptop. Tokens only (docs/main-wam/KIT.md). */
 .page {
   box-sizing: border-box; min-height: 100dvh; width: 100%; max-width: 760px; margin: 0 auto;
   padding: calc(var(--mw-space-24) + var(--mw-safe-top)) max(var(--mw-space-16), var(--mw-safe-left)) calc(var(--mw-space-32) + var(--mw-safe-bottom));
@@ -10,7 +10,6 @@
 .label { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .lead { margin: var(--mw-space-8) 0 0; max-width: 60ch; font: var(--mw-type-body-long); color: var(--mw-text-2); }
 .fine { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
-.lang { flex: 0 0 auto; }
 
 .card {
   display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; padding: var(--mw-space-16);
@@ -48,7 +47,8 @@
 .albumRow:active { background: var(--mw-press); }
 .albumRow svg { flex: 0 0 auto; width: 20px; height: 20px; }
 
-/* The one button, also the place to drop files on. */
+/* The one button; the box lights up while photos are dragged over the page. */
+.side { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; }
 .drop {
   display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-16);
   border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); transition: background var(--mw-motion-fast), border-color var(--mw-motion-fast);
@@ -57,7 +57,10 @@
 .dropNote, .dragNote { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 /* Dragging needs a mouse. */
 .dragNote { display: none; }
-@media (hover: hover) and (pointer: fine) { .dragNote { display: block; } }
+@media (hover: hover) and (pointer: fine) {
+  .drop { align-items: center; justify-content: center; min-height: 220px; border: 2px dashed var(--mw-outline-strong); text-align: center; }
+  .dragNote { display: block; font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+}
 
 /* The queue. */
 .qbuttons { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
@@ -96,7 +99,11 @@
 
 @media (min-width: 640px) { .photos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
-  .page { padding-top: var(--mw-space-48); gap: var(--mw-space-24); }
   .photos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--mw-space-8); }
+  .page { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; align-content: start; max-width: 1240px; padding: var(--mw-space-32) var(--mw-space-32) var(--mw-space-24); gap: var(--mw-space-24); }
+  .page > * { grid-column: 1 / -1; }
+  /* The upload stays in sight while the photos scroll. */
+  .page > .side { grid-column: 1; position: sticky; top: var(--mw-space-24); max-height: calc(100dvh - 2 * var(--mw-space-24)); overflow-y: auto; }
+  .page > .own { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .qbar > span, .drop { transition: none; } }

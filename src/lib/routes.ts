@@ -645,7 +645,7 @@ export const mainWamPath = {
   /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag); `ke: "instan"` (from the Instan screen) sends an Instan, otherwise a Timeline post. */
   camera: (filter: { sesi?: string; ke?: "instan" } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
   /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
-  gallery: (tab?: "ditandai" | "fotografer", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" || tab === "fotografer" ? tab : undefined, album: tab === "fotografer" ? album : undefined })}`,
+  gallery: (tab?: "ditandai" | "fotografer" | "tim", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab, album: tab === "fotografer" || tab === "tim" ? album : undefined })}`,
   /** M06 Mozaik; `mark` turns "Tandai fotoku" on. */
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
@@ -798,7 +798,7 @@ export const mainWamApi = {
   photoDownload: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
   /** GET: the same large file but its bytes through the server (same-origin), for a browser whose storage does not allow reading it (ZIP and capture time). Used only when the direct address fails. */
   photoCopy: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1", salin: "1" })}`,
-  /* Galeri, tab Acara (keputusan 43): the photographers' and the team's albums; the same access as Momen. `id`: "semua" (ALL_ALBUMS) or an album's id, which stands for every album of the same session or day. */
+  /* Galeri, tabs Fotografer and Tim WAM (keputusan 43): their albums; the same access as Momen. `id`: "fotografer", "tim" (PhotoSource) or an album's id, which stands for every album of the same source and session or day. */
   /** GET: the albums that have shown photos (with their photographer and a small cover). */
   photographerAlbums: `${MAIN_WAM_API}/fotografer`,
   /** GET ?sebelum=<cursor "f~…">: one page (60) of that scope, newest capture first; the first page carries the total. */

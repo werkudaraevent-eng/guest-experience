@@ -14,6 +14,7 @@ import { isNavigator } from "@/lib/main-wam/navigator";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
 import { cardStandings } from "@/lib/server/main-wam/klasemen";
+import { photographerNews } from "@/lib/server/main-wam/fotografer/news";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -51,7 +52,7 @@ export default async function HomePage() {
   const misiRead = missionSettings().catch(() => null);
   // The cards below would begin to read only once everything here is there, one after the other: asked now, they find
   // their answer waiting (each is kept for this request by React's cache, so the card's own call is the same read).
-  for (const card of [newForMe(context), loadPetaForParticipant(), ...(moduleOn(context.settings.modules, "karbon") ? [loadCarbon(context, now)] : []), ...(mosaic ? [mosaicSummary(context, now)] : [])]) card.catch(() => undefined);
+  for (const card of [newForMe(context), photographerNews(0), loadPetaForParticipant(), ...(moduleOn(context.settings.modules, "karbon") ? [loadCarbon(context, now)] : []), ...(mosaic ? [mosaicSummary(context, now)] : [])]) card.catch(() => undefined);
   const [data, lang, misiCfg, klasemen, specials, tanya] = await Promise.all([
     loadHome(context, now),
     readLang(),

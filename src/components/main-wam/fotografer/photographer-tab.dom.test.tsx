@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { sampleAlbumPages, sampleAlbums, samplePhotos } from "@/lib/main-wam/fotografer/sample";
+import { sampleAlbumPages, sampleAlbums, samplePhotos, sampleTeamAlbums } from "@/lib/main-wam/fotografer/sample";
 import { mainWamApi } from "@/lib/routes";
 import { LangProvider } from "@/components/main-wam/i18n";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 /*
- * Galeri, tab Acara: every photo by day at once, a row of places to pick from, a grid of three, paged; the viewer saves the 2560 px file; the empty,
+ * Galeri, tabs Fotografer and Tim WAM: every photo by day at once, a row of places to pick from, a grid of three, paged; the viewer saves the 2560 px file; the empty,
  * loading, offline and waiting-for-the-migration states; and the tab inside the Galeri keeps its place in the address.
  */
 
@@ -42,7 +42,7 @@ describe("the photos, straight away", () => {
     ui(demo());
     expect(strip().getByRole("button", { name: /^Semua/ }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Rab, 6 Jan", "Sel, 5 Jan"]);
-    const all = Object.values(pages).reduce((sum, page) => sum + page.items.length, 0);
+    const all = sampleAlbums.reduce((sum, album) => sum + pages[album.id].items.length, 0);
     expect(within(screen.getByRole("list", { name: "Foto Rab, 6 Jan" })).getAllByRole("button").length + within(screen.getByRole("list", { name: "Foto Sel, 5 Jan" })).getAllByRole("button").length).toBe(all);
     expect(screen.getByText("Oleh Rina Lensa · Studio Aksara, Bimo Kamera")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unduh semua (519 foto)" })).toBeTruthy();
@@ -86,10 +86,10 @@ describe("one place", () => {
   it("keeps its place in the address, and opens from it", () => {
     render(<LangProvider lang="id"><ToastProvider><Gallery tab="fotografer" own={{ items: [], next: null, total: 0, migrated: true }} tagged={{ items: [], next: null, total: 0, migrated: true }} sessions={[]} mozaik migrated nowIso="2027-01-05T03:00:00Z" demo
       photographers={{ status: "ok", albums: sampleAlbums, pages }} /></ToastProvider></LangProvider>);
-    expect(screen.getByRole("radio", { name: "Acara" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Fotografer" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Fotoku" }));
     expect(window.location.search).toBe("");
-    fireEvent.click(screen.getByRole("radio", { name: "Acara" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Fotografer" }));
     expect(window.location.search).toBe("?tab=fotografer");
   });
 
@@ -98,7 +98,7 @@ describe("one place", () => {
       ? { albums: sampleAlbums, migrated: true }
       : url === mainWamApi.photographerAlbum(sampleAlbums[0].id)
         ? { items: samplePhotos(sampleAlbums[0], 60), next: "f~2027-01-06T02:00:00.000Z~00000000-0000-4000-8f02-000000000001", total: 212, migrated: true }
-        : url === mainWamApi.photographerAlbum("semua")
+        : url === mainWamApi.photographerAlbum("fotografer")
           ? { items: samplePhotos(sampleAlbums[0], 3), next: null, total: 519, migrated: true }
           : { items: samplePhotos(sampleAlbums[0], 60, 60), next: null, total: null, migrated: true });
     ui();
@@ -128,7 +128,41 @@ describe("one place", () => {
 
   it("says so when an album has no photo to show", () => {
     ui(demo({ open: sampleAlbums[5].id, pages: { [sampleAlbums[5].id]: { items: [], total: 0 } } }));
-    expect(screen.getByText("Belum ada foto acara")).toBeTruthy();
+    expect(screen.getByText("Belum ada foto fotografer")).toBeTruthy();
+  });
+});
+
+describe("the two sources apart (2 Jan 2027)", () => {
+  const both = [...sampleAlbums, ...sampleTeamAlbums];
+  it("each tab shows its own albums and photos only, of the same session too", () => {
+    ui(demo({ albums: both }));
+    expect(strip().getByRole("button", { name: /^Semua/ }).textContent).toBe("Semua519 foto");
+    expect(document.body.textContent).not.toContain("Tim WAM");
+    cleanup();
+    ui({ source: "tim", ...demo({ albums: both }) });
+    expect(strip().getAllByRole("button").map(button => button.textContent)).toEqual(["Semua38 foto", "Pemaparan departemenSel, 5 Jan · 29 foto", "Umum9 foto"]);
+    expect(screen.getByText("Oleh panitia dan intern")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Foto oleh Tim WAM/ }).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("Rina");
+  });
+
+  it("the team's tab asks for its own photos, has its own address and its own empty words", async () => {
+    handler = url => (url === mainWamApi.photographerAlbums ? { albums: both, migrated: true } : { items: samplePhotos(sampleTeamAlbums[0], 3), next: null, total: 38, migrated: true });
+    ui({ source: "tim" });
+    await screen.findByRole("button", { name: "Unduh semua (38 foto)" });
+    expect(request).toHaveBeenCalledWith(mainWamApi.photographerAlbum("tim"));
+    pick("Umum");
+    expect(window.location.search).toBe(`?tab=tim&album=${sampleTeamAlbums[1].id}`);
+    cleanup();
+    ui({ source: "tim", ...demo() });
+    expect(screen.getByText("Belum ada foto Tim WAM")).toBeTruthy();
+  });
+
+  it("is written in the reader's language", () => {
+    ui({ source: "tim", ...demo({ albums: both }) }, "en");
+    expect(screen.getByText("By the committee and interns")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Tim WAM");
+    expect(screen.getAllByRole("button", { name: /^Photo by WAM team/ }).length).toBeGreaterThan(0);
   });
 });
 
@@ -142,10 +176,10 @@ describe("the states", () => {
     expect(screen.queryByTestId("photographers-skeleton")).toBeNull();
   });
 
-  it("says 'Belum ada foto acara' when there is no album", async () => {
+  it("says 'Belum ada foto fotografer' when there is no album", async () => {
     ui();
-    expect(await screen.findByText("Belum ada foto acara")).toBeTruthy();
-    expect(screen.getByText("Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.")).toBeTruthy();
+    expect(await screen.findByText("Belum ada foto fotografer")).toBeTruthy();
+    expect(screen.getByText("Foto dari fotografer acara muncul di sini begitu diunggah.")).toBeTruthy();
   });
 
   it("is calm and offers a retry when there is no connection, and recovers", async () => {

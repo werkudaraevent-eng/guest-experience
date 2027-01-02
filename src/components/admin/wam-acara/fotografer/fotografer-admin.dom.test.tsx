@@ -1,11 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { sampleAlbums, samplePhotos } from "@/lib/main-wam/fotografer/sample";
+import { AdminApiError } from "@/components/admin/shared/api";
+import { TEAM_ID } from "@/lib/main-wam/fotografer/album";
 import { mainWamAdminApi } from "@/lib/routes";
 import type { AdminFotografer, AdminPhotographer, AdminPhotoItem } from "@/lib/server/main-wam/fotografer/admin";
 
 /*
- * Admin WAM 2026 → Fotografer: make a photographer (the link is shown once, to copy), replace or revoke a link, see counts per album, hide
+ * Admin WAM 2026 → Fotografer: make a photographer (the link to copy, then and any time later), the team's uploads apart from theirs, replace or revoke a link, see counts per album, hide
  * or show and delete single photos and whole albums. Nothing destructive happens without its confirmation.
  */
 
@@ -27,6 +29,7 @@ const rina: AdminPhotographer = { ...base, id: "00000000-0000-4000-8f00-00000000
   { id: "00000000-0000-4000-8f01-000000000006", key: "umum", kind: "umum", title: "Umum", day: null, photos: 30, hidden: 0, hiddenAt: null },
 ] };
 const bimo: AdminPhotographer = { ...base, id: "00000000-0000-4000-8f00-000000000002", name: "Bimo Kamera", studio: null, status: "dicabut", revokedAt: "2027-01-05T00:00:00.000Z", tokenHint: "Qw9d", photos: 0, hiddenPhotos: 0, albums: [] };
+const team: AdminPhotographer = { ...rina, id: TEAM_ID, name: "Tim WAM", studio: null, photos: 9, hiddenPhotos: 0, albums: [rina.albums[1]] };
 const board = (over: Partial<AdminFotografer> = {}): AdminFotografer => ({ migrated: true, storageReady: true, photographers: [rina, bimo], ...over });
 const ADDRESS = `https://wam.example/wam2026/fotografer/fg_${"x".repeat(43)}`;
 
@@ -61,7 +64,7 @@ describe("the photographers' list", () => {
     expect(screen.getByText(/Penyimpanan foto belum disiapkan/)).toBeTruthy();
   });
 
-  it("makes a photographer, then shows the link once to copy, with a warning that it is not shown again", async () => {
+  it("makes a photographer, then shows the link to copy", async () => {
     request.mockImplementation(async (url: string, init?: RequestInit) => (init?.method === "POST"
       ? { message: "ok", data: { id: "new", link: "fg_x", address: ADDRESS } } : { message: "", data: board({ photographers: [rina, bimo] }) }));
     const writeText = vi.fn(async () => undefined);
@@ -75,12 +78,12 @@ describe("the photographers' list", () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamAdminApi.photographers, expect.objectContaining({ method: "POST" })));
     const body = JSON.parse(request.mock.calls.find(([, init]) => init?.method === "POST")![1].body);
     expect(body).toEqual({ name: "Rina Lensa", studio: "Studio Aksara", expiresAt: "2027-01-08T23:59:00+07:00" });
-    expect(await screen.findByText(/hanya ditampilkan sekali/)).toBeTruthy();
+    expect(await screen.findByText(/bisa disalin lagi kapan saja/)).toBeTruthy();
     expect((screen.getByLabelText("Tautan unggah") as HTMLInputElement).value).toBe(ADDRESS);
-    fireEvent.click(screen.getByRole("button", { name: "Salin tautan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Salin tautan" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(ADDRESS));
     expect(await screen.findByRole("button", { name: "Tersalin" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sudah saya salin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
     // After closing, the link is nowhere on the page.
     expect(document.body.textContent).not.toContain("fg_xxxx");
   });
@@ -90,7 +93,7 @@ describe("the photographers' list", () => {
     expect((screen.getByRole("button", { name: "Simpan dan buat tautan" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("replaces a link only after asking, and shows the new one once", async () => {
+  it("replaces a link only after asking, and shows the new one", async () => {
     request.mockImplementation(async (url: string, init?: RequestInit) => (init?.method === "POST" ? { message: "ok", data: { link: "fg_y", address: ADDRESS } } : { message: "", data: board() }));
     render(<PhotographersAdmin initial={board()} crumbs={crumbs} />);
     fireEvent.click(within(screen.getByRole("heading", { name: "Rina Lensa" }).closest("li")!).getByRole("button", { name: "Tautan baru" }));
@@ -101,6 +104,53 @@ describe("the photographers' list", () => {
     expect(await screen.findByRole("heading", { name: "Tautan baru" })).toBeTruthy();
     expect(screen.getByText(/tautan lama sudah tidak berlaku/i)).toBeTruthy();
     expect((screen.getByLabelText("Tautan unggah") as HTMLInputElement).value).toBe(ADDRESS);
+  });
+
+  it("copies a photographer's link again from the list, without making a new one; a revoked one has no such button", async () => {
+    request.mockResolvedValue({ message: "", data: { link: "fg_x", address: ADDRESS } });
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<PhotographersAdmin initial={board()} crumbs={crumbs} />);
+    const card = screen.getByRole("heading", { name: "Rina Lensa" }).closest("li")!;
+    fireEvent.click(within(card).getByRole("button", { name: "Salin tautan" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(ADDRESS));
+    expect(await within(card).findByRole("button", { name: "Tersalin" })).toBeTruthy();
+    expect(request.mock.calls).toEqual([[mainWamAdminApi.photographerLink(rina.id)]]);
+    expect(within(screen.getByRole("heading", { name: "Bimo Kamera" }).closest("li")!).queryByRole("button", { name: "Salin tautan" })).toBeNull();
+  });
+
+  it("shows the link in a sheet when the browser refuses the clipboard, and says why when it cannot be copied", async () => {
+    request.mockResolvedValueOnce({ message: "", data: { link: "fg_x", address: ADDRESS } });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("NotAllowedError"); } }, configurable: true });
+    render(<PhotographersAdmin initial={board()} crumbs={crumbs} />);
+    const copy = () => fireEvent.click(within(screen.getByRole("heading", { name: "Rina Lensa" }).closest("li")!).getByRole("button", { name: "Salin tautan" }));
+    copy();
+    expect((await screen.findByLabelText("Tautan unggah") as HTMLInputElement).value).toBe(ADDRESS);
+    fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+    request.mockRejectedValueOnce(new AdminApiError("Tautan lama ini tidak bisa disalin lagi"));
+    copy();
+    expect(await screen.findByText(/tidak bisa disalin lagi/)).toBeTruthy();
+  });
+
+  it("keeps Tim WAM apart: its own part, no link, and a stop that asks first", async () => {
+    request.mockResolvedValue({ message: "Unggahan Tim WAM dihentikan.", data: board({ photographers: [{ ...team, status: "dicabut", revokedAt: "2027-01-05T00:00:00.000Z" }, rina] }) });
+    render(<PhotographersAdmin initial={board({ photographers: [team, rina] })} crumbs={crumbs} />);
+    const list = screen.getByRole("list", { name: "Daftar fotografer" });
+    expect(within(list).getAllByRole("heading").map(heading => heading.textContent)).toEqual(["Rina Lensa"]);
+    const part = within(screen.getByRole("region", { name: "Tim WAM" }));
+    expect(part.getByText("9 foto")).toBeTruthy();
+    expect(part.queryByRole("button", { name: /tautan/i })).toBeNull();
+    fireEvent.click(part.getByRole("button", { name: "Hentikan unggahan" }));
+    await screen.findByText("Hentikan unggahan Tim WAM?");
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hentikan unggahan" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamAdminApi.photographerLink(TEAM_ID), { method: "DELETE" }));
+    expect(await part.findByRole("button", { name: "Buka unggahan lagi" })).toBeTruthy();
+  });
+
+  it("still asks for a first photographer when only Tim WAM has photos", () => {
+    render(<PhotographersAdmin initial={board({ photographers: [team] })} crumbs={crumbs} />);
+    expect(screen.getByText("Belum ada fotografer")).toBeTruthy();
   });
 
   it("revokes a link only after asking, and asks again nothing when cancelled", async () => {

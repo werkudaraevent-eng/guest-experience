@@ -11,7 +11,7 @@ import { viewAddress } from "../momen/storage";
  * Where the photographers' files live (R2, private), the same way Momen keeps its own (momen/storage.ts):
  *   - a photo's id comes from its photographer and the browser's file id (HMAC with the server's secret), so a repeat lands
  *     on the same files and the same row, and nobody can aim at another's files;
- *   - three files per photo under main-wam/fotografer/<photographer>/<id>[-sedang|-kecil].jpg: 2560 px, 640 px, 320 px
+ *   - three files per photo under main-wam/fotografer/<photographer>/<id>[-sedang|-kecil].jpg: 2560 px, 1080 px, 560 px
  *     (the original is not stored);
  *   - the browser first puts them under tmp/main-wam/fotografer/ (a presigned PUT, type and exact size signed), the server
  *     checks their first bytes and copies them inside storage; what is never kept is emptied by the bucket's lifecycle rule on tmp/;
@@ -117,7 +117,7 @@ export async function removePhotoFiles(id: string, kept: (string | null | undefi
 }
 
 /**
- * A short-lived address of a kept file. The 2560 copy uses the large policy (15 minutes), the 640 and 320 copies the
+ * A short-lived address of a kept file. The 2560 copy uses the large policy (15 minutes), the 1080 and 560 copies the
  * small one (an hour, so a grid fetched again keeps its pictures). With `download` the address saves the file under a plain name.
  */
 export const fileAddress = (key: string | null | undefined, variant: PhotoVariant, download?: string, now = Date.now()) =>
