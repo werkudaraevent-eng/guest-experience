@@ -15,7 +15,7 @@ import { mwFail, mwMissing, mwWaiting, type DbError } from "../errors";
 import type { MainWamContext } from "../gate";
 import { trySendMainWamNote } from "../notes";
 import { demoFeed, demoSessionCounts } from "../demo-momen";
-import { mainWamPeople } from "../people";
+import { mainWamPeople, shownNames } from "../people";
 import { allSessions, listGroups, sessionById } from "../read";
 import { scheduleInteractionPoints } from "../poin";
 import { shownCenterRow, shownPlaceRows } from "../peta/store";
@@ -183,8 +183,9 @@ export type FeedQuery = {
   limit: number;
 };
 
-/** One page of a view; empty with `migrated: false` before migration 202611200201. */
-export async function listFeed(context: MainWamContext, query: FeedQuery): Promise<{ items: FeedPhoto[]; next: string | null; total: number; migrated: boolean }> {
+type FeedPage = { items: FeedPhoto[]; next: string | null; total: number; migrated: boolean };
+/** The rows of one page as the database answers them, or the answer itself where there are none to draw (before the migration, Mode demo). */
+async function feedRows(context: MainWamContext, query: FeedQuery): Promise<{ rows: FeedRow[]; byTaken: boolean } | { page: FeedPage }> {
   const group = context.viewer.group?.id ?? null;
   const direction = query.direction ?? "older";
   // Owner, 23 Dec 2026: every list but the stack is ordered by when the photo was taken (mw_photo_feed_taken, migration
@@ -204,13 +205,21 @@ export async function listFeed(context: MainWamContext, query: FeedQuery): Promi
   const { data, error } = answer;
   // An older mw_photo_feed does not know the view Instan: it waits for migration 202612280020.
   const waits = mwMissing(error) || (query.view === "instan" && error?.message === "MW_FEED_VIEW");
-  if (error) { if (waits) return (await demoFeed(context, query)) ?? { items: [], next: null, total: 0, migrated: false }; databaseError({ message: error.message ?? "", code: error.code }); }
+  if (error) { if (waits) return { page: (await demoFeed(context, query)) ?? { items: [], next: null, total: 0, migrated: false } }; databaseError({ message: error.message ?? "", code: error.code }); }
   const rows = (data ?? []) as FeedRow[];
   // Mode demo: the sample photos while there is none (demo-momen.ts); null, and nothing changes, when the demo is off.
-  if (!rows.length && !query.cursor) { const demo = await demoFeed(context, query); if (demo) return demo; }
+  if (!rows.length && !query.cursor) { const demo = await demoFeed(context, query); if (demo) return { page: demo }; }
+  return { rows, byTaken };
+}
+
+/** One page of a view; empty with `migrated: false` before migration 202611200201. */
+export async function listFeed(context: MainWamContext, query: FeedQuery): Promise<FeedPage> {
+  const read = await feedRows(context, query);
+  if ("page" in read) return read.page;
+  const { rows, byTaken } = read;
   const items = await feedPhotos(rows, context);
   const last = rows.at(-1);
-  const next = direction !== "newer" && last && rows.length >= query.limit ? encodeCursor(query.mode, byTaken ? last.taken_at : last.visible_at, last.id, last.owner_id === context.viewer.id) : null;
+  const next = query.direction !== "newer" && last && rows.length >= query.limit ? encodeCursor(query.mode, byTaken ? last.taken_at : last.visible_at, last.id, last.owner_id === context.viewer.id) : null;
   return { items, next, total: Number(rows[0]?.total ?? 0), migrated: true };
 }
 
@@ -467,16 +476,32 @@ async function othersUnseen(context: MainWamContext, fallback: number): Promise<
   return Number(data) || 0;
 }
 
+/** A photo as Beranda's card draws it: the picture, whose it is, where and when. */
+export type CardPhoto = Pick<FeedPhoto, "id" | "seen" | "mine" | "sessionId" | "visibleAt"> & { owner: { name: string }; src: { kecil: string | null } };
+/** The same page as listFeed without what the card does not show: the captions, comments, tags, reactions and places are five reads more. */
+async function cardFeed(context: MainWamContext, mode: FeedMode, limit: number): Promise<{ items: CardPhoto[]; total: number; migrated: boolean }> {
+  const read = await feedRows(context, { view: "semua", session: null, mode, limit });
+  if ("page" in read) return read.page;
+  const { rows } = read;
+  const names = rows.length ? await shownNames() : null;
+  const items = await Promise.all(rows.map(async row => ({
+    id: row.id, seen: !!row.seen, mine: row.owner_id === context.viewer.id, sessionId: row.session_id, visibleAt: row.visible_at,
+    owner: { name: names?.get(row.owner_id) ?? "Rekan" },
+    src: { kecil: await (row.thumb_key ? viewAddress(row.thumb_key, "kecil") : viewAddress(row.file_key, "besar")) },
+  })));
+  return { items, total: Number(rows[0]?.total ?? 0), migrated: true };
+}
+
 /** Beranda's card: how many photos of others are new to the person, and the latest three. */
-export const newForMe = cache(async (context: MainWamContext): Promise<{ unseen: number; total: number; latest: FeedPhoto[]; migrated: boolean }> => {
+export const newForMe = cache(async (context: MainWamContext): Promise<{ unseen: number; total: number; latest: CardPhoto[]; migrated: boolean }> => {
   // A few more than three: the person's own unseen photo leads the stack but is not "new" to them.
-  const baru = await listFeed(context, { view: "semua", session: null, mode: "baru", limit: 6 });
+  const baru = await cardFeed(context, "baru", 6);
   if (!baru.migrated) return { unseen: 0, total: 0, latest: [], migrated: false };
   const others = baru.items.filter(item => !item.mine && !item.seen);
   // The count is the whole number; the page only shows the first few (and demo photos have no row to count).
   const unseen = others.length ? Math.max(others.length, await othersUnseen(context, others.length)) : 0;
   if (unseen > 0) return { unseen, total: unseen, latest: others.slice(0, 3), migrated: true };
-  const all = await listFeed(context, { view: "semua", session: null, mode: "semua", limit: 3 });
+  const all = await cardFeed(context, "semua", 3);
   return { unseen: 0, total: all.total, latest: all.items, migrated: true };
 });
 

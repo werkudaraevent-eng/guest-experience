@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera, Images, Plus } from "lucide-react";
 import { Words } from "@/components/main-wam/i18n";
-import { Button, Card, PhotoFill, Pill } from "@/components/main-wam/ui";
+import { Button, Card, PhotoFill, Pill, Skeleton } from "@/components/main-wam/ui";
 import { newPhotosText, uploadedByText } from "@/lib/main-wam/momen/stack";
 import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "@/lib/server/main-wam/gate";
@@ -11,15 +11,22 @@ import { t } from "@/lib/main-wam/i18n";
 import { newForMe } from "@/lib/server/main-wam/momen/feed";
 import { sessionById } from "@/lib/server/main-wam/read";
 import { HomeHead } from "../peserta/beranda/HomeHead";
+import { MozaikPartSkeleton } from "./BerandaMozaik";
 import { MomenQueueRunner } from "./upload/QueueRunner";
 import css from "./beranda-momen.module.css";
 
 /**
  * P01: the Momen card on Beranda, under Jejak karbon: X SLOT (fondasi), owner agen B; agen A renders it as it is. The mosaic is
  * made of the same photos, so it is the lower part of this card (`mosaic`), with a link of its own (owner, 26 Dec 2026). The card also
- * starts sending photos still queued on this phone (U03): the app was opened.
+ * starts sending photos still queued on this phone (U03): the app was opened. It streams like Jejak karbon's card: Beranda shows at
+ * once with the card's frame, and its photos follow, so the cards above never wait for them.
  */
-export async function BerandaMomen({ context, now, mosaic }: { context: MainWamContext; now: Date; /** BerandaMozaik while its module is on. */ mosaic?: ReactNode }) {
+export function BerandaMomen(props: MomenProps) {
+  return <Suspense fallback={<MomenCard photos={[]} sub={<Skeleton width="60%" />} runner={false} mosaic={props.mosaic ? <MozaikPartSkeleton /> : null} />}><Momen {...props} /></Suspense>;
+}
+
+type MomenProps = { context: MainWamContext; now: Date; /** BerandaMozaik while its module is on. */ mosaic?: ReactNode };
+async function Momen({ context, now, mosaic }: MomenProps) {
   const lang = await readLang();
   const news = await newForMe(context).catch(() => ({ unseen: 0, total: 0, latest: [], migrated: false }));
   // "Sari mengunggah di Aula Utama · 2 mnt lalu": the newest photo of someone else, with the name Momen itself shows on it. Never the person's own.
@@ -30,7 +37,7 @@ export async function BerandaMomen({ context, now, mosaic }: { context: MainWamC
 }
 
 /** The card itself (also for previews): the photos are never darkened or written on (owner, 25 Dec 2026). */
-export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true, mosaic }: { photos: (string | null)[]; sub: string; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the "12 baru" at the top right. */ unseen?: number; runner?: boolean; /** The mosaic part (MozaikPart), under the button. */ mosaic?: ReactNode }) {
+export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true, mosaic }: { photos: (string | null)[]; sub: ReactNode; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the "12 baru" at the top right. */ unseen?: number; runner?: boolean; /** The mosaic part (MozaikPart), under the button. */ mosaic?: ReactNode }) {
   const three = [0, 1, 2].map(index => photos[index] ?? null);
   return <Card as="article" className={css.tile}>
     {runner && <MomenQueueRunner />}

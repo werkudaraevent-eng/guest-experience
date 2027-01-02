@@ -95,7 +95,7 @@ vi.mock("../read", () => ({
   sessionById: async (id: string) => (id === "00000000-0000-4000-8000-0000000000aa" ? { id, title: "Pemaparan departemen" } : null),
 }));
 vi.mock("../notes", () => ({ trySendMainWamNote: vi.fn(async () => 1) }));
-vi.mock("../people", () => ({ mainWamPeople: async () => new Map([["sari", { id: "sari", name: "Sari", photo: null }], ["11111111-1111-4111-8111-111111111111", { id: "11111111-1111-4111-8111-111111111111", name: "Rani", photo: "/foto/rani" }]]) }));
+vi.mock("../people", () => ({ shownNames: async () => new Map([["sari", "Sari"], ["11111111-1111-4111-8111-111111111111", "Rani"]]), mainWamPeople: async () => new Map([["sari", { id: "sari", name: "Sari", photo: null }], ["11111111-1111-4111-8111-111111111111", { id: "11111111-1111-4111-8111-111111111111", name: "Rani", photo: "/foto/rani" }]]) }));
 vi.mock("next/server", () => ({ after: (work: () => unknown) => { void work(); } }));
 // Mission detection runs after the answer (misi/deteksi.ts); here only that it is asked for, with what the phone sent, and never fails the photo.
 const detection = vi.hoisted(() => ({ calls: [] as { photo: { id: string; visibleAt: string }; input: unknown }[], fails: false }));
@@ -630,6 +630,9 @@ describe("the stack holds only photos not seen yet (Momen, tumpukan)", () => {
     expect(rpcCalls.find(call => call.name === "mw_photo_unseen_count")?.args).toMatchObject({ p_viewer: viewer });
     expect(home.unseen).toBe(7);
     expect(home.latest.map(item => item.id)).toEqual([NEW]);
+    // Only what the card draws: no caption, comments, tags or reactions come along.
+    expect(Object.keys(home.latest[0]).sort()).toEqual(["id", "mine", "owner", "seen", "sessionId", "src", "visibleAt"]);
+    expect(home.latest[0].owner).toEqual({ name: "Sari" });
   });
 
   it("with only the person's own unseen photo there is nothing new on Beranda", async () => {
