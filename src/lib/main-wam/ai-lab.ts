@@ -72,6 +72,10 @@ export function labPhase({ open, close }: LabHours, now: number): LabPhase {
 export const labOpenNow = ({ close }: LabHours, now: Date): LabHours => ({ open: now.toISOString(), close: close !== null && Date.parse(close) > now.getTime() ? close : null });
 export const labCloseNow = ({ open }: LabHours, now: Date): LabHours => ({ open: Date.parse(open) < now.getTime() ? open : new Date(now.getTime() - 1000).toISOString(), close: now.toISOString() });
 
+/** The one button, in Admin and on the phone of who runs the event. */
+export const labSwitchSchema = z.object({ now: z.enum(["buka", "tutup"]) });
+export type LabSwitch = z.infer<typeof labSwitchSchema>["now"];
+
 /* ── What the screens get ─────────────────────────────────────────────────────────────────────── */
 
 /** For a member; `mine` null: only the description (CoE, or no kelompok). `phase` is the server's clock, not the phone's. */
@@ -79,6 +83,12 @@ export type LabView = { hours: LabHours; phase: LabPhase; storage: boolean; mine
 export type LabTicket = { key: string; uploadUrl: string; token: string };
 /** For Admin. */
 export type LabBoard = { hours: LabHours; phase: LabPhase; storage: boolean; groups: { id: string; number: number; name: string; files: LabFile[] }[] };
+
+/** For who runs the event (Lapangan and Monitoring). `hidden`: the spill is still closed, so no participant sees AI Lab. `vote`: the jury's, null when there is none. */
+export type LabControl = { /** The server's clock. */ now: string; board: LabBoard; hidden: boolean; vote: { id: string; title: string; status: "menunggu" | "dibuka" | "selesai"; voters: number } | null };
+
+/** How many kelompok handed something in. */
+export const labSent = ({ groups }: Pick<LabBoard, "groups">): number => groups.filter(group => group.files.length > 0).length;
 
 /** The session whose Detail sesi opens it, by its names so far. */
 export const isLabSession = (title: string): boolean => /\bai lab\b|\bworkshop\b|\bgelar karya\b/i.test(title);

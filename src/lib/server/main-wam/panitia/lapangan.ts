@@ -1,13 +1,14 @@
 import "server-only";
 import { fieldViewOf } from "@/lib/main-wam/access";
 import {
-  bingoItem, fieldRecaps, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, voteItem, wahanaItem,
+  bingoItem, fieldRecaps, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, labItem, voteItem, wahanaItem,
   type FieldBoard, type FieldItem,
 } from "@/lib/main-wam/lapangan";
 import type { BingoLayar, WahanaLayar } from "@/lib/main-wam/layar";
 import { activeTurn } from "@/lib/main-wam/karaoke";
 import { REVIEW_STATUSES } from "@/lib/main-wam/misi/verify";
 import type { MwSession } from "@/lib/main-wam/types";
+import { labBoard } from "../ai-lab";
 import { bingoHours, wahanaHours } from "../bingo-jam";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
@@ -16,6 +17,7 @@ import { karaokeControlView } from "../karaoke";
 import { layarView } from "../layar";
 import { shownSessions } from "../read";
 import { recapsWaiting } from "../rekap";
+import { spillNow } from "../spill";
 import { voteBoard } from "../vote";
 import { db } from "./common";
 import { freeWaiting } from "../foto-bebas";
@@ -41,13 +43,14 @@ async function readCore(now: Date): Promise<Core> {
   const read = async <T>(name: string, promise: Promise<T>): Promise<T | null> => {
     try { return await promise; } catch { missing.push(name); return null; }
   };
-  const [rundown, gts, vote, karaoke, bingo, wahana, jatimPark, free, bns, recaps] = await Promise.all([
+  const [rundown, gts, vote, karaoke, bingo, wahana, jatimPark, free, bns, recaps, lab] = await Promise.all([
     read("Rundown", shownSessions()), read("Games on Board", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
     read("BNS Bingo Thriller", layarView("night-bingo", now) as Promise<BingoLayar>), read("Jatim Park Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), wahanaHours(now.getTime()),
     read("Foto wahana di luar daftar", freeWaiting()),
     // The live view is shared for a few seconds; the button's answer has to show at once.
     bingoHours(now.getTime()),
     read("Rekap game", recapsWaiting(now.getTime())),
+    read("AI Lab", Promise.all([labBoard(now), spillNow()])),
   ]);
   const sessions: MwSession[] = rundown?.data ?? [];
   const on = (game: FieldItem["game"]) => gameIsOn(sessions, game, now);
@@ -55,6 +58,7 @@ async function readCore(now: Date): Promise<Core> {
     ...(gts ? gtsItems(gts, on("guess-the-spot")) : []),
     ...(karaoke ? [karaokeItem(karaoke, on("karaoke"))] : []),
     ...(vote ? [voteItem(vote, on("vote"))] : []),
+    ...(lab ? [labItem(lab[0], !!lab[1], on("ai-lab"), now)] : []),
     ...(bingo ? [bingoItem({ ...bingo, ...(bingo.sample ? {} : bns) }, now)] : []),
     ...(wahana ? [wahanaItem(wahana, jatimPark, now)] : []),
   ];
