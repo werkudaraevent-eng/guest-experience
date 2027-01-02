@@ -182,6 +182,16 @@ describe("Saya's loaders", () => {
     expect((await loadTravel(context(sampleViewers.peserta, { moduleConfig }))).seatMaps[trainOut.id].mate).toEqual({ name: "Fotografer 1", department: "" });
   });
 
+  it("Perjalanan: the map names the seat on my own ticket, and nobody else's", async () => {
+    const [trainOut] = sampleTrips.filter(trip => trip.kind === "kereta");
+    const other = samplePeopleList().find(person => person.name === "Sari")!;
+    const moduleConfig = { ...sampleSettings().moduleConfig, kursiTiket: { [trainOut.id]: { [sampleViewers.peserta.id]: "Gerbong 3 · Kursi 9D", [other.id]: "Gerbong 3 · Kursi 7C" } } };
+    const { seatMaps } = await loadTravel(context(sampleViewers.peserta, { moduleConfig }));
+    expect(seatMaps[trainOut.id].ticket).toEqual({ coach: "3", code: "9D" });
+    expect(JSON.stringify(seatMaps)).not.toContain(other.id);
+    expect(seatMaps[sampleTrips.filter(trip => trip.kind === "kereta")[1].id].ticket).toBeNull();
+  });
+
   it("Perjalanan: a Persiapan agenda is left out with module Ceklis off (as in Beranda and Agenda)", async () => {
     const prep = { ...sampleSession("kumpul"), startsAt: "2027-01-02T05:30:00+07:00", endsAt: null };
     const moved = { id: "log1", sessionId: prep.id, changes: [{ field: "startsAt" as const, from: "2027-01-02T05:45:00+07:00", to: prep.startsAt }], notified: false, recipients: 0, changedBy: null, changedAt: "2027-01-01T10:00:00+07:00" };

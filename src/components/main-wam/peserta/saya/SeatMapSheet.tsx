@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ticket } from "lucide-react";
 import { openingCoach, type SeatCell, type SeatMap } from "@/lib/main-wam/peserta/seat-map";
 import { useT } from "@/components/main-wam/i18n";
 import { ChipRow, cx, FilterChip, Segmented, Sheet, SrOnly } from "@/components/main-wam/ui";
@@ -13,6 +14,7 @@ import css from "./seat-map.module.css";
  * it is (27 Dec 2026, "harus ada indikator milik orang lain dan kosong"): Kamu, Teman sebangku,
  * Rombongan WAM, Kosong, Penumpang lain; a place without a seat stays blank. Tapping one of ours shows
  * the name and department, nothing more.
+ * Whose seat was changed after the tickets: a small note under Kursimu with the number on their ticket (2 Jan 2027).
  * Seats whose text cannot be read are listed under the map.
  */
 export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitle?: string; onClose: () => void }) {
@@ -35,6 +37,10 @@ export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitl
             <p className={css.mineMate}>{map.mate ? t("peserta.travel.seatmate", { name: map.mate.name || t("peserta.travel.takenSeat") }) : t(map.single ? "peserta.travel.singleSeat" : "peserta.travel.noSeatmate")}</p>
           </>
           : <p className={css.mineMate}>{t("peserta.travel.noMySeat")}</p>}
+        {map.ticket && <p className={css.ticketSeat}>
+          <Ticket aria-hidden />
+          <span>{t("peserta.travel.ticketSeat", { coach: map.ticket.coach, seat: map.ticket.code })}</span>
+        </p>}
       </div>
 
       {map.coaches.length > 1 && (map.coaches.length <= 4

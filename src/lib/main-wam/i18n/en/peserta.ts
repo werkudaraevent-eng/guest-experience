@@ -336,6 +336,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.travel.noMySeat": "Your seat is not on the map yet.",
   "peserta.travel.seatmate": "Seatmate: {name}",
   "peserta.travel.noSeatmate": "The seat next to you is empty.",
+  "peserta.travel.ticketSeat": "Your ticket says Coach {coach} · Seat {seat}. The team has changed your seat, so please sit where this map shows.",
   "peserta.travel.singleSeat": "Yours is a single seat, with no seat next to it.",
   "peserta.travel.oursRows": "{count} WAM group seats in rows {from} to {to}",
   "peserta.travel.oursRow": "{count} WAM group seats in row {from}",
