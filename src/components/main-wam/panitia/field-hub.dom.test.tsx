@@ -22,12 +22,13 @@ beforeEach(() => { request.mockReset(); request.mockResolvedValue({ data: board,
 afterEach(cleanup);
 
 describe("Lapangan", () => {
-  it("leads with the open game, then one menu that counts what waits; no tool of the panitia", () => {
+  it("leads with the open game, then the activities in the order of the Agenda and the other tools under them; no tool of the panitia", () => {
     draw({ initial: { ...board, items: board.items.map(item => ({ ...item, opener: undefined })) } });
     const headings = screen.getAllByRole("heading", { level: 2 }).map(node => node.textContent);
-    expect(headings).toEqual(["Sekarang", "Menu"]);
-    const menu = within(screen.getByRole("navigation", { name: "Menu" })).getAllByRole("link").map(link => link.textContent);
-    expect(menu).toEqual(["Games on Board", "Vote", "Karaoke", "AI Lab", "BNS Bingo", "Time Bank Race", "2Foto misi, 2 menunggu", "Gelanggang Nusantara", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
+    expect(headings).toEqual(["Sekarang", "Menu", "Lainnya"]);
+    const tiles = (name: string) => within(screen.getByRole("navigation", { name })).getAllByRole("link").map(link => link.textContent);
+    expect(tiles("Menu")).toEqual(["Games on Board", "Karaoke", "AI Lab", "BNS Bingo", "Gelanggang Nusantara", "Time Bank Race"]);
+    expect(tiles("Lainnya")).toEqual(["Vote", "2Foto misi, 2 menunggu", "Unggah ke Galeri", "3Moderasi, 3 menunggu"]);
     expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 menunggu$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
     expect(screen.getByRole("link", { name: /^Games on Board: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
     for (const name of ["Klasemen", "Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();

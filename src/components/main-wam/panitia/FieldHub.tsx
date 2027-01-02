@@ -16,16 +16,20 @@ import { useServerState } from "./api";
 import { RankingSwitch } from "./RankingSwitch";
 import css from "./field.module.css";
 
-/** Every control, one tap away. The count is what waits for a person there. */
-const MENU: { key: string; label: string; icon: IconProp; href: string; review?: FieldReview["key"] }[] = [
+type MenuTile = { key: string; label: string; icon: IconProp; href: string; review?: FieldReview["key"] };
+/** Every control, one tap away, in the order of the Agenda (owner, 2 Jan 2027). The count is what waits for a person there. */
+const MENU: MenuTile[] = [
   { key: "gts", label: "Games on Board", icon: <Compass />, href: mainWamPath.gameControl("gts") },
-  { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
   { key: "karaoke", label: "Karaoke", icon: <Mic />, href: mainWamPath.gameControl("karaoke") },
   { key: "ai-lab", label: "AI Lab", icon: <FileUp />, href: mainWamPath.gameControl("ai-lab") },
   { key: "bingo", label: "BNS Bingo", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
-  { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
-  { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
   { key: "olympics", label: EVENT_NAME, icon: <Medal />, href: mainWamPath.gameControl("olympics") },
+  { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
+];
+/** Used all through the event, without an hour of their own in the Agenda. */
+const OTHER_MENU: MenuTile[] = [
+  { key: "vote", label: "Vote", icon: <Vote />, href: mainWamPath.gameControl("vote") },
+  { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
   { key: "galeri", label: "Unggah ke Galeri", icon: <ImageUp />, href: mainWamPath.teamGallery },
   { key: "moderasi", label: "Moderasi", icon: <Flag />, href: mainWamPath.moderation(), review: "momen" },
 ];
@@ -148,13 +152,14 @@ export function FieldHub({ view, initial, missions = true, attendance = false, s
         {!front.length && <p className={css.quiet}>Belum ada game yang berjalan.</p>}
       </section>
 
-      <section className={css.section} aria-labelledby="mw-menu">
-        <SectionHeader title={<span id="mw-menu">Menu</span>} />
-        <ShortcutGrid label="Menu" className={css.menu}>
-          {MENU.filter(tile => missions || tile.key !== "misi").map(tile =>
-            <ShortcutTile key={tile.key} icon={tile.icon} label={tile.label} href={tile.href} badge={tile.review && waiting(tile.review)} />)}
-        </ShortcutGrid>
-      </section>
+      {[{ id: "mw-menu", title: "Menu", tiles: MENU }, { id: "mw-lainnya", title: "Lainnya", tiles: OTHER_MENU }].map(({ id, title, tiles }) =>
+        <section key={id} className={css.section} aria-labelledby={id}>
+          <SectionHeader title={<span id={id}>{title}</span>} />
+          <ShortcutGrid label={title} className={css.menu}>
+            {tiles.filter(tile => missions || tile.key !== "misi").map(tile =>
+              <ShortcutTile key={tile.key} icon={tile.icon} label={tile.label} href={tile.href} badge={tile.review && waiting(tile.review)} />)}
+          </ShortcutGrid>
+        </section>)}
 
       {monitoring && <section className={css.section} aria-labelledby="mw-khusus">
         <SectionHeader title={<span id="mw-khusus">Khusus panitia</span>} />
