@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleGtsControlView, type GtsControlSession, type GtsControlView } from "./gts";
 import { sampleKaraokeView, type KaraokeView } from "./karaoke";
-import { bingoItem, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, voteInFront, voteItem, wahanaItem, type FieldItem } from "./lapangan";
+import { bingoItem, fieldReviews, fieldSessions, gameIsOn, gtsItems, karaokeItem, labItem, voteInFront, voteItem, wahanaItem, type FieldItem } from "./lapangan";
 import type { BingoLayar, WahanaLayar } from "./layar";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 
@@ -154,6 +154,18 @@ describe("Night Bingo, Wahana and what waits", () => {
     expect(wahanaItem(wahana, hours, at("10:00")).status).toBe("Berjalan sampai jam 12.30. 3 foto disetujui, 4 orang sedang naik.");
     expect(wahanaItem(wahana, null, at("10:00"))).toMatchObject({ state: "belum", front: false, status: "Jamnya belum ada di rundown." });
     expect(wahanaItem(wahana, hours, at("13:00")).state).toBe("selesai");
+  });
+
+  it("AI Lab stands in front while uploads are open and during its session, and says while the spill is closed", () => {
+    const group = (number: number, files: number) => ({ id: `g${number}`, number, name: `Contoh ${number}`, files: Array.from({ length: files }, (_, n) => ({ id: `f${n}`, name: "a", size: 1, by: "Contoh", at: hours.startsAt })) });
+    const lab = { storage: true, hours: { open: hours.startsAt, close: hours.endsAt }, groups: [group(1, 2), group(2, 0)] };
+    expect(labItem({ ...lab, phase: "buka" }, false, false, at("10:00"))).toMatchObject({ state: "terbuka", front: true, status: "Unggahan dibuka sampai 12.30.", joined: [{ done: 1, total: 2 }], actions: [{ label: "Tutup unggahan" }] });
+    expect(labItem({ ...lab, phase: "buka" }, true, false, at("10:00")).status).toContain("Peserta belum melihatnya");
+    expect(labItem({ ...lab, phase: "belum" }, false, false, at("08:00"))).toMatchObject({ state: "belum", front: false, joined: [], actions: [] });
+    expect(labItem({ ...lab, phase: "tutup" }, false, true, at("13:00"))).toMatchObject({ state: "selesai", front: true, actions: [], link: "Lihat file" });
+    const session = { id: "s", title: "AI Lab", description: "", place: "", status: "terbit" as const, startsAt: hours.startsAt, endsAt: hours.endsAt };
+    expect(gameIsOn([session], "ai-lab", at("10:00"))).toBe(true);
+    expect(gameIsOn([session], "vote", at("10:00"))).toBe(false);
   });
 
   it("lists only the queues that have something in them", () => {

@@ -20,6 +20,8 @@ vi.mock("./common", () => ({ db: () => ({ from: (table: string) => ({
   }),
   upsert: async (row: Row) => { if (!state.error) state.saved.push(row); return { error: state.error }; },
 }) }) }));
+vi.mock("../ai-lab", () => ({ labBoard: async () => ({ hours: { open: "2027-01-06T02:30:00.000Z", close: "2027-01-06T07:00:00.000Z" }, phase: "buka", storage: true, groups: [] }) }));
+vi.mock("../spill", () => ({ spillNow: async () => undefined }));
 vi.mock("../rekap", () => ({ recapsWaiting: async () => state.recaps }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map([["p-dimas", { name: "Dimas" }]]) }));
 vi.mock("../read", () => ({ shownSessions: async () => { state.reads += 1; return { data: [], migrated: true }; } }));
@@ -70,7 +72,7 @@ describe("the board", () => {
     state.voteFails = true;
     const board = await fieldBoard(context([]), NOW);
     expect(board.missing).toEqual(["Vote"]);
-    expect(board.items.map(item => item.game)).toEqual(["guess-the-spot", "karaoke", "night-bingo", "wahana"]);
+    expect(board.items.map(item => item.game)).toEqual(["guess-the-spot", "karaoke", "ai-lab", "night-bingo", "wahana"]);
   });
 
   it("keeps saying which recap waits to be announced", async () => {

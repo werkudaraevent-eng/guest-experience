@@ -12,7 +12,7 @@ const PAGE = "src/app/wam/acara/(app)/kelola/";
 const FIELD = [
   "gts/route.ts", "vote/route.ts", "karaoke/route.ts", "wahana/route.ts", "bingo/route.ts", "bingo/[id]/route.ts", "bingo/[id]/foto/route.ts", "foto-bebas/[tempat]/route.ts",
   "misi/route.ts", "misi/[id]/route.ts", "misi/[id]/foto/route.ts", "moderasi/route.ts", "moderasi/[id]/route.ts", "moderasi/komentar/[id]/route.ts", "lapangan/route.ts", "olympics/route.ts", "olympics/pool/route.ts", "olympics/skor/route.ts",
-  "galeri/route.ts", "galeri/unggah/route.ts", "galeri/simpan/route.ts", "galeri/foto/[id]/route.ts", "galeri/page.tsx",
+  "galeri/route.ts", "galeri/unggah/route.ts", "galeri/simpan/route.ts", "galeri/foto/[id]/route.ts", "galeri/page.tsx", "ai-lab/route.ts", "ai-lab/berkas/route.ts", "game/ai-lab/page.tsx",
   "page.tsx", "moderasi/page.tsx", "game/gts/page.tsx", "game/vote/page.tsx", "game/karaoke/page.tsx", "game/wahana/page.tsx", "game/bingo/page.tsx", "game/misi/page.tsx", "game/olympics/page.tsx", "game/olympics/[cabang]/page.tsx",
   "game/[game]/hasil/page.tsx", "game/olympics/hasil/page.tsx", "rekap/[game]/route.ts",
 ];
