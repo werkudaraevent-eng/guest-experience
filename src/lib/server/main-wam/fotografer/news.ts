@@ -6,7 +6,7 @@ import { fileAddress, storageReady } from "./storage";
 import { albumsOf, latestPhotoRows } from "./store";
 
 /*
- * "24 foto baru dari fotografer" on Momen (owner, 2 Jan 2027). The newest photos are one answer for everyone, read at most every
+ * "24 foto baru dari fotografer" in the Momen card on Beranda (owner, 2 Jan 2027). The newest photos are one answer for everyone, read at most every
  * 15 seconds; what is new to a person is counted against the mark their phone keeps (lib/main-wam/fotografer/seen.ts). Only what the
  * Fotografer tab shows: nothing of the team's, no hidden photo or album.
  */

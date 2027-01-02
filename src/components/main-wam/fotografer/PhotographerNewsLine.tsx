@@ -9,7 +9,7 @@ import type { PhotographerNews } from "@/lib/main-wam/fotografer/types";
 import { mainWamPath } from "@/lib/routes";
 import css from "./photographer-news.module.css";
 
-/** The mark of this visit: a Momen screen kept from before the tab was opened (KeepScreen) leaves its line out at once. */
+/** The mark of this visit: a Beranda kept from before the tab was opened (KeepScreen) leaves its line out at once. */
 let seenAt = 0;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -27,7 +27,7 @@ export function markPhotographerSeen(readAt: string): void {
 /** Tests only. */
 export const forgetPhotographerSeen = () => { seenAt = 0; };
 
-/** At the top of Momen: how many photos the photographers added since this phone last looked, and the way straight to them. */
+/** In the Momen card on Beranda: how many photos the photographers added since this phone last looked, and the way straight to them. */
 export function PhotographerNewsLine({ news }: { news: PhotographerNews | null }) {
   const t = useT();
   const mark = useSyncExternalStore(subscribe, () => seenAt, () => 0);

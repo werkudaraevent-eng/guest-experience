@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Check, ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
 import { Banner, Button, ConfirmDialog, EmptyState, Pill, ProgressBar, Sheet, Skeleton, ToastProvider, useToast } from "@/components/main-wam/ui";
 import { AUTO_ALBUM, clockOf } from "@/lib/main-wam/fotografer/album";
 import type { AlbumChoice, PhotographerPhotoItem } from "@/lib/main-wam/fotografer/types";
 import { clientIdOf } from "@/lib/main-wam/fotografer/client-id";
-import { MAX_SOURCE_BYTES } from "@/lib/main-wam/fotografer/limits";
+import { MAX_SOURCE_BYTES, PHOTOS_PER_UPLOAD } from "@/lib/main-wam/fotografer/limits";
 import { shortDate } from "@/lib/main-wam/i18n";
 import { wibDate } from "@/lib/main-wam/rundown";
 import { photographerPortalApi } from "@/lib/routes";
@@ -23,7 +23,7 @@ import css from "./portal.module.css";
  * account, no app frame. One page with one thing to do (owner, 28 Dec 2026: "buat jadi 1 saja agar fotografer menunya simple dan
  * mereka tidak lupa"): pick photos (or drop them, folders too). No album to choose: the server files each photo under the day it
  * was taken. Watch them go three at a time, retry what failed, and see (and delete) what was sent, by day. Photos show in the
- * app's Galeri at once. Phone and desktop, Indonesian only (the page that serves it says so). The kit's tokens and components, like the rest of Main WAM.
+ * app's Galeri at once. On a laptop the upload stands beside the photos and the whole page takes a drop (owner, 2 Jan 2027). Phone and desktop, Indonesian only (the page that serves it says so). The kit's tokens and components, like the rest of Main WAM.
  */
 
 /** Previews: no requests; `items` are shown as the queue, `photos` as the grid, `fake` runs a pretend upload. */
@@ -69,10 +69,10 @@ function fakeDeps(say: EngineDeps["say"]): EngineDeps {
 type Entry = { isFile: boolean; isDirectory: boolean; file?: (done: (file: File) => void, fail: () => void) => void; createReader?: () => { readEntries: (done: (entries: Entry[]) => void, fail: () => void) => void } };
 
 /** Everything a drop holds: files, and the files inside folders (one level at a time, as the browser hands them out). */
-async function filesOfDrop(event: DragEvent): Promise<File[]> {
-  const items = Array.from(event.dataTransfer.items ?? []);
+async function filesOfDrop(data: DataTransfer): Promise<File[]> {
+  const items = Array.from(data.items ?? []);
   const entries = items.map(item => (item as DataTransferItem & { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.() ?? null);
-  if (!entries.length || entries.every(entry => !entry)) return Array.from(event.dataTransfer.files);
+  if (!entries.length || entries.every(entry => !entry)) return Array.from(data.files);
   const out: File[] = [];
   const walk = async (entry: Entry, depth: number): Promise<void> => {
     if (entry.isFile && entry.file) out.push(await new Promise<File>((resolve, reject) => entry.file!(resolve, reject)));
@@ -172,6 +172,8 @@ function PortalBody({ link, state, demo }: PortalProps) {
   }, [demoItems, live]);
 
   const [over, setOver] = useState(false);
+  /** New photos of the last pick that were over the limit: they wait for the next one. */
+  const [left, setLeft] = useState(0);
   const files = useRef<HTMLInputElement>(null);
 
   /* The photographer's own photos. */
@@ -229,14 +231,29 @@ function PortalBody({ link, state, demo }: PortalProps) {
     const photos = list.filter(isPhotoFile);
     if (!photos.length) { toast.show({ text: t("fotografer.pick.none"), tone: "error" }); return; }
     if (!uploader) return;
-    const result = await uploader.add(photos, AUTO_ALBUM);
+    const result = await uploader.add(photos, AUTO_ALBUM, PHOTOS_PER_UPLOAD);
+    setLeft(result.left);
+    // The queue itself says what stayed out, for as long as it matters.
+    if (result.left) return;
     const text = result.skipped || result.duplicates
       ? t("fotografer.pick.added", { added: result.added, skipped: result.skipped + result.duplicates })
       : t("fotografer.pick.addedAll", { added: result.added });
     toast.show({ text, tone: "info" });
   }
   const pickFrom = (input: HTMLInputElement | null) => async () => { const list = Array.from(input?.files ?? []); if (input) input.value = ""; await take(list); };
-  async function onDrop(event: DragEvent) { event.preventDefault(); setOver(false); await take(await filesOfDrop(event)); }
+
+  // The whole page takes a drop: beside the box the browser would open the photo and leave the page.
+  const ready = state.storageReady && !snapshot.invalid;
+  const onDrop = useEffectEvent(async (data: DataTransfer) => { setOver(false); if (ready) await take(await filesOfDrop(data)); });
+  const onOver = useEffectEvent(() => setOver(ready));
+  useEffect(() => {
+    const holdsFiles = (event: DragEvent) => !!event.dataTransfer && Array.from(event.dataTransfer.types).includes("Files");
+    const over = (event: DragEvent) => { if (holdsFiles(event)) { event.preventDefault(); onOver(); } };
+    const drop = (event: DragEvent) => { if (holdsFiles(event)) { event.preventDefault(); void onDrop(event.dataTransfer!); } };
+    const leave = (event: DragEvent) => { if (!event.relatedTarget) setOver(false); };
+    window.addEventListener("dragover", over); window.addEventListener("drop", drop); window.addEventListener("dragleave", leave);
+    return () => { window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); window.removeEventListener("dragleave", leave); };
+  }, []);
 
   // Leaving while photos are still going out would lose them: say so.
   const active = snapshot.active;
@@ -270,12 +287,11 @@ function PortalBody({ link, state, demo }: PortalProps) {
     {!state.storageReady && <Banner tone="warning" title={t("fotografer.storageOff.title")}>{t("fotografer.storageOff.body")}</Banner>}
     {snapshot.invalid && <Banner tone="error" title={t("fotografer.invalidNow.title")}>{t("fotografer.invalidNow.body")}</Banner>}
 
-    <section className={css.drop} aria-label={t("fotografer.upload.heading")} data-over={over ? "true" : "false"}
-      onDragOver={event => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={event => void onDrop(event)}>
-      <Button block icon={ImagePlus} disabled={!state.storageReady || snapshot.invalid} onClick={() => files.current?.click()}>{t("fotografer.pick.photos")}</Button>
-      <p className={css.dropNote}>{t("fotografer.drop.size", { mb: MAX_SOURCE_BYTES / 1024 / 1024 })}</p>
-      <p className={css.dropNote}>{t("fotografer.drop.note")}</p>
+    <div className={css.side}>
+    <section className={css.drop} aria-label={t("fotografer.upload.heading")} data-over={over ? "true" : "false"}>
       <p className={css.dragNote}>{t("fotografer.drop.title")}</p>
+      <Button block icon={ImagePlus} disabled={!ready} onClick={() => files.current?.click()}>{t("fotografer.pick.photos")}</Button>
+      <p className={css.dropNote}>{t("fotografer.drop.size", { n: PHOTOS_PER_UPLOAD, mb: MAX_SOURCE_BYTES / 1024 / 1024 })}</p>
       <input ref={files} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple hidden onChange={() => void pickFrom(files.current)()} data-testid="pick-files" />
     </section>
 
@@ -286,6 +302,7 @@ function PortalBody({ link, state, demo }: PortalProps) {
       </div>
       <ProgressBar value={finished} max={Math.max(1, total)} label={t("fotografer.q.progress")} valueText={t("fotografer.q.of", { done: finished, total })} thin />
       <p className={css.fine}>{t("fotografer.q.summary", { done: counts.selesai, skipped: counts.dilewati, failed: counts.gagal, left: snapshot.active })}</p>
+      {left > 0 && <Banner tone="warning" title={t("fotografer.left.title", { n: left })}>{t("fotografer.left.body", { max: PHOTOS_PER_UPLOAD })}</Banner>}
       {(counts.gagal > 0 || (finished > 0 && !snapshot.active)) && <div className={css.qbuttons}>
         {counts.gagal > 0 && <Button variant="tonal" size="m" icon={RotateCcw} onClick={() => uploader?.retry()}>{t("fotografer.q.retryAll", { n: counts.gagal })}</Button>}
         {finished > 0 && !snapshot.active && <Button variant="text" size="m" onClick={() => uploader?.clearFinished()}>{t("fotografer.q.clear")}</Button>}
@@ -295,8 +312,9 @@ function PortalBody({ link, state, demo }: PortalProps) {
       </ul>}
       {hidden > 0 && <p className={css.fine}>{t("fotografer.q.more", { n: hidden })}</p>}
     </section>}
+    </div>
 
-    <section className={css.card} aria-labelledby="fg-own">
+    <section className={`${css.card} ${css.own}`} aria-labelledby="fg-own">
       <div className={css.row}>
         <h2 id="fg-own" className={css.h2}>{t("fotografer.own.heading")}</h2>
         {own.status === "ok" && <span className={css.count}>{t("fotografer.own.count", { n: ownTotal })}</span>}

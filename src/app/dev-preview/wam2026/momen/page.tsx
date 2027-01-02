@@ -87,7 +87,7 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   /* M01–M04: the stack. */
   const momen = mainWamPath.moments();
   switch (layar) {
-    case "M01": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} peek={{ unseen: 5, ids: [], thumbs: sampleFeedSemua.filter(photo => !photo.seen && !photo.mine).slice(0, 3) }} news={{ count: 24, more: false, thumbs: [demoPicture(3), demoPicture(9), demoPicture(14)], newest: pemaparanNow.toISOString() }} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" />);
+    case "M01": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} peek={{ unseen: 5, ids: [], thumbs: sampleFeedSemua.filter(photo => !photo.seen && !photo.mine).slice(0, 3) }} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" />);
     case "M01-instan-belum": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} peek={{ unseen: 0, thumbs: [], ids: [] }} instanHref="/dev-preview/wam2026/momen?layar=M01-instan-kosong" />);
     case "M01-instan-kosong": return at(mainWamPath.instan(), <MomenStack {...stack({ instan: true, items: [], total: 0, anyPhotos: false, startIndex: 0, demo: {} })} />);
     case "M01-posting": return at(mainWamPath.moments({ foto: sampleFeedSemua[2].id }), <MomenStack {...stack({ mode: "galeri", demo: {} })} />);

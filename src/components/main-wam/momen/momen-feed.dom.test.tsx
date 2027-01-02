@@ -2,7 +2,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HEART } from "@/lib/main-wam/momen/reactions";
 import { changedSince } from "@/lib/main-wam/changes";
-import type { PhotographerNews } from "@/lib/main-wam/fotografer/types";
 import type { FeedPhoto, InstanPeek } from "@/lib/main-wam/momen/types";
 import { ToastProvider } from "@/components/main-wam/ui";
 
@@ -31,7 +30,6 @@ vi.mock("./upload/sender", () => ({
 const { timelineSent } = await import("./timelineSent");
 const { openSeenQueue, seenHere } = await import("./seenSender");
 const { MomenFeed, reactorsLine } = await import("./MomenFeed");
-const { forgetPhotographerSeen, markPhotographerSeen } = await import("@/components/main-wam/fotografer/PhotographerNewsLine");
 const { ActionsSlotContext } = await import("@/components/main-wam/shell/ShellSlots");
 
 beforeAll(() => {
@@ -85,7 +83,7 @@ const baseProps = {
   demo: {},
 };
 
-const renderFeed = (props: Partial<typeof baseProps> & { instanHref?: string; peek?: InstanPeek | null; news?: PhotographerNews | null } = {}) => render(<ToastProvider><MomenFeed {...baseProps} {...props} /></ToastProvider>);
+const renderFeed = (props: Partial<typeof baseProps> & { instanHref?: string; peek?: InstanPeek | null } = {}) => render(<ToastProvider><MomenFeed {...baseProps} {...props} /></ToastProvider>);
 
 describe("reactorsLine", () => {
   const words = { and: "dan", others: (n: number) => `${n} lainnya`, count: (n: number) => `${n} reaksi` };
@@ -452,35 +450,5 @@ describe("the Timeline stays current", () => {
     expect(names()).toEqual(["a", "b"]);
     await tell({ type: "sent", item: { clientId: "c-2" }, photoId: "other" });
     expect(names()).toEqual(["a", "b"]);
-  });
-});
-
-describe("the photographers' new photos", () => {
-  const news: PhotographerNews = { count: 24, more: false, thumbs: ["https://x/1.jpg", "https://x/2.jpg"], newest: "2027-01-05T03:00:00.000Z" };
-  beforeEach(() => forgetPhotographerSeen());
-
-  it("says how many above the posts, with a way straight to the Fotografer tab", () => {
-    renderFeed({ news });
-    const line = screen.getByRole("region", { name: "24 foto baru dari fotografer" });
-    expect(within(line).getByRole("link", { name: "Lihat foto dari fotografer" }).getAttribute("href")).toMatch(/\/momen\/galeri\?tab=fotografer$/);
-    expect(line.compareDocumentPosition(screen.getAllByRole("article")[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("says 99+ when there are more, and nothing when there are none", () => {
-    renderFeed({ news: { ...news, count: 99, more: true } });
-    expect(screen.getByText("99+ foto baru dari fotografer")).toBeTruthy();
-    cleanup();
-    renderFeed({ news: null });
-    expect(screen.queryByText(/dari fotografer/)).toBeNull();
-  });
-
-  it("goes as soon as the tab was opened, also from a screen kept from before, and comes back for a later photo", () => {
-    renderFeed({ news });
-    act(() => markPhotographerSeen("2027-01-05T03:00:01.000Z"));
-    expect(screen.queryByText(/dari fotografer/)).toBeNull();
-    expect(document.cookie).toContain(`mw_foto_fotografer=${Date.parse("2027-01-05T03:00:01.000Z")}`);
-    cleanup();
-    renderFeed({ news: { ...news, count: 1, newest: "2027-01-05T04:00:00.000Z" } });
-    expect(screen.getByText("1 foto baru dari fotografer")).toBeTruthy();
   });
 });

@@ -75,6 +75,11 @@ describe("Beranda before the first day", () => {
 });
 
 describe("Beranda during the event", () => {
+  it("closes with Jejak karbon, after Momen and Sekitar hotel (owner, 2 Jan 2027)", () => {
+    render(<LangProvider lang="id"><BerandaScreen data={data({})} serverNow={NOW} since="08.18" live={false} slots={{ ...slots, peta: <section>Peta contoh</section> }} /></LangProvider>);
+    expect(screen.getAllByText(/^(Momen|Peta|Jejak karbon) contoh$/).map(item => item.textContent)).toEqual(["Momen contoh", "Peta contoh", "Jejak karbon contoh"]);
+  });
+
   it("shows the slide, not the countdown card or Persiapan berangkat", () => {
     draw(data({ countdown: null }));
     expect(slide()).toBeTruthy();
