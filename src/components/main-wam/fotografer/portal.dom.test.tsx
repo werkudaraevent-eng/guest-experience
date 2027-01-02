@@ -35,7 +35,8 @@ describe("the page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Unggah foto WAM 2026" })).toBeTruthy();
     expect(screen.getByText("Rina Lensa · Studio Aksara")).toBeTruthy();
     expect(screen.getByText(/langsung tampil di Galeri peserta dan tersusun sendiri menurut tanggalnya/)).toBeTruthy();
-    expect(screen.getByText(/2\.560 px, jadi simpan berkas aslinya/)).toBeTruthy();
+    expect(screen.getByText(/Maksimal 60 MB per foto .*disesuaikan otomatis ke 2\.560 px supaya tetap tajam/)).toBeTruthy();
+    expect(screen.getByText(/berkas asli dari kamera, bukan dari WhatsApp.*Tetap simpan berkas aslinya/)).toBeTruthy();
     expect(screen.getByText(/Jangan dibagikan ke orang lain\. Tautan ini berlaku sampai Jum, 8 Jan\./)).toBeTruthy();
   });
 
@@ -48,11 +49,17 @@ describe("the page", () => {
     expect(main.queryByText(/album/i)).toBeNull();
   });
 
+  it("has no language to choose (owner, 2 Jan 2027); the page serves it in Indonesian", () => {
+    ui({ demo: { photos: [], counts: [] } });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText("EN")).toBeNull();
+  });
+
   it("is English when the language is", () => {
     ui({ demo: { photos: [], counts: [] } }, "en");
     expect(screen.getByRole("heading", { level: 1, name: "Upload WAM 2026 photos" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose photos" })).toBeTruthy();
-    expect(screen.getByText(/keep your originals/)).toBeTruthy();
+    expect(screen.getByText(/Do keep your originals/)).toBeTruthy();
   });
 
   it("warns when storage is not ready, instead of letting uploads fail one by one", () => {

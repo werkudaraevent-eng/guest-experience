@@ -10,7 +10,6 @@
 .label { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .lead { margin: var(--mw-space-8) 0 0; max-width: 60ch; font: var(--mw-type-body-long); color: var(--mw-text-2); }
 .fine { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
-.lang { flex: 0 0 auto; }
 
 .card {
   display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; padding: var(--mw-space-16);

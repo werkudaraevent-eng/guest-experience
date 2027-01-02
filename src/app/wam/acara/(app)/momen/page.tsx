@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MomenFeed } from "@/components/main-wam/momen/MomenFeed";
 import { KeepScreen } from "@/components/main-wam/shell";
+import { parsePhotographerSeen, PHOTOGRAPHER_SEEN_COOKIE } from "@/lib/main-wam/fotografer/seen";
 import { mainWamPath } from "@/lib/routes";
+import { photographerNews } from "@/lib/server/main-wam/fotografer/news";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { instanPeek } from "@/lib/server/main-wam/momen/instan";
 import { stackScreen } from "@/lib/server/main-wam/momen/screens";
@@ -21,6 +24,7 @@ export default async function MomenPage({ searchParams }: { searchParams: Promis
     redirect(mainWamPath.instan({ sesi, foto }));
   }
   const context = await requireMainWamPage(mainWamPath.moments({ sesi }));
-  const [screen, peek] = await Promise.all([stackScreen(context, search, new Date(), { feedMode: "semua" }), instanPeek(context).catch(() => null)]);
-  return <KeepScreen><MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} peek={peek} /></KeepScreen>;
+  const seen = parsePhotographerSeen((await cookies()).get(PHOTOGRAPHER_SEEN_COOKIE)?.value);
+  const [screen, peek, news] = await Promise.all([stackScreen(context, search, new Date(), { feedMode: "semua" }), instanPeek(context).catch(() => null), sesi ? null : photographerNews(seen).catch(() => null)]);
+  return <KeepScreen><MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} peek={peek} news={news} /></KeepScreen>;
 }

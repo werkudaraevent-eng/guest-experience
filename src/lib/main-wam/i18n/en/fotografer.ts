@@ -1,18 +1,26 @@
 import type { idFotografer } from "../id/fotografer";
 
 export const enFotografer: Record<keyof typeof idFotografer, string> = {
-  "fotografer.gal.tab": "Event",
+  "fotografer.gal.tab": "Photographer",
+  "fotografer.gal.tabTeam": "WAM team",
   "fotografer.gal.list": "Choose an album",
   "fotografer.gal.all": "All",
   "fotografer.gal.photosN": "{n, plural, one {# photo} other {# photos}}",
   "fotografer.gal.by": "By {names}",
-  "fotografer.gal.empty": "No event photos yet",
-  "fotografer.gal.emptyBody": "Photos from the event's photographers and the WAM team show up here as soon as they are uploaded.",
+  "fotografer.gal.byTeam": "By the committee and interns",
+  "fotografer.gal.empty": "No photographer photos yet",
+  "fotografer.gal.emptyBody": "Photos from the event's photographers show up here as soon as they are uploaded.",
+  "fotografer.gal.emptyTeam": "No WAM team photos yet",
+  "fotografer.gal.emptyTeamBody": "Photos from the committee and the interns show up here as soon as they are uploaded.",
   "fotografer.gal.waiting": "The event's photos can be viewed once the system is updated.",
   "fotografer.gal.offlineTitle": "Photos did not load",
   "fotografer.gal.offlineBody": "Check your connection, then try again.",
   "fotografer.gal.grid": "Photos in the album {title}",
   "fotografer.gal.gridDay": "Photos of {day}",
+  /* Momen: the line about new photos */
+  "fotografer.news.text": "New from the photographers: {n}",
+  "fotografer.news.open": "View photos from the photographers",
+
   "fotografer.gal.photoAlt": "Photo by {name}, {time}",
 
   "fotografer.album.umum": "General",
@@ -32,7 +40,8 @@ export const enFotografer: Record<keyof typeof idFotografer, string> = {
   "fotografer.invalidNow.body": "Sending has stopped. Ask the WAM committee for a new link.",
   "fotografer.upload.heading": "Upload photos",
   "fotografer.drop.title": "On a laptop you can also drag photos or a folder here.",
-  "fotografer.drop.note": "Hundreds at once are fine. If it stops halfway, pick them again: sent ones are skipped. We keep a 2,560 px copy, so keep your originals.",
+  "fotografer.drop.size": "Up to {mb} MB per photo (JPEG, PNG, WebP, HEIC), hundreds at once are fine. They are resized to 2,560 px for you, so they stay sharp.",
+  "fotografer.drop.note": "Send the original files from the camera, not copies from WhatsApp: a photo that is already small will look blurry. If it stops halfway, pick them again: sent ones are skipped. Do keep your originals.",
   "fotografer.pick.photos": "Choose photos",
   "fotografer.pick.none": "There are no photos in that selection. Choose JPEG, PNG, WebP, or HEIC files.",
   "fotografer.pick.added": "{added} photos queued, {skipped} skipped because they were already sent.",

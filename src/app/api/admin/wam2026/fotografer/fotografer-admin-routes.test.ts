@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TEAM_ID } from "@/lib/main-wam/fotografer/album";
 import { ServiceError } from "@/lib/server/config";
 
 /*
  * Admin WAM 2026 → Fotografer's APIs: every one asks for the admin session first (nothing is read or changed without it), refuses a
- * change that does not come from this site, validates, and only then works. The link comes back only from the two calls that make one.
+ * change that does not come from this site, validates, and only then works. The link comes back from the two calls that make one and from "Salin tautan".
  */
 
 let session: "ok" | 401 | 403 = "ok";
@@ -19,6 +20,8 @@ vi.mock("@/lib/server/main-wam/fotografer/admin", () => ({
   changePhotographer: async (id: string) => { calls.push(`change:${id}`); },
   removePhotographer: async (id: string) => { calls.push(`remove:${id}`); },
   newLinkFor: async (id: string, origin: string, expiresAt?: string | null) => { calls.push(`newlink:${id}:${expiresAt === undefined ? "keep" : expiresAt}`); return { link: "fg_y", address: `${origin}/wam2026/fotografer/fg_y` }; },
+  currentLink: async (id: string, origin: string) => { calls.push(`copy:${id}`); return { link: "fg_z", address: `${origin}/wam2026/fotografer/fg_z` }; },
+  reopenTeam: async () => { calls.push("reopen"); },
   revoke: async (id: string) => { calls.push(`revoke:${id}`); },
   adminPhotos: async (id: string, query: { albumId?: string | null; before?: string | null }) => { calls.push(`photos:${id}:${query.albumId ?? "-"}:${query.before ?? "-"}`); return { items: [], next: null, total: 0, migrated: true }; },
   adminPhotoAddress: async (id: string) => { calls.push(`file:${id}`); return "https://r2.example/p.jpg?sig"; },
@@ -53,11 +56,11 @@ describe("the admin APIs", () => {
       session = code;
       const answers = [
         await list.GET(), await list.POST(send("POST", { name: "Rina" })), await one.PATCH(send("PATCH", { name: "Rina" }), id), await one.DELETE(send("DELETE"), id),
-        await link.POST(send("POST", {}), id), await link.DELETE(send("DELETE"), id), await photos.GET(new Request(`${ORIGIN}/x`), id),
+        await link.GET(new Request(`${ORIGIN}/x`), id), await link.POST(send("POST", {}), id), await link.DELETE(send("DELETE"), id), await photos.GET(new Request(`${ORIGIN}/x`), id),
         await photo.PATCH(send("PATCH", { hidden: true }), photoId), await photo.DELETE(send("DELETE"), photoId), await file.GET(new Request(`${ORIGIN}/x`), photoId),
         await album.PATCH(send("PATCH", { hidden: true }), albumId), await album.DELETE(send("DELETE"), albumId),
       ];
-      expect(answers.map(answer => answer.status)).toEqual(Array(12).fill(code));
+      expect(answers.map(answer => answer.status)).toEqual(Array(13).fill(code));
     }
     expect(calls).toEqual([]);
   });
@@ -95,6 +98,20 @@ describe("the admin APIs", () => {
     expect((await link.POST(send("POST", { expiresAt: "2027-01-09T23:59:00+07:00" }), id)).status).toBe(200);
     expect((await link.DELETE(send("DELETE"), id)).status).toBe(200);
     expect(calls).toEqual([`newlink:${ID}:keep`, `newlink:${ID}:null`, `newlink:${ID}:2027-01-09T23:59:00+07:00`, `revoke:${ID}`]);
+  });
+
+  it("hand the link out again to copy, and keep it out of every cache", async () => {
+    const answer = await link.GET(new Request(`${ORIGIN}/x`), id);
+    expect((await answer.json()).data.address).toBe(`${ORIGIN}/wam2026/fotografer/fg_z`);
+    expect(answer.headers.get("cache-control")).toBe("no-store");
+    expect(calls).toEqual([`copy:${ID}`]);
+  });
+
+  it("stop and open Tim WAM's uploads without ever making a link", async () => {
+    const team = { params: Promise.resolve({ id: TEAM_ID }) };
+    expect((await (await link.DELETE(send("DELETE"), team)).json()).message).toBe("Unggahan Tim WAM dihentikan.");
+    expect(await (await link.POST(send("POST", {}), team)).json()).toMatchObject({ data: null, message: "Unggahan Tim WAM dibuka lagi." });
+    expect(calls).toEqual([`revoke:${TEAM_ID}`, "reopen"]);
   });
 
   it("hide, show and delete a photo and an album, naming who did it", async () => {
