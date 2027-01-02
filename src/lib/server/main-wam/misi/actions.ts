@@ -5,7 +5,7 @@ import { availabilityOf } from "@/lib/main-wam/misi/missions";
 import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow } from "@/lib/main-wam/misi/rows";
 import { isSampleMission } from "@/lib/main-wam/misi/sample";
 import type { PhotoConfirmInput, PhotoStartInput, PositionInput } from "@/lib/main-wam/misi/schema";
-import { canResend, decide, reasonLine, type CheckResult } from "@/lib/main-wam/misi/verify";
+import { canResend, decide, lastTryToPerson, reasonLine, type CheckResult } from "@/lib/main-wam/misi/verify";
 import { MISSIONS_MIGRATION, type MissionKind, type MissionSettings, type MwCompletion, type MwMission } from "@/lib/main-wam/misi/types";
 import { DEMO_WRITE_MESSAGE } from "@/lib/main-wam/demo";
 import { ServiceError } from "../../config";
@@ -38,7 +38,7 @@ const REFUSALS: Record<PositionRefusal, string> = {
   "terlalu-jauh": "Kamu belum berada di area misi.",
 };
 
-export type MissionTarget = { mission: MwMission; settings: MissionSettings; radiusM: number; target: LatLng | null; existing: MwCompletion | null; oldProof: string[] };
+export type MissionTarget = { mission: MwMission; settings: MissionSettings; radiusM: number; target: LatLng | null; existing: MwCompletion | null; oldProof: string[]; /** Sends used so far: mine, or the whole kelompok's for a kelompok mission. */ sent: number };
 
 /** The mission a person may do now: it exists, is active, is of this kind, is open, and is not done or waiting. */
 export async function doableMission(context: MainWamContext, missionId: string, kind: MissionKind, now: Date): Promise<MissionTarget> {
@@ -62,18 +62,24 @@ export async function doableMission(context: MainWamContext, missionId: string, 
   if (existing?.status === "disetujui") throw refuse(409, "Misi ini sudah selesai.");
   if (existing && existing.status !== "ditolak") throw refuse(409, "Kirimanmu sedang ditinjau.");
   if (existing && !canResend("ditolak", existing.attempts, timesOf(effectiveRules(mission, settings.defaultRadiusM)))) throw refuse(409, "Batas kirim misi ini sudah tercapai.");
+  let sent = existing?.attempts ?? 0;
   if (mission.scope === "kelompok" && context.viewer.group) {
     // A kelompok mission is one proof for the kelompok: a groupmate's proof done or waiting stops a second one, and the sends count together.
     const others = await groupmateCompletions(context.viewer.group.id, context.viewer.id, [mission.id]);
     if (others.some(other => other.status === "disetujui")) throw refuse(409, "Kelompokmu sudah menyelesaikan misi ini.");
     if (others.some(other => other.status !== "ditolak")) throw refuse(409, "Kiriman kelompokmu sedang ditinjau.");
-    const sent = (existing?.attempts ?? 0) + others.reduce((sum, other) => sum + (other.attempts ?? 1), 0);
+    sent += others.reduce((sum, other) => sum + (other.attempts ?? 1), 0);
     if (sent > 0 && !canResend("ditolak", sent, timesOf(effectiveRules(mission, settings.defaultRadiusM)))) throw refuse(409, "Batas kirim kelompokmu untuk misi ini sudah tercapai.");
   }
   const target = mission.latitude !== null && mission.longitude !== null ? { latitude: mission.latitude, longitude: mission.longitude } : null;
   // The kept files of an earlier, rejected proof: a new proof replaces them, so they are removed then.
   const oldProof = [row?.proof_key, row?.proof_thumb_key, typeof row?.proof_key === "string" ? row.proof_key.replace(/\.jpg$/, "-ubin.jpg") : null].filter((key): key is string => typeof key === "string" && !!key);
-  return { mission, settings, radiusM: mission.radiusM ?? settings.defaultRadiusM, target, existing, oldProof };
+  return { mission, settings, radiusM: mission.radiusM ?? settings.defaultRadiusM, target, existing, oldProof, sent };
+}
+
+/** The AI's look takes seconds: a groupmate may have finished the same kelompok mission meanwhile, and it counts once (409). */
+export async function stillDoable(context: MainWamContext, found: MissionTarget, now: Date): Promise<void> {
+  if (found.mission.scope === "kelompok" && context.viewer.group) await doableMission(context, found.mission.id, found.mission.kind, now);
 }
 
 const fixOf = (position: PositionInput) => ({ latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy, at: position.at ?? null });
@@ -178,6 +184,7 @@ export async function confirmPhoto(context: MainWamContext, missionId: string, i
   const keys = await keepProof(id);
   try {
     const { status, reasons, result } = await verdictOf(found, rules, check, tags, keys.besar, input, distanceM, now);
+    await stillDoable(context, found, now);
     const completion = await keepCompletion(context, found, {
       source: "foto", ...positionColumns(input.position, distanceM, now), proof_key: keys.besar, proof_thumb_key: keys.kecil,
       attempts: (found.existing?.attempts ?? 0) + 1, check_result: result, review_note: status === "ditolak" ? reasonLine(reasons) : "",
@@ -205,6 +212,7 @@ async function verdictOf(found: MissionTarget, rules: MissionRule[], check: Retu
       lokasi: { latitude: input.position.latitude, longitude: input.position.longitude, accuracyM: Math.round(input.position.accuracy), distanceM },
       tag: tags.map(tag => ({ id: tag.id, name: tag.name, department: tag.department, bod: tag.bod })), waktu: now.toISOString(),
     });
+    verifier.result = lastTryToPerson(verifier.result, found.sent, timesOf(rules));
   }
   const decision = decide({ ruleReasons: check.reasons, verifier: verifier?.result ?? null, review: found.mission.review });
   return { ...decision, result: { checks: check.checks, verifier, decidedAt: now.toISOString() } satisfies CheckResult };

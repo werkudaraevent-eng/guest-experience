@@ -1,6 +1,7 @@
 import "server-only";
 import type { MisiReviewItem } from "@/lib/main-wam/misi/panitia-review";
 import type { ReviewInput } from "@/lib/main-wam/misi/schema";
+import { doubtNote } from "@/lib/main-wam/misi/verify";
 import type { MainWamContext } from "../gate";
 import { allMissions } from "../misi/read";
 import { decideReview, listReviewQueue } from "../misi/review";
@@ -22,6 +23,7 @@ export async function panitiaMisiReview(): Promise<MisiReviewItem[]> {
     id: item.id, scope: scopeOf.get(item.missionId) === "kelompok" ? "kelompok" : "mandiri", title: item.missionTitle, points: item.points,
     person: item.person, group: groupOf.get(item.personId) ?? "", submittedAt: item.submittedAt, hasPhoto: !!item.photo,
     tagged: item.tags.map(tag => tag.name), rules: item.rules.map(rule => rule.text),
+    note: item.verifier?.provider === "manual" ? "" : doubtNote(item.verifier?.result),
   }));
 }
 

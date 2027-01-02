@@ -10,7 +10,7 @@ import type { FromPhoto, MisiView } from "@/lib/main-wam/misi/missions";
 import { mainWamApi } from "@/lib/routes";
 import { AutoSwitch } from "./AutoSwitch";
 import { useNum } from "./MisiParts";
-import { errorText, misiRequest } from "./request";
+import { errorText, MisiError, misiRequest } from "./request";
 import page from "./misi.module.css";
 import css from "./misi-from.module.css";
 
@@ -39,7 +39,11 @@ export function FromPhotos({ view }: { view: MisiView }) {
     finally { setBusy(null); }
   }
   const takeBack = (row: FromPhoto) => run(row, () => misiRequest(misiDetectApi.takeBack(row.missionId), { method: "DELETE" }), () => setGone(current => new Set(current).add(key(row))));
-  const submit = (row: FromPhoto) => run(row, () => misiRequest(misiDetectApi.submit(row.missionId), { method: "POST", json: { photoId: row.photoId } }), () => setSent(current => new Set(current).add(key(row))));
+  const submit = (row: FromPhoto) => run(row, async () => {
+    const answer = await misiRequest<{ status: string }>(misiDetectApi.submit(row.missionId), { method: "POST", json: { photoId: row.photoId } });
+    // Checked and refused at once: say so, and let the list read its real state again.
+    if (answer.data?.status === "ditolak") { router.refresh(); throw new MisiError(answer.message); }
+  }, () => setSent(current => new Set(current).add(key(row))));
   const dismiss = (row: FromPhoto) => run(row, () => misiRequest(misiDetectApi.submit(row.missionId), { method: "DELETE", json: { photoId: row.photoId } }), () => setGone(current => new Set(current).add(key(row))));
 
   async function check() {

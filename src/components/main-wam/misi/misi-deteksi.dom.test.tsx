@@ -104,6 +104,15 @@ describe("Cocok dari fotomu", () => {
     expect(within(section()).getAllByRole("listitem")).toHaveLength(3);
   });
 
+  it("a photo the check refuses at once is said so, not shown as waiting", async () => {
+    request.mockResolvedValue({ data: { status: "ditolak" }, message: "Foto belum memenuhi syarat." });
+    screenOf(page());
+    fireEvent.click(within(within(section()).getAllByRole("listitem")[1]).getByRole("button", { name: "Ajukan" }));
+    await waitFor(() => expect(within(section()).getAllByRole("alert").length).toBeGreaterThan(0));
+    expect(within(section()).getAllByRole("listitem")[1].textContent).not.toContain("Kamu ajukan");
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
   it("Periksa fotoku looks at the photos never looked at and says how many matched", async () => {
     request.mockResolvedValue({ data: { checked: 12, results: [{}, {}] }, message: "" });
     screenOf(page());

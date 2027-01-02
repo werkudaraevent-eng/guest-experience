@@ -24,7 +24,7 @@ vi.mock("@/lib/server/main-wam/wahana", () => ({
   wahanaView: record("wahanaView", { sample: false, rides: [] }),
   claimWahanaSlot: record("claimWahanaSlot", { sample: false, rides: [] }),
   startWahanaPhoto: record("startWahanaPhoto", { key: "k", uploadUrl: "u", token: "t" }),
-  confirmWahanaPhoto: record("confirmWahanaPhoto", { sample: false, rides: [] }),
+  confirmWahanaPhoto: record("confirmWahanaPhoto", { sample: false, rides: [], sent: { status: "ditinjau", note: "" } }),
 }));
 
 const ID = "11111111-1111-4111-8111-111111111111";

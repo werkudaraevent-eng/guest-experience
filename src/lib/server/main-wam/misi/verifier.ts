@@ -1,15 +1,15 @@
 import "server-only";
 import type { MissionRule } from "@/lib/main-wam/misi/rules";
 import type { VerifierResult } from "@/lib/main-wam/misi/verify";
+import { runSuperAdminAiVerifier } from "./ai-verifier";
 
 /*
- * The verifier of a mission photo: the one place an AI will plug in later. It is asked only after the
- * rules the server can check alone (place, tags, hours, tries: rules.ts checkRules) have passed, and it
- * says lolos, gagal or ragu. What is built in is "manual": it always doubts, so every proof waits in the
- * review queue for a person, and it calls no outside service. A provider is chosen by name from the
- * environment (MISI_VERIFIER); nothing but "manual" is registered now, and no key lives in the code. To
- * plug in an AI: write a Verifier, call registerVerifier(it) once at start-up, and set MISI_VERIFIER to
- * its name. A provider that throws or times out never approves or rejects: the answer is "ragu".
+ * The verifier of a mission photo. It is asked only after the rules the server can check alone (place,
+ * tags, hours, tries: rules.ts checkRules) have passed, and it says lolos, gagal or ragu. Built in are
+ * "ai" (owner, 2 Jan 2027: the AI looks first, the panitia correct what it doubts; its prompt, thresholds
+ * and switch are in Admin, Verifikasi AI) and "manual", which always doubts, so every proof waits for a
+ * person. The environment (MISI_VERIFIER) may name another one; unset means "ai", an unknown name means
+ * "manual". A provider that throws or times out never approves or rejects: the answer is "ragu".
  */
 
 /** Everything a verifier may read about one proof. Nothing here is a secret of the person. */
@@ -32,17 +32,30 @@ export const manualVerifier: Verifier = {
   verify: async () => ({ putusan: "ragu", alasan: ["Menunggu tinjauan panitia."] }),
 };
 
-const providers = new Map<string, Verifier>([[manualVerifier.name, manualVerifier]]);
+export const aiVerifier: Verifier = { name: "ai", verify: input => runSuperAdminAiVerifier("misi_foto", input) };
+
+const providers = new Map<string, Verifier>([[manualVerifier.name, manualVerifier], [aiVerifier.name, aiVerifier]]);
 
 /** The plug-in point: a provider registers itself under its name. */
 export function registerVerifier(verifier: Verifier): void {
   providers.set(verifier.name, verifier);
 }
 
-/** The provider the configuration names ("manual" when unset or unknown). */
+const namedProvider = (env: Record<string, string | undefined>) => (env.MISI_VERIFIER ?? "").trim().toLowerCase();
+
+/** The provider the configuration names: the AI when unset, "manual" when the name is unknown. */
 export function selectedProvider(env: Record<string, string | undefined> = process.env): string {
-  const name = (env.MISI_VERIFIER ?? "").trim().toLowerCase();
-  return name && providers.has(name) ? name : manualVerifier.name;
+  const name = namedProvider(env);
+  if (!name) return aiVerifier.name;
+  return providers.has(name) ? name : manualVerifier.name;
+}
+
+/**
+ * May a Momen photo be sent by itself for a mission that rests on a pose alone (detect.ts autoModeOf)? Only when the
+ * configuration asks for a verifier by name: the AI checking what people send does not widen what is sent for them.
+ */
+export function detectsByVerifier(env: Record<string, string | undefined> = process.env): boolean {
+  return !!namedProvider(env) && selectedProvider(env) !== manualVerifier.name;
 }
 
 export const verifierFor = (name = selectedProvider()): Verifier => providers.get(name) ?? manualVerifier;

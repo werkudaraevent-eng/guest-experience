@@ -4,6 +4,8 @@ import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { dismissSuggestion, submitSuggestion } from "@/lib/server/main-wam/misi/deteksi";
 
 export const dynamic = "force-dynamic";
+/** The AI looks at the photo before the answer. */
+export const maxDuration = 60;
 type Params = { params: Promise<{ id: string }> };
 const body = z.object({ photoId: z.uuid("Foto tidak dikenali.") }).strict();
 
@@ -18,7 +20,7 @@ export async function POST(request: Request, { params }: Params) {
     const id = validate(z.uuid("Misi tidak dikenali."), (await params).id);
     const { photoId } = validate(body, await readJson(request, 300));
     const result = await submitSuggestion(context, id, photoId);
-    return success({ status: result.completionStatus }, result.completionStatus === "disetujui" ? "Misi selesai." : "Fotomu diajukan. Panitia akan meninjau.");
+    return success({ status: result.completionStatus }, result.completionStatus === "disetujui" ? "Misi selesai." : result.completionStatus === "ditolak" ? "Foto belum memenuhi syarat." : "Fotomu diajukan. Panitia akan meninjau.");
   });
 }
 

@@ -5,6 +5,8 @@ import { requireGameApi } from "@/lib/server/main-wam/kunci";
 import { confirmPhoto } from "@/lib/server/main-wam/misi/actions";
 
 export const dynamic = "force-dynamic";
+/** The AI looks at the photo before the answer. */
+export const maxDuration = 60;
 type Params = { params: Promise<{ id: string }> };
 
 /** POST {…the same as unggah, token}: the two files are in storage; check the position and their bytes, then keep the proof. */

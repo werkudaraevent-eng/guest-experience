@@ -13,7 +13,7 @@ vi.mock("@/components/main-wam/peserta/request", async importOriginal => ({
 }));
 const { MisiReviewScreen } = await import("./MisiReviewScreen");
 
-const item = (id: string, over: Partial<MisiReviewItem> = {}): MisiReviewItem => ({ id, scope: "kelompok", title: `Misi ${id}`, points: 80, person: "Rani Contoh", group: "OPUS", submittedAt: "2027-01-06T03:00:00Z", hasPhoto: true, tagged: [], rules: [], ...over });
+const item = (id: string, over: Partial<MisiReviewItem> = {}): MisiReviewItem => ({ id, scope: "kelompok", title: `Misi ${id}`, points: 80, person: "Rani Contoh", group: "OPUS", submittedAt: "2027-01-06T03:00:00Z", hasPhoto: true, tagged: [], rules: [], note: "", ...over });
 const show = (items: MisiReviewItem[]) => render(<ToastProvider><MisiReviewScreen initial={items} /></ToastProvider>);
 
 beforeAll(() => {
@@ -36,6 +36,11 @@ describe("Persetujuan Misi", () => {
     await waitFor(() => expect(screen.queryByText("Misi satu")).toBeNull());
     expect(net.calls[0]).toEqual(["/api/wam/acara/kelola/misi/satu", { method: "POST", json: { status: "disetujui", note: "" } }]);
     expect(screen.getByText("Misi dua")).toBeTruthy();
+  });
+
+  it("says why the automatic check left the photo to a person", () => {
+    show([item("satu", { note: "AI ragu: Foto terlalu gelap." }), item("dua")]);
+    expect(screen.getAllByText(/Catatan pemeriksa otomatis/).map(line => line.textContent)).toEqual(["Catatan pemeriksa otomatis: AI ragu: Foto terlalu gelap."]);
   });
 
   it("asks why before it rejects", async () => {

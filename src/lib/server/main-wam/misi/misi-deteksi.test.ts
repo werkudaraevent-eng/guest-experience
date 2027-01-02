@@ -46,7 +46,8 @@ vi.mock("./tags", () => ({
   tellTagged: async (photoId: string, name: string, title: string | null) => { state.told.push({ photoId, name, title }); },
 }));
 vi.mock("./actions", () => ({
-  doableMission: async (_context: unknown, missionId: string) => ({ mission: (state.missions as MwMission[]).find(item => item.id === missionId), settings: { defaultRadiusM: 50, maxAccuracyM: 100 }, radiusM: 50, target: null, existing: null, oldProof: [] }),
+  doableMission: async (_context: unknown, missionId: string) => ({ mission: (state.missions as MwMission[]).find(item => item.id === missionId), settings: { defaultRadiusM: 50, maxAccuracyM: 100 }, radiusM: 50, target: null, existing: null, oldProof: [], sent: 0 }),
+  stillDoable: async () => undefined,
   keepCompletion: async (_context: unknown, found: { mission: MwMission }, row: Record<string, unknown>, status: string) => {
     if (state.keepFails) throw Object.assign(new Error("Misi ini sudah selesai."), { status: 409, name: "ServiceError" });
     state.kept.push({ row, status });
@@ -108,6 +109,9 @@ beforeEach(() => {
   tagged(SARI);
 });
 
+// No AI in these tests: a proof waits for a person unless a test names another verifier.
+process.env.MISI_VERIFIER = "manual";
+
 describe("a sure match is sent from the photo that is already there", () => {
   it("makes the completion with the Momen photo's id, no proof file of its own and no position, then tells the person", async () => {
     const results = await detectPhotos(context(), [lite()]);
@@ -159,7 +163,7 @@ describe("a sure match is sent from the photo that is already there", () => {
       const results = await detectPhotos(context(), [lite()]);
       expect(results[0]).toMatchObject({ outcome: "diajukan", completionStatus: "disetujui" });
       expect(state.notes[0].title).toBe("Misi Selfie dengan teman sekamar selesai");
-    } finally { delete process.env.MISI_VERIFIER; }
+    } finally { process.env.MISI_VERIFIER = "manual"; }
   });
 
   it("stays silent when the verifier says no to a photo nobody asked to send", async () => {
@@ -170,7 +174,7 @@ describe("a sure match is sent from the photo that is already there", () => {
       expect(await detectPhotos(context(), [lite()])).toEqual([]);
       expect(state.kept).toEqual([]);
       expect(state.notes).toEqual([]);
-    } finally { delete process.env.MISI_VERIFIER; }
+    } finally { process.env.MISI_VERIFIER = "manual"; }
   });
 });
 

@@ -4,9 +4,9 @@ import { moduleAllows } from "@/lib/main-wam/access";
 import { actionFor, autoModeOf, detectForPhoto, type Candidate, type PhotoFacts } from "@/lib/main-wam/misi/detect";
 import { canStart, missionItems, type FromPhoto, type MissionItem, type MissionStatus } from "@/lib/main-wam/misi/missions";
 import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow } from "@/lib/main-wam/misi/rows";
-import { effectiveRules, type TagCandidate } from "@/lib/main-wam/misi/rules";
+import { effectiveRules, timesOf, type TagCandidate } from "@/lib/main-wam/misi/rules";
 import { MISSIONS_DETECT_MIGRATION, type MwCompletion, type MwMission } from "@/lib/main-wam/misi/types";
-import { decide, isFromMomen, reasonLine, TAKE_BACK_STATUSES, type AutoProof, type CheckResult } from "@/lib/main-wam/misi/verify";
+import { decide, isFromMomen, lastTryToPerson, reasonLine, TAKE_BACK_STATUSES, type AutoProof, type CheckResult } from "@/lib/main-wam/misi/verify";
 import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../../config";
 import { createPrivilegedClient } from "../../supabase/admin";
@@ -18,12 +18,12 @@ import { photoRecord } from "../momen/feed";
 import { instanAmong } from "../momen/instan";
 import { trySendMainWamNote } from "../notes";
 import { limitPerson } from "../modul/rate";
-import { doableMission, keepCompletion } from "./actions";
+import { doableMission, keepCompletion, stillDoable } from "./actions";
 import { detectionsOf, markChecked, readAutoPref, recordDetection, saveAutoPref, saveSignals, signalsOf, type DetectionRow, type PhotoSignal } from "./deteksi-store";
 import { allMissions, completionsOf, missionSettings } from "./read";
 import { proofAddress } from "./storage";
 import { loadTagPool, savePhotoTags, tellTagged } from "./tags";
-import { runVerifier, selectedProvider } from "./verifier";
+import { detectsByVerifier, runVerifier } from "./verifier";
 
 /*
  * Mission detection from Momen photos, the server's side (docs/main-wam/KONTRAK.md §13). A regular Momen
@@ -85,9 +85,11 @@ async function submit(context: MainWamContext, mission: MwMission, photo: PhotoL
     lokasi: signal?.geo ? { latitude: signal.geo.latitude, longitude: signal.geo.longitude, accuracyM: Math.round(signal.geo.accuracy ?? 0), distanceM: candidate.distanceM } : null,
     tag: counted.map(tag => ({ id: tag.id, name: tag.name, department: tag.department, bod: tag.bod })), waktu: photo.takenAt,
   });
+  verifier.result = lastTryToPerson(verifier.result, found.sent, timesOf(rules));
   const decision = decide({ ruleReasons: [], verifier: verifier.result, review: mission.review });
   // The app sent it by itself and the verifier says it is not the mission: say nothing, the person never asked. A person who tapped Ajukan is told why.
   if (decision.status === "ditolak" && run.by === "otomatis") return null;
+  await stillDoable(context, found, run.now);
   const auto: AutoProof = { via: "momen", photoId: photo.id, status: candidate.status === "cocok" ? "cocok" : "mungkin", by: run.by, passed: candidate.passed, unknown: candidate.unknown, distanceM: candidate.distanceM };
   const result: CheckResult = { checks: candidate.checks, verifier, decidedAt: run.now.toISOString(), auto };
   const completion = await keepCompletion(context, found, {
@@ -128,7 +130,7 @@ export async function detectPhotos(context: MainWamContext, photos: readonly Pho
   const now = options.now ?? new Date();
   const missions = await allMissions();
   if (!missions.migrated) return out;
-  const [settings, aiVerifier] = [await missionSettings(), selectedProvider() !== "manual"];
+  const [settings, aiVerifier] = [await missionSettings(), detectsByVerifier()];
   const takers = missions.data.filter(mission => mission.active && mission.kind === "foto" && (!options.only || mission.id === options.only)
     && autoModeOf({ ...mission, rules: effectiveRules(mission, settings.defaultRadiusM) }, aiVerifier) !== "mati");
   // Nothing takes detection now: the photos stay unchecked, so "Periksa fotoku" can look at them once a mission does.
@@ -340,7 +342,7 @@ export async function fromMyPhotos(context: MainWamContext, items: readonly Miss
  */
 export async function cameraExtras(context: MainWamContext): Promise<{ candidates: TagCandidate[]; detect: boolean }> {
   const [pool, missions, settings] = await Promise.all([loadTagPool(context).catch(() => new Map<string, TagCandidate>()), allMissions().catch(() => null), missionSettings().catch(() => null)]);
-  const aiVerifier = selectedProvider() !== "manual";
+  const aiVerifier = detectsByVerifier();
   const detect = !!missions?.migrated && !!settings && moduleAllows(context.viewer, "misi", context.settings.modules)
     && (missions.data.some(mission => mission.active && mission.kind === "foto" && autoModeOf({ ...mission, rules: effectiveRules(mission, settings.defaultRadiusM) }, aiVerifier) !== "mati")
       // Mode demo (no mission in the table): the sample missions stand in, so the camera shows the extras too (nothing is saved).
