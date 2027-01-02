@@ -708,6 +708,8 @@ export const mainWamPath = {
   manualPoints: `${MAIN_WAM_PATH}/kelola/nilai`,
   /** Kunci game: every game's lock, open or shut (panitia). */
   locksManage: `${MAIN_WAM_PATH}/kelola/kunci`,
+  /** Titik kumpul: turn a gathering point on, see who is there and where the others are (Panitia WAM). */
+  gatherManage: `${MAIN_WAM_PATH}/kelola/titik`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -743,6 +745,10 @@ export const mainWamApi = {
   gameLocks: `${MAIN_WAM_API}/kunci`,
   /** PUT {game, choice} → {locks}: locks a game, opens it, or lets it follow its session (panitia). */
   locksControl: `${MAIN_WAM_API}/kelola/kunci`,
+  /** POST {run, position | state} → {open, arrived}: where this phone is, while a titik kumpul is on. */
+  gather: `${MAIN_WAM_API}/titik`,
+  /** GET: the open titik kumpul (or `run`) and its people; POST {action, …} → the same (panitia). */
+  gatherControl: (run?: string) => `${MAIN_WAM_API}/kelola/titik${mwQuery({ kumpul: run })}`,
   /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
   liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */

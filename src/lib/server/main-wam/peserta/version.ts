@@ -7,6 +7,7 @@ import { sharedRead, shortWord } from "../../shared-read";
 import { mwMissing } from "../errors";
 import { missionSettings } from "../misi/read";
 import { settingsOrThrow } from "../settings";
+import { openGather } from "../titik-buka";
 import { viewerGroupsWord } from "../viewer";
 
 /*
@@ -16,7 +17,7 @@ import { viewerGroupsWord } from "../viewer";
  * A draft does not count (the admin's draft is not the participant's news); publishing or taking one
  * back does (its status moves the row's version and the count of published ones). An open Vote umum is
  * part of the word too: Beranda then shows its card on every open phone while the few minutes last. Not one of a practice:
- * nothing changes for the participants.
+ * nothing changes for the participants. So is the open titik kumpul: a phone already open starts (and stops) reading its position.
  */
 
 const db = () => createPrivilegedClient();
@@ -49,15 +50,16 @@ const settingsWord = ({ modules, event: { name, venue, hotel, address, checkInAt
 
 export async function scheduleVersion(now = new Date()): Promise<string> {
   if (!isSupabaseConfigured()) return "-";
-  const [sessions, trips, vote, settings, groups, { leaderboardOpen }] = await Promise.all([
+  const [sessions, trips, vote, settings, groups, { leaderboardOpen }, gather] = await Promise.all([
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
     db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`).limit(1),
     settingsOrThrow(),
     viewerGroupsWord(),
     missionSettings(),
+    openGather(),
   ]);
-  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${settings.latihan?.vote ? "" : voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}`;
+  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${settings.latihan?.vote ? "" : voteWord(vote)}|${settingsWord(settings)}${settings.groupsPublished ? groups : ""}${leaderboardOpen ? "|p" : ""}${gather ? `|k${gather.id}` : ""}`;
 }
 
 /** The same word for every phone that asks within a few seconds (shared-read.ts); the frame, which a phone compares it with, reads it now. */

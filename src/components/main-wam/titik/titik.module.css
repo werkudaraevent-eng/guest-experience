@@ -1,0 +1,4 @@
+.words { display: flex; flex-direction: column; gap: var(--mw-space-16); font: var(--mw-type-body); color: var(--mw-text-1); }
+.words p { margin: 0; }
+.words ul { display: flex; flex-direction: column; gap: var(--mw-space-8); margin: 0; padding-left: var(--mw-space-24); list-style: disc; color: var(--mw-text-2); }
+.actions { display: flex; flex-direction: column; gap: var(--mw-space-8); width: 100%; }

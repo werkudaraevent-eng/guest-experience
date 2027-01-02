@@ -32,6 +32,7 @@ import { idOlympics } from "./id/olympics";
 import { idPasar } from "./id/pasar";
 import { idAiLab } from "./id/ai-lab";
 import { idTempat } from "./id/tempat";
+import { idTitik } from "./id/titik";
 
 /*
  * Main WAM's texts in Indonesian: the source of every text and the language every screen is written
@@ -39,6 +40,6 @@ import { idTempat } from "./id/tempat";
  * are `area.name`. en.ts holds the same keys in English (a test keeps them the same). Never change
  * an Indonesian text here without changing the tests that read it.
  */
-export const id = { ...idCommon, ...idPeserta, ...idMomen, ...idMomenViewer, ...idModul, ...idDemo, ...idKuis, ...idCeklis, ...idMisi, ...idMisiAturan, ...idMisiDeteksi, ...idMomenEditor, ...idTablet, ...idPanitiaKirim, ...idNotifikasiHp, ...idKarbonPanduan, ...idFotografer, ...idUnduh, ...idPeta, ...idPilihan, ...idMakan, ...idPoin, ...idNavigator, ...idNavigatorCatatan, ...idNavigatorKarbon, ...idPanitiaKarbon, ...idDresscode, ...idKelompokFoto, ...idMejaAward, ...idTanya, ...idOlympics, ...idPasar, ...idAiLab, ...idTempat } as const;
+export const id = { ...idCommon, ...idPeserta, ...idMomen, ...idMomenViewer, ...idModul, ...idDemo, ...idKuis, ...idCeklis, ...idMisi, ...idMisiAturan, ...idMisiDeteksi, ...idMomenEditor, ...idTablet, ...idPanitiaKirim, ...idNotifikasiHp, ...idKarbonPanduan, ...idFotografer, ...idUnduh, ...idPeta, ...idPilihan, ...idMakan, ...idPoin, ...idNavigator, ...idNavigatorCatatan, ...idNavigatorKarbon, ...idPanitiaKarbon, ...idDresscode, ...idKelompokFoto, ...idMejaAward, ...idTanya, ...idOlympics, ...idPasar, ...idAiLab, ...idTempat, ...idTitik } as const;
 
 export type MessageKey = keyof typeof id;
